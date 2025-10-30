@@ -1,12 +1,13 @@
 import { Link, createFileRoute } from "@tanstack/react-router"
-import {
-  Users,
-  MessageCircleQuestion,
-  Trophy,
-  Sparkles,
-} from "lucide-react"
+import { Users, MessageCircleQuestion, Trophy, Sparkles } from "lucide-react"
 import { Button } from "../components/ui/button"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../components/ui/card"
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "../components/ui/card"
 
 export const Route = createFileRoute("/")({ component: HomePage })
 
@@ -30,7 +31,10 @@ function HomePage() {
           </div>
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
             <Link to="/rooms">
-              <Button size="lg" className="bg-cyan-500 hover:bg-cyan-600 text-white font-semibold text-lg px-8 py-6">
+              <Button
+                size="lg"
+                className="bg-cyan-500 hover:bg-cyan-600 text-white font-semibold text-lg px-8 py-6"
+              >
                 ルーム一覧を見る
               </Button>
             </Link>
@@ -90,10 +94,18 @@ function HomePage() {
             </div>
             <CardDescription className="text-gray-300 text-lg">
               <div className="space-y-2">
-                <p><strong className="text-white">2人以上</strong>でプレイ可能</p>
-                <p>政治家役: <strong className="text-white">1人</strong></p>
-                <p>探偵役: <strong className="text-white">最大3人</strong></p>
-                <p className="text-sm text-gray-400">※オンライン版では探偵役を3人までに制限しています</p>
+                <p>
+                  <strong className="text-white">2人以上</strong>でプレイ可能
+                </p>
+                <p>
+                  政治家役: <strong className="text-white">1人</strong>
+                </p>
+                <p>
+                  探偵役: <strong className="text-white">最大3人</strong>
+                </p>
+                <p className="text-sm text-gray-400">
+                  ※オンライン版では探偵役を3人までに制限しています
+                </p>
               </div>
             </CardDescription>
           </CardHeader>

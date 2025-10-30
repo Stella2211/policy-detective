@@ -54,12 +54,23 @@ policy-detective/
 │   ├── src/
 │   │   ├── routes/          # TanStack Routerのルート定義
 │   │   │   ├── __root.tsx   # ルートレイアウト
-│   │   │   └── index.tsx    # ホームページ
+│   │   │   ├── index.tsx    # ホームページ
+│   │   │   └── rooms.$id.tsx # ゲームルーム詳細・プレイ画面
 │   │   ├── components/      # 再利用可能なコンポーネント
-│   │   │   └── ui/          # shadcn/uiコンポーネント
+│   │   │   ├── ui/          # shadcn/uiコンポーネント
+│   │   │   └── game/        # ゲームプレイ用コンポーネント
+│   │   │       ├── GamePlay.tsx        # メインゲームプレイコンポーネント
+│   │   │       ├── CardGrid.tsx        # カード一覧表示
+│   │   │       ├── QuestionChat.tsx    # 質問・回答チャット
+│   │   │       ├── PlayerList.tsx      # プレイヤーリスト
+│   │   │       └── ConnectionStatus.tsx # WebSocket接続状態
+│   │   ├── hooks/
+│   │   │   └── useGameWebSocket.ts     # WebSocket接続管理フック
+│   │   ├── types/
+│   │   │   └── websocket.ts # WebSocketメッセージ型定義（バックエンドと共有）
 │   │   ├── lib/
 │   │   │   ├── utils.ts     # ユーティリティ関数
-│   │   │   └── api.ts       # API クライアント（Hono RPC）
+│   │   │   └── client.ts    # API クライアント（Hono RPC）
 │   │   └── router.tsx       # ルーター設定
 │   └── package.json
 │
@@ -582,30 +593,89 @@ export type ServerMessage =
 
 #### フロントエンドでのWebSocket接続
 
+**⚠️ 重要な注意点：useEffectの依存配列**
+
+WebSocket接続を管理するカスタムフック（`useGameWebSocket`）では、useEffectの依存配列に注意が必要です。コールバック関数（`onOpen`、`onClose`、`onError`）を依存配列に含めると、これらの関数が再作成されるたびにWebSocket接続が再確立され、**無限ループが発生します**。
+
+**正しい実装方法**：
+
 ```typescript
-// フロントエンド側の実装例
-const ws = new WebSocket(`ws://localhost:8787/ws/${roomId}`)
+// frontend/src/hooks/useGameWebSocket.ts
+export function useGameWebSocket(options: UseGameWebSocketOptions) {
+  const { roomId, displayName, onOpen, onClose, onError } = options
 
-ws.onopen = () => {
-  // 参加メッセージを送信
-  ws.send(JSON.stringify({
-    type: 'join',
-    displayName: 'プレイヤー1'
-  }))
+  // useRefでコールバック関数を保存
+  const onOpenRef = useRef(onOpen)
+  const onCloseRef = useRef(onClose)
+  const onErrorRef = useRef(onError)
+
+  // コールバック関数を最新の状態に保つ
+  useEffect(() => {
+    onOpenRef.current = onOpen
+    onCloseRef.current = onClose
+    onErrorRef.current = onError
+  }, [onOpen, onClose, onError])
+
+  useEffect(() => {
+    const ws = new WebSocket(`ws://localhost:8787/ws/${roomId}`)
+
+    ws.onopen = () => {
+      setIsConnected(true)
+      ws.send(JSON.stringify({ type: 'join', displayName }))
+      onOpenRef.current?.()  // Refから呼び出す
+    }
+
+    ws.onclose = () => {
+      setIsConnected(false)
+      onCloseRef.current?.()  // Refから呼び出す
+    }
+
+    ws.onerror = (error) => {
+      onErrorRef.current?.(error)  // Refから呼び出す
+    }
+
+    return () => {
+      if (ws.readyState === WebSocket.OPEN) {
+        ws.close()
+      }
+    }
+  }, [roomId, displayName])  // コールバック関数を依存配列から除外
 }
+```
 
-ws.onmessage = (event) => {
-  const message = JSON.parse(event.data) as ServerMessage
+**ゲームプレイUIコンポーネント**：
 
-  switch (message.type) {
-    case 'role_assigned':
-      console.log('役割:', message.role)
-      break
-    case 'question':
-      console.log('質問:', message.question)
-      break
-    // ... 他のメッセージ処理
-  }
+```typescript
+// frontend/src/components/game/GamePlay.tsx
+export function GamePlay({ roomId, roomName, displayName, cards }: GamePlayProps) {
+  const {
+    isConnected,
+    myRole,
+    players,
+    gameState,
+    selectCard,
+    askQuestion,
+    answerQuestion,
+    guessCard,
+  } = useGameWebSocket({
+    roomId,
+    displayName,
+    onClose: () => setShowDisconnectDialog(true),
+  })
+
+  // レスポンシブレイアウト
+  // PC: 左側に質問・回答、右側にカード一覧
+  // スマホ: 上にカード一覧、下に質問・回答
+  return (
+    <div className="flex flex-col lg:flex-row gap-6">
+      <div className="flex-1 order-2 lg:order-1">
+        <QuestionChat {...props} />
+      </div>
+      <div className="flex-1 order-1 lg:order-2">
+        <CardGrid {...props} />
+      </div>
+    </div>
+  )
 }
 ```
 
@@ -625,11 +695,24 @@ ws.onmessage = (event) => {
 
 #### 重要な設計ポイント
 
+**バックエンド（Durable Objects）**:
 - **ルームごとの分離**: `idFromName(roomId)`により、各ゲームルームが独立したDurable Objectインスタンスを持つ
 - **型安全性**: WebSocketメッセージの型定義を共有し、フロント・バック間で型安全な通信を実現
 - **役割管理**: 政治家1人、探偵最大3人、観戦者無制限という役割を自動割り当て
 - **状態管理**: Durable Object内でゲーム状態を保持し、接続中のすべてのプレイヤーにブロードキャスト
 - **エラーハンドリング**: 権限チェックとエラー通知で不正な操作を防止
+
+**フロントエンド（ゲームプレイUI）**:
+- **レスポンシブデザイン**:
+  - PC: 左側に質問・回答チャット、右側にカード一覧を配置
+  - スマホ: 上にカード一覧、下に質問・回答チャットを配置
+- **リアルタイム更新**: WebSocketで受信したメッセージに応じてUIを即座に更新
+- **接続状態管理**: 接続中/切断中の状態を表示し、切断時はリロードを促すダイアログを表示
+- **役割別UI**: プレイヤーの役割（政治家/探偵/観戦者）に応じて適切なUIを表示
+  - 政治家: カード選択、回答ボタン
+  - 探偵: 質問入力、推理ボタン
+  - 観戦者: 閲覧のみ
+- **コンポーネント分離**: 各機能を独立したコンポーネントに分割（CardGrid、QuestionChat、PlayerList、ConnectionStatus）
 
 ## 📝 コーディング規約
 

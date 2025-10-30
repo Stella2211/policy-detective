@@ -59,22 +59,21 @@ function LogsPage() {
   return (
     <div className="min-h-screen bg-gray-50 p-8">
       <div className="max-w-7xl mx-auto">
-        <h1 className="text-3xl font-bold text-gray-900 mb-8">
-          管理ログ
-        </h1>
+        <h1 className="text-3xl font-bold text-gray-900 mb-8">管理ログ</h1>
 
         <Card>
           <CardHeader>
             <CardTitle>アクセスログ</CardTitle>
-            <CardDescription>
-              管理画面へのアクセスと操作履歴
-            </CardDescription>
+            <CardDescription>管理画面へのアクセスと操作履歴</CardDescription>
           </CardHeader>
           <CardContent>
             {isLoading && (
               <div className="space-y-2">
                 {[1, 2, 3, 4, 5].map((i) => (
-                  <div key={i} className="h-12 bg-gray-200 rounded animate-pulse" />
+                  <div
+                    key={i}
+                    className="h-12 bg-gray-200 rounded animate-pulse"
+                  />
                 ))}
               </div>
             )}
@@ -111,7 +110,11 @@ function LogsPage() {
                                 詳細を表示
                               </summary>
                               <pre className="mt-2 text-xs bg-gray-100 p-2 rounded overflow-x-auto">
-                                {JSON.stringify(JSON.parse(log.details), null, 2)}
+                                {JSON.stringify(
+                                  JSON.parse(log.details),
+                                  null,
+                                  2,
+                                )}
                               </pre>
                             </details>
                           ) : (
@@ -124,7 +127,7 @@ function LogsPage() {
                         <TableCell className="text-sm text-gray-600">
                           {format(
                             new Date(log.createdAt),
-                            "yyyy/MM/dd HH:mm:ss"
+                            "yyyy/MM/dd HH:mm:ss",
                           )}
                         </TableCell>
                       </TableRow>

@@ -6,15 +6,15 @@ type Bindings = CloudflareBindings
  * GET / - APIルート
  */
 export const getRoot = (c: Context<{ Bindings: Bindings }>) => {
-	return c.json({
-		message: "Policy Detective API",
-		version: "1.0.0",
-	})
+  return c.json({
+    message: "Policy Detective API",
+    version: "1.0.0",
+  })
 }
 
 /**
  * GET /health - ヘルスチェック
  */
 export const getHealth = (c: Context<{ Bindings: Bindings }>) => {
-	return c.json({ status: "ok", timestamp: new Date().toISOString() })
+  return c.json({ status: "ok", timestamp: new Date().toISOString() })
 }

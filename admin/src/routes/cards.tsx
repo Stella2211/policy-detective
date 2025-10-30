@@ -194,7 +194,10 @@ function CardsPage() {
                       id="description"
                       value={formData.description}
                       onChange={(e) =>
-                        setFormData({ ...formData, description: e.target.value })
+                        setFormData({
+                          ...formData,
+                          description: e.target.value,
+                        })
                       }
                       rows={4}
                       required
@@ -368,7 +371,10 @@ function CardsPage() {
                                 id="edit-isActive"
                                 checked={formData.isActive}
                                 onCheckedChange={(checked) =>
-                                  setFormData({ ...formData, isActive: checked })
+                                  setFormData({
+                                    ...formData,
+                                    isActive: checked,
+                                  })
                                 }
                               />
                               <Label htmlFor="edit-isActive">アクティブ</Label>

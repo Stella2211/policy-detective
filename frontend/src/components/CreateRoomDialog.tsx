@@ -21,7 +21,11 @@ interface CreateRoomDialogProps {
   onSuccess?: () => void
 }
 
-export function CreateRoomDialog({ open, onOpenChange, onSuccess }: CreateRoomDialogProps) {
+export function CreateRoomDialog({
+  open,
+  onOpenChange,
+  onSuccess,
+}: CreateRoomDialogProps) {
   const navigate = useNavigate()
   const [roomName, setRoomName] = useState("")
   const [isPublic, setIsPublic] = useState(true)
@@ -102,7 +106,9 @@ export function CreateRoomDialog({ open, onOpenChange, onSuccess }: CreateRoomDi
               onChange={(e) => setMaxPlayers(Number(e.target.value))}
               className="bg-slate-800 border-slate-700 text-white"
             />
-            <p className="text-sm text-gray-400">探偵役の最大人数です（1〜3人）</p>
+            <p className="text-sm text-gray-400">
+              探偵役の最大人数です（1〜3人）
+            </p>
           </div>
 
           <div className="flex items-center justify-between p-4 bg-slate-800/50 rounded-lg">

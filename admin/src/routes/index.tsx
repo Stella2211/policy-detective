@@ -26,7 +26,9 @@ function Dashboard() {
     return (
       <div className="min-h-screen bg-gray-50 p-8">
         <div className="max-w-7xl mx-auto">
-          <h1 className="text-3xl font-bold text-gray-900 mb-8">ダッシュボード</h1>
+          <h1 className="text-3xl font-bold text-gray-900 mb-8">
+            ダッシュボード
+          </h1>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
             {[1, 2, 3, 4].map((i) => (
               <Card key={i}>
@@ -60,7 +62,9 @@ function Dashboard() {
               <CreditCard className="h-4 w-4 text-gray-400" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{stats?.cards.total ?? 0}</div>
+              <div className="text-2xl font-bold">
+                {stats?.cards.total ?? 0}
+              </div>
               <p className="text-xs text-gray-500 mt-1">
                 アクティブ: {stats?.cards.active ?? 0}
               </p>
@@ -75,10 +79,10 @@ function Dashboard() {
               <GamepadIcon className="h-4 w-4 text-gray-400" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{stats?.games.total ?? 0}</div>
-              <p className="text-xs text-gray-500 mt-1">
-                完了したゲーム
-              </p>
+              <div className="text-2xl font-bold">
+                {stats?.games.total ?? 0}
+              </div>
+              <p className="text-xs text-gray-500 mt-1">完了したゲーム</p>
             </CardContent>
           </Card>
 
@@ -93,13 +97,14 @@ function Dashboard() {
               <div className="text-2xl font-bold">
                 {stats?.games.total
                   ? Math.round(
-                      (stats.games.detectiveWins / stats.games.total) * 100
+                      (stats.games.detectiveWins / stats.games.total) * 100,
                     )
                   : 0}
                 %
               </div>
               <p className="text-xs text-gray-500 mt-1">
-                {stats?.games.detectiveWins ?? 0} / {stats?.games.total ?? 0} 勝利
+                {stats?.games.detectiveWins ?? 0} / {stats?.games.total ?? 0}{" "}
+                勝利
               </p>
             </CardContent>
           </Card>
@@ -115,9 +120,7 @@ function Dashboard() {
               <div className="text-2xl font-bold">
                 {stats?.games.avgQuestions ?? 0}
               </div>
-              <p className="text-xs text-gray-500 mt-1">
-                質問/ゲーム
-              </p>
+              <p className="text-xs text-gray-500 mt-1">質問/ゲーム</p>
             </CardContent>
           </Card>
         </div>
@@ -126,9 +129,7 @@ function Dashboard() {
           <Card>
             <CardHeader>
               <CardTitle>勝敗統計</CardTitle>
-              <CardDescription>
-                探偵役 vs 政治家役の勝利数
-              </CardDescription>
+              <CardDescription>探偵役 vs 政治家役の勝利数</CardDescription>
             </CardHeader>
             <CardContent>
               <div className="space-y-4">
@@ -166,8 +167,7 @@ function Dashboard() {
                       style={{
                         width: `${
                           stats?.games.total
-                            ? (stats.games.politicianWins /
-                                stats.games.total) *
+                            ? (stats.games.politicianWins / stats.games.total) *
                               100
                             : 0
                         }%`,
@@ -182,9 +182,7 @@ function Dashboard() {
           <Card>
             <CardHeader>
               <CardTitle>ルーム統計</CardTitle>
-              <CardDescription>
-                現在のルーム状況
-              </CardDescription>
+              <CardDescription>現在のルーム状況</CardDescription>
             </CardHeader>
             <CardContent>
               <div className="space-y-4">
@@ -195,7 +193,9 @@ function Dashboard() {
                   </span>
                 </div>
                 <div className="flex items-center justify-between">
-                  <span className="text-sm font-medium">アクティブなルーム</span>
+                  <span className="text-sm font-medium">
+                    アクティブなルーム
+                  </span>
                   <span className="text-2xl font-bold text-green-600">
                     {stats?.rooms.active ?? 0}
                   </span>

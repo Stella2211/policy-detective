@@ -4,17 +4,28 @@ import { useState } from "react"
 import { ArrowLeft, Users, Lock, Loader2 } from "lucide-react"
 import { client } from "../lib/client"
 import { Button } from "../components/ui/button"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../components/ui/card"
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "../components/ui/card"
 import { Input } from "../components/ui/input"
 import { Label } from "../components/ui/label"
 import { Badge } from "../components/ui/badge"
+import { GamePlay } from "../components/game/GamePlay"
 
-export const Route = createFileRoute("/rooms/$id")({ component: RoomDetailPage })
+export const Route = createFileRoute("/rooms/$id")({
+  component: RoomDetailPage,
+})
 
 function RoomDetailPage() {
   const { id } = Route.useParams()
   const [displayName, setDisplayName] = useState("")
   const [password, setPassword] = useState("")
+  const [hasJoined, setHasJoined] = useState(false)
+  const [joinedDisplayName, setJoinedDisplayName] = useState("")
 
   const {
     data: room,
@@ -46,8 +57,9 @@ function RoomDetailPage() {
       return await res.json()
     },
     onSuccess: (data) => {
-      // WebSocketがまだないので、とりあえず成功メッセージを表示
-      alert(`ルームに参加しました！セッションID: ${data.sessionId}`)
+      // 参加成功時にゲームプレイ画面に切り替え
+      setJoinedDisplayName(displayName.trim())
+      setHasJoined(true)
     },
   })
 
@@ -77,7 +89,10 @@ function RoomDetailPage() {
       <div className="min-h-screen bg-gradient-to-b from-slate-900 via-slate-800 to-slate-900">
         <div className="max-w-3xl mx-auto px-6 py-12">
           <Link to="/rooms">
-            <Button variant="ghost" className="mb-6 text-gray-400 hover:text-white">
+            <Button
+              variant="ghost"
+              className="mb-6 text-gray-400 hover:text-white"
+            >
               <ArrowLeft className="w-4 h-4 mr-2" />
               ルーム一覧に戻る
             </Button>
@@ -97,11 +112,26 @@ function RoomDetailPage() {
     )
   }
 
+  // 参加済みの場合はゲームプレイ画面を表示
+  if (hasJoined && room.cards) {
+    return (
+      <GamePlay
+        roomId={id}
+        roomName={room.name}
+        displayName={joinedDisplayName}
+        cards={room.cards}
+      />
+    )
+  }
+
   return (
     <div className="min-h-screen bg-gradient-to-b from-slate-900 via-slate-800 to-slate-900">
       <div className="max-w-3xl mx-auto px-6 py-12">
         <Link to="/rooms">
-          <Button variant="ghost" className="mb-6 text-gray-400 hover:text-white">
+          <Button
+            variant="ghost"
+            className="mb-6 text-gray-400 hover:text-white"
+          >
             <ArrowLeft className="w-4 h-4 mr-2" />
             ルーム一覧に戻る
           </Button>
@@ -149,7 +179,9 @@ function RoomDetailPage() {
           {room.status === "waiting" && (
             <Card className="bg-slate-800/50 backdrop-blur-sm border-slate-700">
               <CardHeader>
-                <CardTitle className="text-white text-xl">ルームに参加</CardTitle>
+                <CardTitle className="text-white text-xl">
+                  ルームに参加
+                </CardTitle>
                 <CardDescription className="text-gray-400">
                   表示名を入力して参加してください
                 </CardDescription>
@@ -185,7 +217,8 @@ function RoomDetailPage() {
 
                   {joinRoomMutation.isError && (
                     <p className="text-sm text-red-400">
-                      {joinRoomMutation.error?.message || "エラーが発生しました"}
+                      {joinRoomMutation.error?.message ||
+                        "エラーが発生しました"}
                     </p>
                   )}
 

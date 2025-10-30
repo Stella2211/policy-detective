@@ -201,12 +201,8 @@
           "name": "games_room_id_rooms_id_fk",
           "tableFrom": "games",
           "tableTo": "rooms",
-          "columnsFrom": [
-            "room_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["room_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -214,12 +210,8 @@
           "name": "games_selected_card_id_cards_id_fk",
           "tableFrom": "games",
           "tableTo": "cards",
-          "columnsFrom": [
-            "selected_card_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["selected_card_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -227,12 +219,8 @@
           "name": "games_guessed_card_id_cards_id_fk",
           "tableFrom": "games",
           "tableTo": "cards",
-          "columnsFrom": [
-            "guessed_card_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["guessed_card_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -302,12 +290,8 @@
           "name": "player_sessions_room_id_rooms_id_fk",
           "tableFrom": "player_sessions",
           "tableTo": "rooms",
-          "columnsFrom": [
-            "room_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["room_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -383,12 +367,8 @@
           "name": "questions_game_id_games_id_fk",
           "tableFrom": "questions",
           "tableTo": "games",
-          "columnsFrom": [
-            "game_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["game_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }

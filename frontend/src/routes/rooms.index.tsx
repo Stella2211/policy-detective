@@ -4,7 +4,13 @@ import { useState } from "react"
 import { Plus, Users, Lock, Loader2 } from "lucide-react"
 import { client } from "../lib/client"
 import { Button } from "../components/ui/button"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../components/ui/card"
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "../components/ui/card"
 import { Badge } from "../components/ui/badge"
 import { CreateRoomDialog } from "../components/CreateRoomDialog"
 
@@ -13,7 +19,12 @@ export const Route = createFileRoute("/rooms/")({ component: RoomsPage })
 function RoomsPage() {
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false)
 
-  const { data: rooms, isLoading, error, refetch } = useQuery({
+  const {
+    data: rooms,
+    isLoading,
+    error,
+    refetch,
+  } = useQuery({
     queryKey: ["rooms"],
     async queryFn() {
       const res = await client.rooms.$get()
@@ -35,7 +46,9 @@ function RoomsPage() {
         <div className="flex items-center justify-between mb-8">
           <div>
             <h1 className="text-4xl font-bold text-white mb-2">ルーム一覧</h1>
-            <p className="text-gray-400">参加したいルームを選ぶか、新しいルームを作成してください</p>
+            <p className="text-gray-400">
+              参加したいルームを選ぶか、新しいルームを作成してください
+            </p>
           </div>
           <Button
             size="lg"
@@ -87,7 +100,9 @@ function RoomsPage() {
               >
                 <CardHeader>
                   <div className="flex items-start justify-between">
-                    <CardTitle className="text-white text-xl">{room.name}</CardTitle>
+                    <CardTitle className="text-white text-xl">
+                      {room.name}
+                    </CardTitle>
                     {!room.isPublic && (
                       <Lock className="w-5 h-5 text-yellow-400" />
                     )}
@@ -102,7 +117,9 @@ function RoomsPage() {
                 <CardContent>
                   <div className="flex items-center justify-between">
                     <Badge
-                      variant={room.status === "waiting" ? "default" : "secondary"}
+                      variant={
+                        room.status === "waiting" ? "default" : "secondary"
+                      }
                       className={
                         room.status === "waiting"
                           ? "bg-green-500/20 text-green-400 border-green-500/50"
@@ -116,7 +133,11 @@ function RoomsPage() {
                       {room.status === "finished" && "終了"}
                     </Badge>
                     <Link to="/rooms/$id" params={{ id: room.id }}>
-                      <Button variant="outline" size="sm" className="border-cyan-500/50 text-cyan-400 hover:bg-cyan-500/10">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="border-cyan-500/50 text-cyan-400 hover:bg-cyan-500/10"
+                      >
                         参加する
                       </Button>
                     </Link>

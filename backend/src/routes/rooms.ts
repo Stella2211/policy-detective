@@ -9,157 +9,157 @@ type Bindings = CloudflareBindings
  * GET /rooms - ルーム一覧を取得
  */
 export const getRooms = async (c: Context<{ Bindings: Bindings }>) => {
-	const db = drizzle(c.env.policy_detective_db, { schema })
-	const rooms = await db.select().from(schema.rooms)
-	return c.json(rooms)
+  const db = drizzle(c.env.policy_detective_db, { schema })
+  const rooms = await db.select().from(schema.rooms)
+  return c.json(rooms)
 }
 
 /**
  * GET /rooms/:id - ルーム詳細を取得
  */
 export const getRoom = async (c: Context<{ Bindings: Bindings }>) => {
-	const db = drizzle(c.env.policy_detective_db, { schema })
-	const id = c.req.param("id")
+  const db = drizzle(c.env.policy_detective_db, { schema })
+  const id = c.req.param("id")
 
-	const room = await db
-		.select()
-		.from(schema.rooms)
-		.where(eq(schema.rooms.id, id))
-		.limit(1)
+  const room = await db
+    .select()
+    .from(schema.rooms)
+    .where(eq(schema.rooms.id, id))
+    .limit(1)
 
-	if (room.length === 0) {
-		return c.json({ error: "Room not found" }, 404)
-	}
+  if (room.length === 0) {
+    return c.json({ error: "Room not found" }, 404)
+  }
 
-	// この部屋で使用するカードを取得
-	const roomCardsData = await db
-		.select({
-			id: schema.cards.id,
-			title: schema.cards.title,
-			description: schema.cards.description,
-			imageUrl: schema.cards.imageUrl,
-		})
-		.from(schema.roomCards)
-		.where(eq(schema.roomCards.roomId, id))
-		.innerJoin(schema.cards, eq(schema.roomCards.cardId, schema.cards.id))
+  // この部屋で使用するカードを取得
+  const roomCardsData = await db
+    .select({
+      id: schema.cards.id,
+      title: schema.cards.title,
+      description: schema.cards.description,
+      imageUrl: schema.cards.imageUrl,
+    })
+    .from(schema.roomCards)
+    .where(eq(schema.roomCards.roomId, id))
+    .innerJoin(schema.cards, eq(schema.roomCards.cardId, schema.cards.id))
 
-	return c.json({
-		...room[0],
-		cards: roomCardsData,
-	})
+  return c.json({
+    ...room[0],
+    cards: roomCardsData,
+  })
 }
 
 /**
  * POST /rooms - ルームを作成
  */
 export const createRoom = async (c: Context<{ Bindings: Bindings }>) => {
-	const db = drizzle(c.env.policy_detective_db, { schema })
-	const body = await c.req.json()
+  const db = drizzle(c.env.policy_detective_db, { schema })
+  const body = await c.req.json()
 
-	// アクティブなカードを取得
-	const activeCards = await db
-		.select()
-		.from(schema.cards)
-		.where(eq(schema.cards.isActive, true))
+  // アクティブなカードを取得
+  const activeCards = await db
+    .select()
+    .from(schema.cards)
+    .where(eq(schema.cards.isActive, true))
 
-	// カードが11枚以上あることを確認
-	if (activeCards.length < 11) {
-		return c.json(
-			{ error: "アクティブなカードが11枚未満です。カードを追加してください。" },
-			400,
-		)
-	}
+  // カードが11枚以上あることを確認
+  if (activeCards.length < 11) {
+    return c.json(
+      { error: "アクティブなカードが11枚未満です。カードを追加してください。" },
+      400,
+    )
+  }
 
-	// カードをランダムに11枚選択（Fisher-Yatesシャッフル）
-	const shuffled = [...activeCards]
-	for (let i = shuffled.length - 1; i > 0; i--) {
-		const j = Math.floor(Math.random() * (i + 1))
-		;[shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]]
-	}
-	const selectedCards = shuffled.slice(0, 11)
+  // カードをランダムに11枚選択（Fisher-Yatesシャッフル）
+  const shuffled = [...activeCards]
+  for (let i = shuffled.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1))
+    ;[shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]]
+  }
+  const selectedCards = shuffled.slice(0, 11)
 
-	// UUIDの生成
-	const roomId = crypto.randomUUID()
+  // UUIDの生成
+  const roomId = crypto.randomUUID()
 
-	// ルームを作成
-	const result = await db
-		.insert(schema.rooms)
-		.values({
-			id: roomId,
-			name: body.name,
-			isPublic: body.isPublic ?? true,
-			password: body.password || null,
-			maxPlayers: body.maxPlayers || 3,
-		})
-		.returning()
+  // ルームを作成
+  const result = await db
+    .insert(schema.rooms)
+    .values({
+      id: roomId,
+      name: body.name,
+      isPublic: body.isPublic ?? true,
+      password: body.password || null,
+      maxPlayers: body.maxPlayers || 3,
+    })
+    .returning()
 
-	// 選択されたカードをroom_cardsテーブルに保存
-	await db.insert(schema.roomCards).values(
-		selectedCards.map((card) => ({
-			roomId: roomId,
-			cardId: card.id,
-		})),
-	)
+  // 選択されたカードをroom_cardsテーブルに保存
+  await db.insert(schema.roomCards).values(
+    selectedCards.map((card) => ({
+      roomId: roomId,
+      cardId: card.id,
+    })),
+  )
 
-	return c.json(result[0], 201)
+  return c.json(result[0], 201)
 }
 
 /**
  * POST /rooms/:id/join - ルームに参加
  */
 export const joinRoom = async (c: Context<{ Bindings: Bindings }>) => {
-	const db = drizzle(c.env.policy_detective_db, { schema })
-	const id = c.req.param("id")
-	const body = await c.req.json()
+  const db = drizzle(c.env.policy_detective_db, { schema })
+  const id = c.req.param("id")
+  const body = await c.req.json()
 
-	// ルームの存在確認
-	const room = await db
-		.select()
-		.from(schema.rooms)
-		.where(eq(schema.rooms.id, id))
-		.limit(1)
+  // ルームの存在確認
+  const room = await db
+    .select()
+    .from(schema.rooms)
+    .where(eq(schema.rooms.id, id))
+    .limit(1)
 
-	if (room.length === 0) {
-		return c.json({ error: "Room not found" }, 404)
-	}
+  if (room.length === 0) {
+    return c.json({ error: "Room not found" }, 404)
+  }
 
-	// パスワードチェック（非公開ルームの場合）
-	if (!room[0].isPublic && room[0].password !== body.password) {
-		return c.json({ error: "Invalid password" }, 403)
-	}
+  // パスワードチェック（非公開ルームの場合）
+  if (!room[0].isPublic && room[0].password !== body.password) {
+    return c.json({ error: "Invalid password" }, 403)
+  }
 
-	// セッションIDの生成
-	const sessionId = crypto.randomUUID()
+  // セッションIDの生成
+  const sessionId = crypto.randomUUID()
 
-	// プレイヤーセッションを作成
-	const result = await db
-		.insert(schema.playerSessions)
-		.values({
-			id: sessionId,
-			roomId: id,
-			displayName: body.displayName,
-			role: null, // 役割は後で割り当て
-		})
-		.returning()
+  // プレイヤーセッションを作成
+  const result = await db
+    .insert(schema.playerSessions)
+    .values({
+      id: sessionId,
+      roomId: id,
+      displayName: body.displayName,
+      role: null, // 役割は後で割り当て
+    })
+    .returning()
 
-	return c.json(result[0], 201)
+  return c.json(result[0], 201)
 }
 
 /**
  * DELETE /rooms/:id - ルームを削除
  */
 export const deleteRoom = async (c: Context<{ Bindings: Bindings }>) => {
-	const db = drizzle(c.env.policy_detective_db, { schema })
-	const id = c.req.param("id")
+  const db = drizzle(c.env.policy_detective_db, { schema })
+  const id = c.req.param("id")
 
-	const result = await db
-		.delete(schema.rooms)
-		.where(eq(schema.rooms.id, id))
-		.returning()
+  const result = await db
+    .delete(schema.rooms)
+    .where(eq(schema.rooms.id, id))
+    .returning()
 
-	if (result.length === 0) {
-		return c.json({ error: "Room not found" }, 404)
-	}
+  if (result.length === 0) {
+    return c.json({ error: "Room not found" }, 404)
+  }
 
-	return c.json({ message: "Room deleted successfully" })
+  return c.json({ message: "Room deleted successfully" })
 }
