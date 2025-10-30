@@ -93,10 +93,81 @@ bun run cf-typegen
     "imageUrl": "https://example.com/image.png" // オプション
   }
   ```
+- `PUT /cards/:id` - カード更新
+  ```json
+  {
+    "title": "更新後タイトル",
+    "description": "更新後の説明",
+    "imageUrl": "https://example.com/image.png",
+    "isActive": true
+  }
+  ```
+- `DELETE /cards/:id` - カード削除
 
 ### ルーム管理
 
 - `GET /rooms` - ルーム一覧取得
+- `GET /rooms/:id` - ルーム詳細取得
+- `POST /rooms` - ルーム作成
+  ```json
+  {
+    "name": "ルーム名",
+    "isPublic": true,
+    "password": "pass123", // 非公開の場合
+    "maxPlayers": 3
+  }
+  ```
+- `POST /rooms/:id/join` - ルームに参加
+  ```json
+  {
+    "displayName": "プレイヤー名",
+    "password": "pass123" // 非公開ルームの場合
+  }
+  ```
+- `DELETE /rooms/:id` - ルーム削除
+
+### ゲーム管理
+
+- `GET /games` - ゲーム一覧取得
+- `GET /games/:id` - ゲーム詳細取得
+- `POST /games` - ゲーム作成
+  ```json
+  {
+    "roomId": "room-uuid",
+    "selectedCardId": 1,
+    "politicianPlayerId": "player-uuid",
+    "detectivePlayerIds": ["player1-uuid", "player2-uuid"]
+  }
+  ```
+- `PUT /games/:id` - ゲーム更新（結果記録）
+  ```json
+  {
+    "questionsCount": 3,
+    "result": "detective_win",
+    "guessedCardId": 1,
+    "finishedAt": "2024-01-01T00:00:00Z"
+  }
+  ```
+- `GET /games/:id/questions` - ゲームの質問・回答一覧取得
+
+### 管理画面
+
+- `GET /admin/stats` - 統計情報取得
+  ```json
+  {
+    "cards": { "total": 50, "active": 45 },
+    "games": { "total": 100, "detectiveWins": 60, "politicianWins": 40, "avgQuestions": 2.5 },
+    "rooms": { "total": 30, "active": 5 }
+  }
+  ```
+- `GET /admin/logs?limit=100` - 管理ログ一覧取得
+- `POST /admin/logs` - 管理ログ記録
+  ```json
+  {
+    "action": "create_card",
+    "details": { "cardId": 1, "title": "新しいカード" }
+  }
+  ```
 
 ## データベーススキーマ
 
