@@ -17,7 +17,11 @@ export const Route = createRootRoute({
         content: "width=device-width, initial-scale=1",
       },
       {
-        title: "TanStack Start Starter",
+        title: "政策探偵 - オンライン推理ゲーム",
+      },
+      {
+        name: "description",
+        content: "政治家が選んだカードを3回の質問で当てる推理ゲーム。探偵役か政治家役になってオンラインで遊ぼう。",
       },
     ],
     links: [
