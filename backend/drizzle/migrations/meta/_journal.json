@@ -8,6 +8,13 @@
       "when": 1761807457408,
       "tag": "0000_first_lady_vermin",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1761820096801,
+      "tag": "0001_burly_lifeguard",
+      "breakpoints": true
     }
   ]
 }

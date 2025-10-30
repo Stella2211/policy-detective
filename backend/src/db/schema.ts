@@ -39,6 +39,23 @@ export const rooms = sqliteTable("rooms", {
 })
 
 /**
+ * 部屋カード中間テーブル
+ * 各部屋で使用する11枚のカードを管理
+ */
+export const roomCards = sqliteTable("room_cards", {
+	id: integer("id").primaryKey({ autoIncrement: true }),
+	roomId: text("room_id")
+		.notNull()
+		.references(() => rooms.id),
+	cardId: integer("card_id")
+		.notNull()
+		.references(() => cards.id),
+	createdAt: integer("created_at", { mode: "timestamp" })
+		.notNull()
+		.default(sql`(unixepoch())`),
+})
+
+/**
  * ゲーム記録テーブル
  * 各ゲームの詳細情報と結果を記録
  */

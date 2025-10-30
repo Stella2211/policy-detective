@@ -6,6 +6,7 @@
 
 - **Hono**: 軽量・高速なWebフレームワーク
 - **Cloudflare D1**: SQLiteベースのサーバーレスデータベース
+- **Cloudflare Durable Objects**: WebSocketによるリアルタイム通信
 - **Drizzle ORM**: TypeScript型安全なORM
 - **Wrangler**: Cloudflare Workers開発CLI
 
@@ -108,6 +109,7 @@ bun run cf-typegen
 
 - `GET /rooms` - ルーム一覧取得
 - `GET /rooms/:id` - ルーム詳細取得
+  - レスポンスには部屋情報に加えて、その部屋で使用される11枚のカード情報（`cards`フィールド）が含まれる
 - `POST /rooms` - ルーム作成
   ```json
   {
@@ -117,6 +119,9 @@ bun run cf-typegen
     "maxPlayers": 3
   }
   ```
+  - 部屋作成時に、アクティブなカードから自動的に11枚をランダムに選択（Fisher-Yatesシャッフル）
+  - 選択されたカードは`room_cards`テーブルに保存され、そのゲームで使用される
+  - アクティブなカードが11枚未満の場合はエラーを返す
 - `POST /rooms/:id/join` - ルームに参加
   ```json
   {
@@ -169,6 +174,146 @@ bun run cf-typegen
   }
   ```
 
+### WebSocket通信（Durable Objects）
+
+リアルタイムゲーム進行のためのWebSocket接続を提供します。
+
+#### 接続エンドポイント
+
+- `GET /ws/:roomId` - ルーム別のWebSocket接続
+
+#### WebSocketメッセージプロトコル
+
+**クライアント → サーバー:**
+
+```typescript
+// プレイヤー参加
+{
+  "type": "join",
+  "displayName": "プレイヤー1"
+}
+
+// カード選択（政治家のみ）
+{
+  "type": "card_selected",
+  "cardId": 1
+}
+
+// 質問送信（探偵のみ）
+{
+  "type": "question",
+  "questionText": "これは環境政策ですか？"
+}
+
+// 回答送信（政治家のみ）
+{
+  "type": "answer",
+  "questionId": "question-uuid",
+  "answer": "yes" | "probably_yes" | "probably_no" | "no"
+}
+
+// 推理実行（探偵のみ）
+{
+  "type": "guess",
+  "cardId": 1
+}
+```
+
+**サーバー → クライアント:**
+
+```typescript
+// 役割割り当て通知
+{
+  "type": "role_assigned",
+  "role": "politician" | "detective" | "spectator"
+}
+
+// プレイヤー参加通知
+{
+  "type": "player_joined",
+  "player": {
+    "id": "player-uuid",
+    "displayName": "プレイヤー1",
+    "role": "detective",
+    "isConnected": true
+  }
+}
+
+// プレイヤー退出通知
+{
+  "type": "player_left",
+  "playerId": "player-uuid"
+}
+
+// プレイヤーリスト更新
+{
+  "type": "players_update",
+  "players": [...],
+  "gameState": {...}
+}
+
+// ゲーム開始通知
+{
+  "type": "game_started",
+  "gameState": {...}
+}
+
+// 質問通知
+{
+  "type": "question",
+  "question": {
+    "id": "question-uuid",
+    "questionNumber": 1,
+    "questionText": "これは環境政策ですか？",
+    "askerPlayerId": "player-uuid",
+    "askerDisplayName": "プレイヤー1"
+  }
+}
+
+// 回答通知
+{
+  "type": "answer",
+  "questionId": "question-uuid",
+  "answer": "yes"
+}
+
+// ゲーム終了通知
+{
+  "type": "game_finished",
+  "result": "detective_win" | "politician_win",
+  "selectedCardId": 1,
+  "guessedCardId": 1
+}
+
+// エラー通知
+{
+  "type": "error",
+  "message": "エラーメッセージ"
+}
+```
+
+#### テスト方法
+
+開発サーバーを起動後、テストページにアクセス：
+
+```
+http://localhost:8787/test-websocket.html
+```
+
+複数のブラウザタブで開いて、マルチプレイヤー機能をテストできます。
+
+#### 実装の詳細
+
+- **ルームの分離**: 各ルームIDごとに独立したDurable Objectインスタンスを使用
+- **役割管理**: 政治家1人、探偵最大3人、観戦者無制限を自動割り当て
+- **状態管理**: Durable Object内でゲーム状態を保持し、接続中のすべてのプレイヤーにブロードキャスト
+- **型安全性**: `src/types/websocket.ts`でメッセージ型を定義し、フロント・バック間で型を共有
+
+実装ファイル:
+- `src/durable-objects/GameRoom.ts` - Durable Object本体
+- `src/types/websocket.ts` - メッセージ型定義
+- `src/index.ts` - WebSocketエンドポイント定義
+
 ## データベーススキーマ
 
 ### cards（カード情報）
@@ -178,6 +323,11 @@ bun run cf-typegen
 ### rooms（ゲームルーム）
 - プレイヤーが集まるゲームルーム
 - 公開/パスワード保護の設定
+
+### roomCards（部屋カード中間テーブル）
+- 各部屋で使用する11枚のカードを管理
+- 部屋作成時にアクティブなカードから自動的にランダム選択（Fisher-Yatesシャッフル）
+- カードプールには約40枚存在し、1プレイでは11枚を使用
 
 ### games（ゲーム記録）
 - 各ゲームの詳細情報と結果
@@ -251,4 +401,29 @@ bun run db:generate
 ```bash
 # バインディング型定義を再生成
 bun run cf-typegen
+```
+
+### WebSocket接続エラー
+
+```bash
+# 開発サーバーが正常に起動しているか確認
+bun run dev
+
+# ブラウザの開発者ツールでWebSocketの接続状態を確認
+# - Network タブ → WS フィルター
+# - Console タブでエラーメッセージを確認
+```
+
+### Durable Objectが認識されない
+
+```bash
+# wrangler.jsonc の設定を確認
+# - durable_objects.bindings が正しく設定されているか
+# - migrations が正しく設定されているか
+
+# 型定義を再生成
+bun run cf-typegen
+
+# 開発サーバーを再起動
+bun run dev
 ```

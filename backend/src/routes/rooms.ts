@@ -31,7 +31,22 @@ export const getRoom = async (c: Context<{ Bindings: Bindings }>) => {
 		return c.json({ error: "Room not found" }, 404)
 	}
 
-	return c.json(room[0])
+	// この部屋で使用するカードを取得
+	const roomCardsData = await db
+		.select({
+			id: schema.cards.id,
+			title: schema.cards.title,
+			description: schema.cards.description,
+			imageUrl: schema.cards.imageUrl,
+		})
+		.from(schema.roomCards)
+		.where(eq(schema.roomCards.roomId, id))
+		.innerJoin(schema.cards, eq(schema.roomCards.cardId, schema.cards.id))
+
+	return c.json({
+		...room[0],
+		cards: roomCardsData,
+	})
 }
 
 /**
@@ -41,9 +56,32 @@ export const createRoom = async (c: Context<{ Bindings: Bindings }>) => {
 	const db = drizzle(c.env.policy_detective_db, { schema })
 	const body = await c.req.json()
 
+	// アクティブなカードを取得
+	const activeCards = await db
+		.select()
+		.from(schema.cards)
+		.where(eq(schema.cards.isActive, true))
+
+	// カードが11枚以上あることを確認
+	if (activeCards.length < 11) {
+		return c.json(
+			{ error: "アクティブなカードが11枚未満です。カードを追加してください。" },
+			400,
+		)
+	}
+
+	// カードをランダムに11枚選択（Fisher-Yatesシャッフル）
+	const shuffled = [...activeCards]
+	for (let i = shuffled.length - 1; i > 0; i--) {
+		const j = Math.floor(Math.random() * (i + 1))
+		;[shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]]
+	}
+	const selectedCards = shuffled.slice(0, 11)
+
 	// UUIDの生成
 	const roomId = crypto.randomUUID()
 
+	// ルームを作成
 	const result = await db
 		.insert(schema.rooms)
 		.values({
@@ -54,6 +92,14 @@ export const createRoom = async (c: Context<{ Bindings: Bindings }>) => {
 			maxPlayers: body.maxPlayers || 3,
 		})
 		.returning()
+
+	// 選択されたカードをroom_cardsテーブルに保存
+	await db.insert(schema.roomCards).values(
+		selectedCards.map((card) => ({
+			roomId: roomId,
+			cardId: card.id,
+		})),
+	)
 
 	return c.json(result[0], 201)
 }

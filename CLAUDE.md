@@ -6,6 +6,11 @@
 
 このプロジェクトは、カードゲーム「政策探偵」のオンライン版です。TanStack Start、Hono、Cloudflare D1、Drizzle ORMを使用したフルスタックWebアプリケーションです。プレイヤーが「探偵」と「政治家」に分かれ、政治家役が決めたカードを探偵役が3回の質問で当てるゲームをオンラインで実現します。
 
+**カードの仕様**:
+- カードプールには約40枚の政策カードが存在
+- 各ゲームでは部屋作成時にランダムに11枚を重複なしで選択
+- 選択されたカードはDBに保存され、そのゲームで使用される
+
 ## 🏗️ アーキテクチャ
 
 ### モノレポ構成
@@ -26,7 +31,7 @@
 - **Cloudflare D1**: SQLiteベースのサーバーレスデータベース
 - **Drizzle ORM**: TypeScript型安全なORM
 - **Wrangler**: Cloudflare CLIツール
-- **Durable Objects**（予定）: WebSocket通信用
+- **Durable Objects**: WebSocket通信によるリアルタイムゲーム進行（実装済み）
 
 ### 管理画面（`/admin`）
 - **TanStack Start**: フロントエンドと同じスタック
@@ -75,12 +80,18 @@ policy-detective/
 │   │   │   ├── rooms.ts     # ルーム関連API
 │   │   │   ├── games.ts     # ゲーム関連API
 │   │   │   └── admin.ts     # 管理画面用API（統計、ログ、カード管理）
+│   │   ├── durable-objects/ # Durable Objects実装
+│   │   │   └── GameRoom.ts  # ゲームルーム用WebSocket管理
+│   │   ├── types/
+│   │   │   └── websocket.ts # WebSocketメッセージ型定義
 │   │   └── db/
 │   │       └── schema.ts    # Drizzleスキーマ定義
 │   ├── drizzle/
 │   │   └── migrations/      # マイグレーションファイル
+│   ├── public/
+│   │   └── test-websocket.html  # WebSocketテストページ
 │   ├── drizzle.config.ts    # Drizzle設定
-│   ├── wrangler.jsonc       # Cloudflare Workers設定
+│   ├── wrangler.jsonc       # Cloudflare Workers設定（Durable Objects含む）
 │   ├── worker-configuration.d.ts  # Cloudflareバインディング型定義
 │   ├── README.md            # バックエンドのドキュメント
 │   └── package.json
@@ -251,6 +262,13 @@ bun update  # すべての依存関係を更新
    - **スキーマ変更が反映されない**: マイグレーション生成後、`bun run db:migrate:local`を実行
    - **Drizzle Studioが起動しない**: 先に`bun run dev`でローカルDBを初期化する必要がある
 
+5. **WebSocket / Durable Objects関連のエラー**
+   - **WebSocket接続が失敗する**: 開発サーバーが正常に起動しているか確認（`bun run dev`）
+   - **Durable Objectが認識されない**: `wrangler.jsonc`の設定を確認し、`bun run cf-typegen`で型定義を再生成
+   - **マイグレーションエラー**: `wrangler.jsonc`の`migrations`セクションが正しく設定されているか確認
+   - **メッセージが届かない**: ブラウザの開発者ツールでWebSocketの接続状態とメッセージを確認
+   - **型エラーが出る**: `backend/src/types/websocket.ts`の型定義を確認し、クライアント・サーバー間で整合性を保つ
+
 ## 🚀 推奨される実装パターン
 
 ### データベーススキーマ定義
@@ -411,6 +429,208 @@ function Form() {
 }
 ```
 
+### WebSocket実装（Durable Objects）
+
+政策探偵ゲームでは、リアルタイムの質問・回答機能にWebSocketを使用しています。Cloudflare Durable Objectsを活用して、ルームごとに独立したWebSocket接続を管理します。
+
+#### Durable Objectsの設定
+
+1. **wrangler.jsonc に設定を追加**
+
+```jsonc
+{
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "GAME_ROOM",
+        "class_name": "GameRoom"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": ["GameRoom"]
+    }
+  ]
+}
+```
+
+2. **worker-configuration.d.ts に型定義を追加**
+
+```typescript
+declare namespace Cloudflare {
+  interface Env {
+    policy_detective_db: D1Database;
+    ASSETS: Fetcher;
+    GAME_ROOM: DurableObjectNamespace;
+  }
+}
+```
+
+#### GameRoom Durable Object実装
+
+```typescript
+// backend/src/durable-objects/GameRoom.ts
+import { DurableObject } from "cloudflare:workers"
+import type { ClientMessage, ServerMessage } from "../types/websocket"
+
+export class GameRoom extends DurableObject {
+  private sessions: Map<string, PlayerSession>
+  private gameState: GameState | null
+
+  constructor(ctx: DurableObjectState, env: CloudflareBindings) {
+    super(ctx, env)
+    this.sessions = new Map()
+    this.gameState = null
+  }
+
+  async fetch(request: Request): Promise<Response> {
+    // WebSocketアップグレードのチェック
+    const upgradeHeader = request.headers.get("Upgrade")
+    if (!upgradeHeader || upgradeHeader !== "websocket") {
+      return new Response("Expected Upgrade: websocket", { status: 426 })
+    }
+
+    // WebSocketペアを作成
+    const webSocketPair = new WebSocketPair()
+    const [client, server] = Object.values(webSocketPair)
+
+    server.accept()
+
+    // メッセージハンドラーを設定
+    server.addEventListener("message", async (event: MessageEvent) => {
+      const message = JSON.parse(event.data) as ClientMessage
+      await this.handleMessage(playerId, message, server)
+    })
+
+    // クライアント側のWebSocketを返す
+    return new Response(null, {
+      status: 101,
+      webSocket: client,
+    })
+  }
+
+  // メッセージ処理、ブロードキャストなどの実装...
+}
+```
+
+#### WebSocketエンドポイントの追加
+
+```typescript
+// backend/src/index.ts
+import { Hono } from "hono"
+
+// GameRoom Durable Objectをエクスポート
+export { GameRoom } from "./durable-objects/GameRoom"
+
+const app = new Hono<{ Bindings: CloudflareBindings }>()
+
+const routes = app
+  // ... 他のエンドポイント
+  .get("/ws/:roomId", async (c) => {
+    const upgradeHeader = c.req.header("Upgrade")
+    if (!upgradeHeader || upgradeHeader !== "websocket") {
+      return c.text("Expected Upgrade: websocket", 426)
+    }
+
+    const roomId = c.req.param("roomId")
+
+    // Durable Objectのインスタンスを取得（ルームIDごとに異なる）
+    const id = c.env.GAME_ROOM.idFromName(roomId)
+    const stub = c.env.GAME_ROOM.get(id)
+
+    // Durable Objectにリクエストを転送
+    return stub.fetch(c.req.raw)
+  })
+
+export type AppType = typeof routes
+```
+
+#### WebSocketメッセージ型定義
+
+```typescript
+// backend/src/types/websocket.ts
+export type MessageType =
+  | "join"              // プレイヤー参加
+  | "card_selected"     // カード選択
+  | "question"          // 質問送信
+  | "answer"            // 回答送信
+  | "guess"             // 推理実行
+  | "error"             // エラー通知
+
+export interface JoinMessage {
+  type: "join"
+  displayName: string
+}
+
+export interface QuestionMessage {
+  type: "question"
+  questionText: string
+}
+
+export type ClientMessage =
+  | JoinMessage
+  | QuestionMessage
+  // ... 他のメッセージ型
+
+export type ServerMessage =
+  | RoleAssignedNotification
+  | QuestionNotification
+  // ... 他の通知型
+```
+
+#### フロントエンドでのWebSocket接続
+
+```typescript
+// フロントエンド側の実装例
+const ws = new WebSocket(`ws://localhost:8787/ws/${roomId}`)
+
+ws.onopen = () => {
+  // 参加メッセージを送信
+  ws.send(JSON.stringify({
+    type: 'join',
+    displayName: 'プレイヤー1'
+  }))
+}
+
+ws.onmessage = (event) => {
+  const message = JSON.parse(event.data) as ServerMessage
+
+  switch (message.type) {
+    case 'role_assigned':
+      console.log('役割:', message.role)
+      break
+    case 'question':
+      console.log('質問:', message.question)
+      break
+    // ... 他のメッセージ処理
+  }
+}
+```
+
+#### テスト方法
+
+1. 開発サーバーを起動:
+   ```bash
+   cd backend && bun run dev
+   ```
+
+2. テストページにアクセス:
+   ```
+   http://localhost:8787/test-websocket.html
+   ```
+
+3. 複数のブラウザタブで開いて、マルチプレイヤー機能をテスト
+
+#### 重要な設計ポイント
+
+- **ルームごとの分離**: `idFromName(roomId)`により、各ゲームルームが独立したDurable Objectインスタンスを持つ
+- **型安全性**: WebSocketメッセージの型定義を共有し、フロント・バック間で型安全な通信を実現
+- **役割管理**: 政治家1人、探偵最大3人、観戦者無制限という役割を自動割り当て
+- **状態管理**: Durable Object内でゲーム状態を保持し、接続中のすべてのプレイヤーにブロードキャスト
+- **エラーハンドリング**: 権限チェックとエラー通知で不正な操作を防止
+
 ## 📝 コーディング規約
 
 1. **命名規則**
@@ -457,6 +677,11 @@ function Form() {
 - 公開/パスワード保護の設定
 - フィールド: id, name, isPublic, password, maxPlayers, status, createdAt, closedAt
 
+### roomCards（部屋カード中間テーブル）
+- 各部屋で使用する11枚のカードを管理
+- 部屋作成時にアクティブなカードから自動的にランダム選択（Fisher-Yatesシャッフル）
+- フィールド: id, roomId, cardId, createdAt
+
 ### games（ゲーム記録）
 - 各ゲームの詳細情報と結果
 - 勝敗、質問履歴などを記録
@@ -485,6 +710,8 @@ function Form() {
 - [Hono RPC ガイド](https://hono.dev/docs/guides/rpc)
 - [Cloudflare Workers](https://developers.cloudflare.com/workers/)
 - [Cloudflare D1](https://developers.cloudflare.com/d1/)
+- [Cloudflare Durable Objects](https://developers.cloudflare.com/durable-objects/)
+- [Durable Objects - WebSockets](https://developers.cloudflare.com/durable-objects/examples/websocket-server/)
 - [Drizzle ORM](https://orm.drizzle.team/)
 - [Drizzle + Cloudflare D1](https://orm.drizzle.team/docs/connect-cloudflare-d1)
 - [shadcn/ui](https://ui.shadcn.com/)
