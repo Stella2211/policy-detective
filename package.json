@@ -5,10 +5,12 @@
   "private": true,
   "workspaces": [
     "frontend",
-    "backend"
+    "backend",
+    "admin",
+    "images"
   ],
   "scripts": {
-    "dev": "concurrently \"cd frontend && bun run dev\" \"cd backend && bun run dev\"",
+    "dev": "concurrently \"cd frontend && bun run dev\" \"cd backend && bun run dev\" \"cd admin && bun run dev\" \"cd images && bun run dev\"",
     "check": "tsc --noEmit",
     "format": "biome format --write ."
   },

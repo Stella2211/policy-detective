@@ -2,14 +2,20 @@
   "name": "backend",
   "type": "module",
   "scripts": {
-    "dev": "wrangler dev",
+    "dev": "wrangler dev --port 8787",
     "deploy": "wrangler deploy --minify",
-    "cf-typegen": "wrangler types --env-interface CloudflareBindings"
+    "cf-typegen": "wrangler types --env-interface CloudflareBindings",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate:local": "wrangler d1 migrations apply policy-detective-db --local",
+    "db:migrate:prod": "wrangler d1 migrations apply policy-detective-db --remote",
+    "db:studio": "LOCAL_DB_PATH=$(find .wrangler/state/v3/d1/miniflare-D1DatabaseObject -type f -name '*.sqlite' -print -quit 2>/dev/null || echo '') && if [ -n \"$LOCAL_DB_PATH\" ]; then drizzle-kit studio --config=drizzle.config.ts; else echo 'Local database not found. Please run `bun run dev` first to initialize the local database.'; fi"
   },
   "dependencies": {
+    "drizzle-orm": "^0.44.7",
     "hono": "^4.10.4"
   },
   "devDependencies": {
+    "drizzle-kit": "^0.31.6",
     "wrangler": "^4.45.2"
   }
 }

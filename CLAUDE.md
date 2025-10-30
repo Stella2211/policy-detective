@@ -4,7 +4,7 @@
 
 ## 📌 プロジェクト概要
 
-このプロジェクトは、TanStack StartとHonoを使用したフルスタックWebアプリケーションのモノレポテンプレートです。フロントエンドとバックエンドが型安全に連携し、モダンな開発体験を提供します。
+このプロジェクトは、カードゲーム「政策探偵」のオンライン版です。TanStack Start、Hono、Cloudflare D1、Drizzle ORMを使用したフルスタックWebアプリケーションです。プレイヤーが「探偵」と「政治家」に分かれ、政治家役が決めたカードを探偵役が3回の質問で当てるゲームをオンラインで実現します。
 
 ## 🏗️ アーキテクチャ
 
@@ -22,12 +22,25 @@
 ### バックエンド（`/backend`）
 - **Hono**: 軽量・高速なWebフレームワーク
 - **Cloudflare Workers**: エッジコンピューティング対応
+- **Cloudflare D1**: SQLiteベースのサーバーレスデータベース
+- **Drizzle ORM**: TypeScript型安全なORM
 - **Wrangler**: Cloudflare CLIツール
+- **Durable Objects**（予定）: WebSocket通信用
+
+### 管理画面（`/admin`）（予定）
+- カード情報管理（追加、編集、削除）
+- 統計情報の表示
+- アクセスログの確認
+- Discord Webhook認証
+
+### 画像ホスティング（`/images`）（予定）
+- **Cloudflare R2**: オブジェクトストレージ
+- カード画像のホスティング
 
 ## 🔑 重要なファイルと役割
 
 ```
-tanstack-hono-monorepo-template/
+policy-detective/
 ├── frontend/
 │   ├── src/
 │   │   ├── routes/          # TanStack Routerのルート定義
@@ -41,36 +54,73 @@ tanstack-hono-monorepo-template/
 │   │   └── router.tsx       # ルーター設定
 │   └── package.json
 │
+├── admin/                   # 管理画面（予定）
+│
 ├── backend/
 │   ├── src/
-│   │   └── index.ts         # Honoアプリケーションのエントリー
-│   ├── wrangler.toml        # Cloudflare Workers設定（要作成）
+│   │   ├── index.ts         # Honoアプリケーションのエントリー
+│   │   └── db/
+│   │       └── schema.ts    # Drizzleスキーマ定義
+│   ├── drizzle/
+│   │   └── migrations/      # マイグレーションファイル
+│   ├── drizzle.config.ts    # Drizzle設定
+│   ├── wrangler.jsonc       # Cloudflare Workers設定
+│   ├── worker-configuration.d.ts  # Cloudflareバインディング型定義
+│   ├── README.md            # バックエンドのドキュメント
 │   └── package.json
+│
+├── images/                  # 画像ホスティング（予定）
+│
+├── docs/
+│   └── 要件.md              # プロジェクト要件定義
 │
 ├── package.json             # ルートパッケージ（ワークスペース定義）
 ├── biome.json              # コードフォーマット・リント設定
-└── tsconfig.json           # TypeScript設定
+├── tsconfig.json           # TypeScript設定
+├── README.md               # プロジェクトREADME
+└── CLAUDE.md               # このファイル（AIアシスタント向けガイド）
 ```
 
 ## 🛠️ 開発ワークフロー
 
 ### 新機能追加時の手順
 
-1. **バックエンドAPIの実装**
+1. **データベーススキーマの定義**（必要に応じて）
+   ```typescript
+   // backend/src/db/schema.ts
+   export const newTable = sqliteTable("new_table", {
+     id: text("id").primaryKey(),
+     name: text("name").notNull(),
+     createdAt: integer("created_at", { mode: "timestamp" })
+       .notNull()
+       .default(sql`(unixepoch())`),
+   })
+   ```
+
+   スキーマ変更後：
+   ```bash
+   cd backend
+   bun run db:generate      # マイグレーション生成
+   bun run db:migrate:local # ローカルに適用
+   ```
+
+2. **バックエンドAPIの実装**
    ```typescript
    // backend/src/index.ts
+   import { drizzle } from "drizzle-orm/d1"
+   import * as schema from "./db/schema"
+
    const routes = app
-     .get('/users', (c) => {
-       return c.json([
-         { id: 1, name: "John Doe", email: "john@example.com" },
-         { id: 2, name: "Jane Smith", email: "jane@example.com" }
-       ])
+     .get('/cards', async (c) => {
+       const db = drizzle(c.env.policy_detective_db, { schema })
+       const cards = await db.select().from(schema.cards)
+       return c.json(cards)
      })
 
    export type AppType = typeof routes  // 型エクスポート
    ```
 
-2. **フロントエンドでの型安全な呼び出し**
+3. **フロントエンドでの型安全な呼び出し**
    ```typescript
    // frontend/src/lib/api.ts
    import { hc } from 'hono/client'
@@ -79,14 +129,12 @@ tanstack-hono-monorepo-template/
    const client = hc<AppType>('http://localhost:8787')
    ```
 
-   実装例は `frontend/src/routes/users.tsx` を参照してください。
-
-3. **ルートの追加**（TanStack Router）
+4. **ルートの追加**（TanStack Router）
    - `frontend/src/routes/`に新しいファイルを作成
    - ファイル名がURLパスに対応（`about.tsx` → `/about`）
    - サーバが起動されている場合、自動的にテンプレートが生成されます
 
-4. **UIコンポーネントの追加**
+5. **UIコンポーネントの追加**
    - shadcn/uiのコンポーネントは`frontend/src/components/ui/`に配置済み
    - 必要に応じて追加
    - 今後の更新を容易にするため、`ui/`フォルダ内のコンポーネントは直接編集しないことを推奨
@@ -97,16 +145,27 @@ tanstack-hono-monorepo-template/
 - バックエンドの型定義（`AppType`）を必ずエクスポート
 - フロントエンドでは`hono/client`の`hc`関数で型を適用
 - TanStack Routerのファイルベースルーティングを活用
+- Drizzle ORMでデータベース操作も型安全に
+
+### データベース操作
+- Drizzleインスタンスは各リクエストで作成する（軽量）
+  ```typescript
+  const db = drizzle(c.env.policy_detective_db, { schema })
+  ```
+- タイムスタンプは`integer`型 + `mode: "timestamp"`で管理
+- `returning()`でINSERT/UPDATE後のデータを取得
+- Drizzle Studioでローカルデータベースを確認可能
 
 ### パフォーマンス最適化
 - TanStack Queryでサーバーステートをキャッシュ
 - React.lazy()でコード分割
 - Cloudflare WorkersでエッジにAPIをデプロイ
+- D1はSQLiteベースで高速
 
 ### エラーハンドリング
 - バックエンドで`HttpException`を使用してHTTPエラーコードを適切に返す
 - フロントエンドではTanStack QueryのエラーハンドリングとRCCを活用
-- zod でバリデーション
+- zod でバリデーション（フロント・バック両方）
 
 ## 📦 依存関係の管理
 
@@ -135,6 +194,7 @@ bun update  # すべての依存関係を更新
    - `bun run check`で型チェック実行
    - バックエンドの`AppType`が正しくエクスポートされているか確認
    - `tsconfig.json`のパス設定を確認
+   - Cloudflareバインディング型定義を再生成: `cd backend && bun run cf-typegen`
 
 2. **開発サーバーが起動しない**
    - ポート（3000, 8787）が使用中でないか確認
@@ -142,22 +202,78 @@ bun update  # すべての依存関係を更新
 
 3. **Cloudflare Workersへのデプロイエラー**
    - まず`bunx wrangler login`でログインする
-   - `wrangler.toml`が正しく設定されているか確認（必要に応じて作成）
+   - `wrangler.jsonc`が正しく設定されているか確認
    - Cloudflareアカウントでの認証状態を確認
+
+4. **データベース関連のエラー**
+   - **ローカルDBが見つからない**: `bun run dev`を一度実行してデータベースを初期化
+   - **マイグレーションエラー**: `drizzle/migrations/`のファイルを確認し、必要に応じて`bun run db:generate`で再生成
+   - **スキーマ変更が反映されない**: マイグレーション生成後、`bun run db:migrate:local`を実行
+   - **Drizzle Studioが起動しない**: 先に`bun run dev`でローカルDBを初期化する必要がある
 
 ## 🚀 推奨される実装パターン
 
+### データベーススキーマ定義
+```typescript
+// backend/src/db/schema.ts
+import { sql } from "drizzle-orm"
+import { integer, sqliteTable, text } from "drizzle-orm/sqlite-core"
+
+export const cards = sqliteTable("cards", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  title: text("title").notNull(),
+  description: text("description").notNull(),
+  imageUrl: text("image_url"),
+  isActive: integer("is_active", { mode: "boolean" }).notNull().default(true),
+  createdAt: integer("created_at", { mode: "timestamp" })
+    .notNull()
+    .default(sql`(unixepoch())`),
+  updatedAt: integer("updated_at", { mode: "timestamp" })
+    .notNull()
+    .default(sql`(unixepoch())`),
+})
+```
+
 ### API エンドポイントの実装
 ```typescript
-// グループ化とミドルウェアの適用
-const api = new Hono()
-  .use('*', cors())
-  .use('*', logger())
+// backend/src/index.ts
+import { drizzle } from "drizzle-orm/d1"
+import { Hono } from "hono"
+import { cors } from "hono/cors"
+import { logger } from "hono/logger"
+import * as schema from "./db/schema"
 
-const routes = api
-  .get('/users', listUsers.GET)
-  .post('/users', createUser.POST)
-  .get('/users/:id', getUser.GET)
+type Bindings = CloudflareBindings
+
+const app = new Hono<{ Bindings: Bindings }>()
+
+// ミドルウェア
+app.use("*", logger())
+app.use("*", cors())
+
+const routes = app
+  .get('/cards', async (c) => {
+    const db = drizzle(c.env.policy_detective_db, { schema })
+    const cards = await db.select().from(schema.cards)
+    return c.json(cards)
+  })
+  .post('/cards', async (c) => {
+    const db = drizzle(c.env.policy_detective_db, { schema })
+    const body = await c.req.json()
+
+    const result = await db
+      .insert(schema.cards)
+      .values({
+        title: body.title,
+        description: body.description,
+        imageUrl: body.imageUrl || null,
+      })
+      .returning()
+
+    return c.json(result[0], 201)
+  })
+
+export type AppType = typeof routes
 ```
 
 ### フロントエンドのデータフェッチング
@@ -223,15 +339,58 @@ function Form() {
    - フロントエンドとバックエンド両方でバリデーション
    - Zodスキーマを共有して一貫性を保つ
 
+## 🗄️ データベーススキーマ詳細
+
+現在実装されているテーブル（`backend/src/db/schema.ts`）：
+
+### cards（カード情報）
+- ゲームで使用する政策カードを管理
+- 管理画面から追加・編集・削除可能
+- フィールド: id, title, description, imageUrl, isActive, createdAt, updatedAt
+
+### rooms（ゲームルーム）
+- プレイヤーが集まるゲームルーム
+- 公開/パスワード保護の設定
+- フィールド: id, name, isPublic, password, maxPlayers, status, createdAt, closedAt
+
+### games（ゲーム記録）
+- 各ゲームの詳細情報と結果
+- 勝敗、質問履歴などを記録
+- フィールド: id, roomId, selectedCardId, politicianPlayerId, detectivePlayerIds, questionsCount, result, guessedCardId, startedAt, finishedAt
+
+### questions（質問・回答履歴）
+- ゲーム中の質問と政治家の回答
+- 回答は4段階（yes, probably_yes, probably_no, no）
+- フィールド: id, gameId, questionNumber, questionText, askerPlayerId, answer, answeredAt, createdAt
+
+### playerSessions（プレイヤーセッション）
+- WebSocket接続中のプレイヤー情報
+- 役割（politician, detective, spectator）を管理
+- フィールド: id, roomId, displayName, role, isConnected, connectedAt, disconnectedAt
+
+### adminLogs（管理ログ）
+- 管理画面のアクセスログ
+- すべての操作履歴を記録
+- フィールド: id, action, details, ipAddress, userAgent, createdAt
+
 ## 📚 参考リソース
 
-- [TanStack Router ドキュメント](https://tanstack.com/router)
-- [Hono ドキュメント](https://hono.dev/)
+### 公式ドキュメント
+- [TanStack Router](https://tanstack.com/router)
+- [Hono](https://hono.dev/)
 - [Hono RPC ガイド](https://hono.dev/docs/guides/rpc)
-- [Cloudflare Workers ドキュメント](https://developers.cloudflare.com/workers/)
-- [shadcn/ui コンポーネント](https://ui.shadcn.com/)
-- [Bun ドキュメント](https://bun.sh/docs)
+- [Cloudflare Workers](https://developers.cloudflare.com/workers/)
+- [Cloudflare D1](https://developers.cloudflare.com/d1/)
+- [Drizzle ORM](https://orm.drizzle.team/)
+- [Drizzle + Cloudflare D1](https://orm.drizzle.team/docs/connect-cloudflare-d1)
+- [shadcn/ui](https://ui.shadcn.com/)
+- [Bun](https://bun.sh/docs)
+
+### プロジェクト内ドキュメント
+- [README.md](./README.md) - プロジェクト概要
+- [docs/要件.md](./docs/要件.md) - 要件定義
+- [backend/README.md](./backend/README.md) - バックエンドAPI詳細
 
 ---
 
-このガイドを参照しながら開発を進めてください。質問があれば、コードとこのドキュメントを参照して適切な回答を提供します。
+このガイドを参照しながら開発を進めてください。データベーススキーマ、API実装、型安全性など、すべての情報を活用して効率的な開発を行ってください。

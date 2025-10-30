@@ -1,0 +1,114 @@
+import { sql } from "drizzle-orm"
+import { integer, sqliteTable, text } from "drizzle-orm/sqlite-core"
+
+/**
+ * カード情報テーブル
+ * ゲームで使用する政策カードの情報を管理
+ */
+export const cards = sqliteTable("cards", {
+	id: integer("id").primaryKey({ autoIncrement: true }),
+	title: text("title").notNull(), // カードのタイトル
+	description: text("description").notNull(), // カードの説明
+	imageUrl: text("image_url"), // カード画像のURL（Cloudflare R2）
+	isActive: integer("is_active", { mode: "boolean" }).notNull().default(true), // 有効/無効
+	createdAt: integer("created_at", { mode: "timestamp" })
+		.notNull()
+		.default(sql`(unixepoch())`),
+	updatedAt: integer("updated_at", { mode: "timestamp" })
+		.notNull()
+		.default(sql`(unixepoch())`),
+})
+
+/**
+ * ゲームルームテーブル
+ * プレイヤーが集まるゲームルームを管理
+ */
+export const rooms = sqliteTable("rooms", {
+	id: text("id").primaryKey(), // UUID
+	name: text("name").notNull(), // ルーム名
+	isPublic: integer("is_public", { mode: "boolean" })
+		.notNull()
+		.default(true), // 公開/非公開
+	password: text("password"), // パスワード（非公開の場合）
+	maxPlayers: integer("max_players").notNull().default(3), // 最大プレイヤー数（探偵役）
+	status: text("status").notNull().default("waiting"), // waiting, playing, finished
+	createdAt: integer("created_at", { mode: "timestamp" })
+		.notNull()
+		.default(sql`(unixepoch())`),
+	closedAt: integer("closed_at", { mode: "timestamp" }),
+})
+
+/**
+ * ゲーム記録テーブル
+ * 各ゲームの詳細情報と結果を記録
+ */
+export const games = sqliteTable("games", {
+	id: text("id").primaryKey(), // UUID
+	roomId: text("room_id")
+		.notNull()
+		.references(() => rooms.id),
+	selectedCardId: integer("selected_card_id")
+		.notNull()
+		.references(() => cards.id), // 政治家が選んだカード
+	politicianPlayerId: text("politician_player_id"), // 政治家役のプレイヤーID
+	detectivePlayerIds: text("detective_player_ids").notNull(), // 探偵役のプレイヤーID（JSON配列）
+	questionsCount: integer("questions_count").notNull().default(0), // 質問回数
+	result: text("result"), // detective_win, politician_win
+	guessedCardId: integer("guessed_card_id").references(() => cards.id), // 探偵が推理したカード
+	startedAt: integer("started_at", { mode: "timestamp" })
+		.notNull()
+		.default(sql`(unixepoch())`),
+	finishedAt: integer("finished_at", { mode: "timestamp" }),
+})
+
+/**
+ * 質問・回答履歴テーブル
+ * ゲーム中の質問と回答を記録
+ */
+export const questions = sqliteTable("questions", {
+	id: text("id").primaryKey(), // UUID
+	gameId: text("game_id")
+		.notNull()
+		.references(() => games.id),
+	questionNumber: integer("question_number").notNull(), // 1, 2, 3
+	questionText: text("question_text").notNull(), // 質問内容
+	askerPlayerId: text("asker_player_id").notNull(), // 質問者のプレイヤーID
+	answer: text("answer"), // yes, probably_yes, probably_no, no
+	answeredAt: integer("answered_at", { mode: "timestamp" }),
+	createdAt: integer("created_at", { mode: "timestamp" })
+		.notNull()
+		.default(sql`(unixepoch())`),
+})
+
+/**
+ * プレイヤーセッションテーブル
+ * WebSocket接続中のプレイヤー情報を管理
+ */
+export const playerSessions = sqliteTable("player_sessions", {
+	id: text("id").primaryKey(), // UUID（セッションID）
+	roomId: text("room_id").references(() => rooms.id),
+	displayName: text("display_name").notNull(), // 表示名
+	role: text("role"), // politician, detective, spectator
+	isConnected: integer("is_connected", { mode: "boolean" })
+		.notNull()
+		.default(true),
+	connectedAt: integer("connected_at", { mode: "timestamp" })
+		.notNull()
+		.default(sql`(unixepoch())`),
+	disconnectedAt: integer("disconnected_at", { mode: "timestamp" }),
+})
+
+/**
+ * 管理画面アクセスログテーブル
+ * 管理画面へのアクセス履歴を記録
+ */
+export const adminLogs = sqliteTable("admin_logs", {
+	id: integer("id").primaryKey({ autoIncrement: true }),
+	action: text("action").notNull(), // login, create_card, update_card, delete_card, etc.
+	details: text("details"), // JSON形式の詳細情報
+	ipAddress: text("ip_address"),
+	userAgent: text("user_agent"),
+	createdAt: integer("created_at", { mode: "timestamp" })
+		.notNull()
+		.default(sql`(unixepoch())`),
+})

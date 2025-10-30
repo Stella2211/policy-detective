@@ -10,6 +10,17 @@
   "main": "@tanstack/react-start/server-entry",
   "observability": {
     "enabled": true
+  },
+  "env": {
+    "production": {
+      "name": "policy-detective",
+      "routes": [
+        {
+          "pattern": "policy-detective.starry-night.dev",
+          "custom_domain": true
+        }
+      ]
+    }
   }
   /**
    * Smart Placement

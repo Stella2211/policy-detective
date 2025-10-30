@@ -10,7 +10,10 @@
       "**/*",
       "!frontend/src/components/ui/*",
       "!frontend/src/routeTree.gen.ts",
-      "!frontend/src/styles.css"
+      "!frontend/src/styles.css",
+      "!admin/src/components/ui/*",
+      "!admin/src/routeTree.gen.ts",
+      "!admin/src/styles.css"
     ]
   },
   "formatter": {

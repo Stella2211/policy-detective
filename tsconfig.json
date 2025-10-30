@@ -1,4 +1,9 @@
 {
-  "references": [{ "path": "./frontend" }, { "path": "./backend" }],
+  "references": [
+    { "path": "./frontend" },
+    { "path": "./backend" },
+    { "path": "./admin" },
+    { "path": "./images" }
+  ],
   "files": []
 }
