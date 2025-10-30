@@ -9,8 +9,9 @@
 ## 🏗️ アーキテクチャ
 
 ### モノレポ構成
-- **Bunワークスペース**を使用してフロントエンドとバックエンドを管理
-- ルートディレクトリから`bun run dev`で両方のサービスを同時起動可能
+- **Bunワークスペース**を使用して4つのサービス（frontend、backend、admin、images）を管理
+- ルートディレクトリから`bun run dev`で全サービスを同時起動可能
+- 各サービスは独立したポートで実行（フロントエンド: 3000、バックエンド: 8787）
 
 ### フロントエンド（`/frontend`）
 - **TanStack Start**: ファイルベースの型安全なルーティング
@@ -27,14 +28,17 @@
 - **Wrangler**: Cloudflare CLIツール
 - **Durable Objects**（予定）: WebSocket通信用
 
-### 管理画面（`/admin`）（予定）
+### 管理画面（`/admin`）
+- **TanStack Start**: フロントエンドと同じスタック
+- **React 19 + Tailwind CSS v4 + shadcn/ui**: UIコンポーネント
 - カード情報管理（追加、編集、削除）
 - 統計情報の表示
 - アクセスログの確認
-- Discord Webhook認証
+- Discord Webhook認証（予定）
 
-### 画像ホスティング（`/images`）（予定）
+### 画像ホスティング（`/images`）
 - **Cloudflare R2**: オブジェクトストレージ
+- **Hono**: 軽量なAPIサーバー
 - カード画像のホスティング
 
 ## 🔑 重要なファイルと役割
@@ -54,15 +58,23 @@ policy-detective/
 │   │   └── router.tsx       # ルーター設定
 │   └── package.json
 │
-├── admin/                   # 管理画面（予定）
+├── admin/                   # 管理画面
+│   ├── src/
+│   │   ├── routes/          # TanStack Routerのルート定義
+│   │   ├── components/      # 再利用可能なコンポーネント
+│   │   │   └── ui/          # shadcn/uiコンポーネント
+│   │   └── lib/             # ユーティリティ関数
+│   └── package.json
 │
 ├── backend/
 │   ├── src/
 │   │   ├── index.ts         # Honoアプリケーションのエントリー（ミドルウェア、ルート統合）
 │   │   ├── routes/          # エンドポイント別のハンドラー
+│   │   │   ├── general.ts   # 汎用API（health, root）
 │   │   │   ├── cards.ts     # カード関連API
 │   │   │   ├── rooms.ts     # ルーム関連API
-│   │   │   └── general.ts   # 汎用API（health, root）
+│   │   │   ├── games.ts     # ゲーム関連API
+│   │   │   └── admin.ts     # 管理画面用API（統計、ログ、カード管理）
 │   │   └── db/
 │   │       └── schema.ts    # Drizzleスキーマ定義
 │   ├── drizzle/
@@ -73,7 +85,11 @@ policy-detective/
 │   ├── README.md            # バックエンドのドキュメント
 │   └── package.json
 │
-├── images/                  # 画像ホスティング（予定）
+├── images/                  # 画像ホスティングサーバー
+│   ├── src/
+│   │   └── index.ts         # Cloudflare R2連携API
+│   ├── wrangler.jsonc       # Cloudflare Workers設定
+│   └── package.json
 │
 ├── docs/
 │   └── 要件.md              # プロジェクト要件定義
@@ -220,8 +236,9 @@ bun update  # すべての依存関係を更新
    - Cloudflareバインディング型定義を再生成: `cd backend && bun run cf-typegen`
 
 2. **開発サーバーが起動しない**
-   - ポート（3000, 8787）が使用中でないか確認
+   - ポート（フロントエンド: 3000、バックエンド: 8787）が使用中でないか確認
    - `node_modules`を削除して`bun install`を再実行
+   - 各ワークスペースで個別に依存関係をインストール
 
 3. **Cloudflare Workersへのデプロイエラー**
    - まず`bunx wrangler login`でログインする
@@ -305,9 +322,23 @@ export const createCard = async (c: Context<{ Bindings: Bindings }>) => {
 import { Hono } from "hono"
 import { cors } from "hono/cors"
 import { logger } from "hono/logger"
-import { createCard, getCards } from "./routes/cards"
-import { getRooms } from "./routes/rooms"
+import { createLog, getLogs, getStats } from "./routes/admin"
+import { createCard, deleteCard, getCards, updateCard } from "./routes/cards"
+import {
+  createGame,
+  getGame,
+  getGameQuestions,
+  getGames,
+  updateGame,
+} from "./routes/games"
 import { getHealth, getRoot } from "./routes/general"
+import {
+  createRoom,
+  deleteRoom,
+  getRoom,
+  getRooms,
+  joinRoom,
+} from "./routes/rooms"
 
 type Bindings = CloudflareBindings
 
@@ -322,8 +353,22 @@ const routes = app
   .get("/", getRoot)
   .get("/health", getHealth)
   .get("/cards", getCards)
-  .post("/cards", createCard)
   .get("/rooms", getRooms)
+  .post("/rooms", createRoom)
+  .get("/rooms/:id", getRoom)
+  .post("/rooms/:id/join", joinRoom)
+  .delete("/rooms/:id", deleteRoom)
+  .get("/games", getGames)
+  .post("/games", createGame)
+  .get("/games/:id", getGame)
+  .put("/games/:id", updateGame)
+  .get("/games/:id/questions", getGameQuestions)
+  .get("/admin/stats", getStats)
+  .get("/admin/logs", getLogs)
+  .post("/admin/logs", createLog)
+  .post("/admin/cards", createCard)
+  .put("/admin/cards/:id", updateCard)
+  .delete("/admin/cards/:id", deleteCard)
 
 export default app
 export type AppType = typeof routes  // フロントエンド用の型エクスポート

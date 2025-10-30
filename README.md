@@ -22,10 +22,13 @@
   - 🔌 WebSocket（予定） - リアルタイム通信
 
 - **管理画面（admin/）**
+  - ⚡ [TanStack Start](https://tanstack.com/router) - フロントエンドと同じスタック
+  - ⚛️ React 19
+  - 🎨 Tailwind CSS v4 + [shadcn/ui](https://ui.shadcn.com/)
   - カード情報管理（追加、編集、削除）
   - 統計情報の表示
   - アクセスログの確認
-  - Discord Webhook認証
+  - Discord Webhook認証（予定）
 
 - **バックエンド**
   - 🔥 [Hono](https://hono.dev/) - 軽量で高速なWebフレームワーク
@@ -36,7 +39,9 @@
   - 🔌 Durable Objects（予定） - WebSocket通信
 
 - **画像ホスティング（images/）**
+  - 🔥 [Hono](https://hono.dev/) - 軽量なAPIサーバー
   - 📦 Cloudflare R2 - オブジェクトストレージ
+  - ☁️ Cloudflare Workers - エッジコンピューティング
 
 - **開発環境**
   - 🐰 [Bun](https://bun.com) - 高速なJavaScriptランタイム
@@ -77,7 +82,9 @@ bun run dev
 
 これにより以下が起動します：
 - フロントエンド: http://localhost:3000
-- バックエンド: http://localhost:8787（ポートは変動する可能性あり）
+- バックエンド: http://localhost:8787
+- 管理画面: http://localhost:3001（予定）
+- 画像サーバー: http://localhost:8788（予定）
 
 ## 📁 プロジェクト構造
 
@@ -92,12 +99,22 @@ bun run dev
 │   │   └── styles.css     # グローバルスタイル
 │   └── package.json
 │
-├── admin/                 # 管理画面（予定）
-│   └── ...                # 管理者用インターフェース
+├── admin/                 # 管理画面
+│   ├── src/
+│   │   ├── components/     # Reactコンポーネント
+│   │   ├── routes/         # TanStack Routerのルート
+│   │   └── lib/           # ユーティリティ関数
+│   └── package.json
 │
 ├── backend/               # バックエンドAPI
 │   ├── src/
 │   │   ├── index.ts       # Honoアプリケーションのエントリー
+│   │   ├── routes/        # エンドポイント別のハンドラー
+│   │   │   ├── general.ts # 汎用API（health, root）
+│   │   │   ├── cards.ts   # カード関連API
+│   │   │   ├── rooms.ts   # ルーム関連API
+│   │   │   ├── games.ts   # ゲーム関連API
+│   │   │   └── admin.ts   # 管理画面用API（統計、ログ、カード管理）
 │   │   └── db/
 │   │       └── schema.ts  # Drizzleスキーマ定義
 │   ├── drizzle/           # マイグレーションファイル
@@ -105,8 +122,11 @@ bun run dev
 │   ├── wrangler.jsonc     # Cloudflare Workers設定
 │   └── package.json
 │
-├── images/                # 画像ホスティングサーバー（予定）
-│   └── ...                # Cloudflare R2連携
+├── images/                # 画像ホスティングサーバー
+│   ├── src/
+│   │   └── index.ts       # Cloudflare R2連携API
+│   ├── wrangler.jsonc     # Cloudflare Workers設定
+│   └── package.json
 │
 ├── docs/                  # ドキュメント
 │   └── 要件.md            # プロジェクト要件定義
@@ -156,11 +176,34 @@ Hono RPCを使用すると、バックエンドのAPIをフロントエンドか
 
 ### 現在のAPIエンドポイント
 
+**汎用**
 - `GET /` - APIバージョン情報
 - `GET /health` - ヘルスチェック
+
+**カード**
 - `GET /cards` - カード一覧取得
-- `POST /cards` - 新規カード作成
+
+**ルーム**
 - `GET /rooms` - ルーム一覧取得
+- `POST /rooms` - ルーム作成
+- `GET /rooms/:id` - ルーム詳細取得
+- `POST /rooms/:id/join` - ルームに参加
+- `DELETE /rooms/:id` - ルーム削除
+
+**ゲーム**
+- `GET /games` - ゲーム一覧取得
+- `POST /games` - ゲーム作成
+- `GET /games/:id` - ゲーム詳細取得
+- `PUT /games/:id` - ゲーム更新（結果記録）
+- `GET /games/:id/questions` - ゲームの質問・回答一覧取得
+
+**管理画面**
+- `GET /admin/stats` - 統計情報取得
+- `GET /admin/logs` - 管理ログ一覧取得
+- `POST /admin/logs` - 管理ログ記録
+- `POST /admin/cards` - カード作成
+- `PUT /admin/cards/:id` - カード更新
+- `DELETE /admin/cards/:id` - カード削除
 
 詳細は`backend/README.md`を参照してください。
 
@@ -227,14 +270,16 @@ bun run build
 
 ## 🎯 今後の実装予定
 
+- [x] ルーム作成・参加機能（API実装済み）
+- [x] ゲームロジックの基礎実装（API実装済み）
+- [x] 管理画面の基盤（ワークスペース作成済み）
+- [x] 統計情報の表示（API実装済み）
 - [ ] WebSocket通信（Cloudflare Durable Objects）
-- [ ] ルーム作成・参加機能
-- [ ] ゲームロジックの実装
 - [ ] リアルタイム質問・回答機能
-- [ ] 管理画面の実装
+- [ ] 管理画面のUI実装
 - [ ] Discord Webhook認証
-- [ ] 画像ホスティングサーバー（Cloudflare R2）
-- [ ] 統計情報の表示
+- [ ] 画像ホスティングサーバーの実装（Cloudflare R2）
+- [ ] フロントエンドのゲーム画面実装
 - [ ] モバイル対応
 
 ## 📚 参考リソース
