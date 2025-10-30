@@ -2,7 +2,7 @@
   "name": "images",
   "type": "module",
   "scripts": {
-    "dev": "wrangler dev --port 18787 --inspector-port 19229",
+    "dev": "wrangler dev --port 18787 --inspector-port 9232",
     "deploy": "wrangler deploy --minify",
     "cf-typegen": "wrangler types --env-interface CloudflareBindings"
   },
