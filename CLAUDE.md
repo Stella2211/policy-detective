@@ -58,7 +58,11 @@ policy-detective/
 │
 ├── backend/
 │   ├── src/
-│   │   ├── index.ts         # Honoアプリケーションのエントリー
+│   │   ├── index.ts         # Honoアプリケーションのエントリー（ミドルウェア、ルート統合）
+│   │   ├── routes/          # エンドポイント別のハンドラー
+│   │   │   ├── cards.ts     # カード関連API
+│   │   │   ├── rooms.ts     # ルーム関連API
+│   │   │   └── general.ts   # 汎用API（health, root）
 │   │   └── db/
 │   │       └── schema.ts    # Drizzleスキーマ定義
 │   ├── drizzle/
@@ -105,20 +109,39 @@ policy-detective/
    ```
 
 2. **バックエンドAPIの実装**
+
+   エンドポイントごとにファイルを分割して実装：
+
+   ```typescript
+   // backend/src/routes/cards.ts
+   import type { Context } from "hono"
+   import { drizzle } from "drizzle-orm/d1"
+   import * as schema from "../db/schema"
+
+   type Bindings = CloudflareBindings
+
+   export const getCards = async (c: Context<{ Bindings: Bindings }>) => {
+     const db = drizzle(c.env.policy_detective_db, { schema })
+     const cards = await db.select().from(schema.cards)
+     return c.json(cards)
+   }
+   ```
+
    ```typescript
    // backend/src/index.ts
-   import { drizzle } from "drizzle-orm/d1"
-   import * as schema from "./db/schema"
+   import { Hono } from "hono"
+   import { getCards } from "./routes/cards"
+
+   const app = new Hono<{ Bindings: CloudflareBindings }>()
 
    const routes = app
-     .get('/cards', async (c) => {
-       const db = drizzle(c.env.policy_detective_db, { schema })
-       const cards = await db.select().from(schema.cards)
-       return c.json(cards)
-     })
+     .get('/cards', getCards)
+     // ... 他のエンドポイント
 
    export type AppType = typeof routes  // 型エクスポート
    ```
+
+   **重要**: `app.route()`は使用せず、`app.get()`や`app.post()`でハンドラー関数を直接チェーンすることで型安全性を保ちます。
 
 3. **フロントエンドでの型安全な呼び出し**
    ```typescript
@@ -235,13 +258,56 @@ export const cards = sqliteTable("cards", {
 ```
 
 ### API エンドポイントの実装
+
+#### ルートハンドラーファイルの作成
+エンドポイントごとにファイルを分割して実装：
+
+```typescript
+// backend/src/routes/cards.ts
+import type { Context } from "hono"
+import { drizzle } from "drizzle-orm/d1"
+import * as schema from "../db/schema"
+
+type Bindings = CloudflareBindings
+
+/**
+ * GET /cards - カード一覧を取得
+ */
+export const getCards = async (c: Context<{ Bindings: Bindings }>) => {
+  const db = drizzle(c.env.policy_detective_db, { schema })
+  const cards = await db.select().from(schema.cards)
+  return c.json(cards)
+}
+
+/**
+ * POST /cards - 新しいカードを作成
+ */
+export const createCard = async (c: Context<{ Bindings: Bindings }>) => {
+  const db = drizzle(c.env.policy_detective_db, { schema })
+  const body = await c.req.json()
+
+  const result = await db
+    .insert(schema.cards)
+    .values({
+      title: body.title,
+      description: body.description,
+      imageUrl: body.imageUrl || null,
+    })
+    .returning()
+
+  return c.json(result[0], 201)
+}
+```
+
+#### メインファイルでの統合
 ```typescript
 // backend/src/index.ts
-import { drizzle } from "drizzle-orm/d1"
 import { Hono } from "hono"
 import { cors } from "hono/cors"
 import { logger } from "hono/logger"
-import * as schema from "./db/schema"
+import { createCard, getCards } from "./routes/cards"
+import { getRooms } from "./routes/rooms"
+import { getHealth, getRoot } from "./routes/general"
 
 type Bindings = CloudflareBindings
 
@@ -251,30 +317,23 @@ const app = new Hono<{ Bindings: Bindings }>()
 app.use("*", logger())
 app.use("*", cors())
 
+// ルート定義（型安全性を保つため.get/.postでチェーン）
 const routes = app
-  .get('/cards', async (c) => {
-    const db = drizzle(c.env.policy_detective_db, { schema })
-    const cards = await db.select().from(schema.cards)
-    return c.json(cards)
-  })
-  .post('/cards', async (c) => {
-    const db = drizzle(c.env.policy_detective_db, { schema })
-    const body = await c.req.json()
+  .get("/", getRoot)
+  .get("/health", getHealth)
+  .get("/cards", getCards)
+  .post("/cards", createCard)
+  .get("/rooms", getRooms)
 
-    const result = await db
-      .insert(schema.cards)
-      .values({
-        title: body.title,
-        description: body.description,
-        imageUrl: body.imageUrl || null,
-      })
-      .returning()
-
-    return c.json(result[0], 201)
-  })
-
-export type AppType = typeof routes
+export default app
+export type AppType = typeof routes  // フロントエンド用の型エクスポート
 ```
+
+**設計原則**：
+- `app.route()`は使用しない（型安全性が失われる可能性があるため）
+- 各ルートハンドラーは個別の関数としてエクスポート
+- `index.ts`では`.get()`、`.post()`などでメソッドチェーンして統合
+- `AppType`をエクスポートしてフロントエンドでの型安全性を確保
 
 ### フロントエンドのデータフェッチング
 ```typescript
