@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WebSocket Test - 政策探偵</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 50px auto;
+            padding: 20px;
+        }
+        .section {
+            margin: 20px 0;
+            padding: 15px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+        }
+        input, button, textarea {
+            margin: 5px;
+            padding: 10px;
+        }
+        #messages {
+            height: 300px;
+            overflow-y: auto;
+            border: 1px solid #ccc;
+            padding: 10px;
+            background: #f9f9f9;
+        }
+        .message {
+            margin: 5px 0;
+            padding: 5px;
+            background: white;
+            border-radius: 3px;
+        }
+        .error {
+            color: red;
+        }
+        .success {
+            color: green;
+        }
+    </style>
+</head>
+<body>
+    <h1>政策探偵 WebSocketテスト</h1>
+
+    <div class="section">
+        <h2>接続設定</h2>
+        <input type="text" id="roomId" placeholder="ルームID" value="test-room-1">
+        <input type="text" id="displayName" placeholder="表示名" value="プレイヤー1">
+        <button id="connectBtn">接続</button>
+        <button id="disconnectBtn" disabled>切断</button>
+        <div id="status">未接続</div>
+    </div>
+
+    <div class="section">
+        <h2>アクション</h2>
+        <button id="selectCardBtn" disabled>カードを選択 (ID: 1)</button>
+        <button id="askQuestionBtn" disabled>質問を送信</button>
+        <input type="text" id="questionText" placeholder="質問内容" value="これは環境政策ですか？">
+        <button id="answerBtn" disabled>回答する (はい)</button>
+        <button id="guessBtn" disabled>推理する (カードID: 1)</button>
+    </div>
+
+    <div class="section">
+        <h2>受信メッセージ</h2>
+        <div id="messages"></div>
+    </div>
+
+    <script>
+        let ws = null;
+        let currentRole = null;
+
+        const roomIdInput = document.getElementById('roomId');
+        const displayNameInput = document.getElementById('displayName');
+        const connectBtn = document.getElementById('connectBtn');
+        const disconnectBtn = document.getElementById('disconnectBtn');
+        const statusDiv = document.getElementById('status');
+        const messagesDiv = document.getElementById('messages');
+
+        const selectCardBtn = document.getElementById('selectCardBtn');
+        const askQuestionBtn = document.getElementById('askQuestionBtn');
+        const questionTextInput = document.getElementById('questionText');
+        const answerBtn = document.getElementById('answerBtn');
+        const guessBtn = document.getElementById('guessBtn');
+
+        function addMessage(msg, className = '') {
+            const div = document.createElement('div');
+            div.className = 'message ' + className;
+            div.textContent = typeof msg === 'string' ? msg : JSON.stringify(msg, null, 2);
+            messagesDiv.appendChild(div);
+            messagesDiv.scrollTop = messagesDiv.scrollHeight;
+        }
+
+        function updateButtons() {
+            const connected = ws && ws.readyState === WebSocket.OPEN;
+            selectCardBtn.disabled = !connected || currentRole !== 'politician';
+            askQuestionBtn.disabled = !connected || currentRole !== 'detective';
+            answerBtn.disabled = !connected || currentRole !== 'politician';
+            guessBtn.disabled = !connected || currentRole !== 'detective';
+        }
+
+        connectBtn.addEventListener('click', () => {
+            const roomId = roomIdInput.value.trim();
+            const displayName = displayNameInput.value.trim();
+
+            if (!roomId || !displayName) {
+                alert('ルームIDと表示名を入力してください');
+                return;
+            }
+
+            // WebSocket接続
+            ws = new WebSocket(`ws://localhost:8787/ws/${roomId}`);
+
+            ws.onopen = () => {
+                statusDiv.textContent = '接続中...';
+                statusDiv.className = '';
+                addMessage('WebSocket接続成功', 'success');
+
+                // 参加メッセージを送信
+                ws.send(JSON.stringify({
+                    type: 'join',
+                    displayName: displayName
+                }));
+
+                connectBtn.disabled = true;
+                disconnectBtn.disabled = false;
+            };
+
+            ws.onmessage = (event) => {
+                const message = JSON.parse(event.data);
+                addMessage(message);
+
+                if (message.type === 'role_assigned') {
+                    currentRole = message.role;
+                    statusDiv.textContent = `接続済み (役割: ${message.role})`;
+                    statusDiv.className = 'success';
+                    updateButtons();
+                } else if (message.type === 'error') {
+                    addMessage(`エラー: ${message.message}`, 'error');
+                }
+            };
+
+            ws.onerror = (error) => {
+                addMessage('WebSocketエラー: ' + error, 'error');
+                statusDiv.textContent = 'エラー';
+                statusDiv.className = 'error';
+            };
+
+            ws.onclose = () => {
+                addMessage('WebSocket切断', 'error');
+                statusDiv.textContent = '未接続';
+                statusDiv.className = '';
+                connectBtn.disabled = false;
+                disconnectBtn.disabled = true;
+                currentRole = null;
+                updateButtons();
+                ws = null;
+            };
+        });
+
+        disconnectBtn.addEventListener('click', () => {
+            if (ws) {
+                ws.close();
+            }
+        });
+
+        selectCardBtn.addEventListener('click', () => {
+            if (ws && ws.readyState === WebSocket.OPEN) {
+                ws.send(JSON.stringify({
+                    type: 'card_selected',
+                    cardId: 1
+                }));
+            }
+        });
+
+        askQuestionBtn.addEventListener('click', () => {
+            if (ws && ws.readyState === WebSocket.OPEN) {
+                const questionText = questionTextInput.value.trim();
+                if (!questionText) {
+                    alert('質問内容を入力してください');
+                    return;
+                }
+                ws.send(JSON.stringify({
+                    type: 'question',
+                    questionText: questionText
+                }));
+            }
+        });
+
+        answerBtn.addEventListener('click', () => {
+            if (ws && ws.readyState === WebSocket.OPEN) {
+                // 最新の質問に回答
+                const messages = Array.from(messagesDiv.children)
+                    .map(div => {
+                        try {
+                            return JSON.parse(div.textContent);
+                        } catch {
+                            return null;
+                        }
+                    })
+                    .filter(msg => msg && msg.type === 'question');
+
+                if (messages.length === 0) {
+                    alert('回答する質問がありません');
+                    return;
+                }
+
+                const latestQuestion = messages[messages.length - 1];
+                ws.send(JSON.stringify({
+                    type: 'answer',
+                    questionId: latestQuestion.question.id,
+                    answer: 'yes'
+                }));
+            }
+        });
+
+        guessBtn.addEventListener('click', () => {
+            if (ws && ws.readyState === WebSocket.OPEN) {
+                ws.send(JSON.stringify({
+                    type: 'guess',
+                    cardId: 1
+                }));
+            }
+        });
+    </script>
+</body>
+</html>

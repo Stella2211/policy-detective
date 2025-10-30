@@ -8,6 +8,7 @@ declare namespace Cloudflare {
 	interface Env {
 		policy_detective_db: D1Database;
 		ASSETS: Fetcher;
+		GAME_ROOM: DurableObjectNamespace;
 	}
 }
 interface CloudflareBindings extends Cloudflare.Env {}

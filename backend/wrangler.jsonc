@@ -32,6 +32,20 @@
 			"database_id": "f61d9fe9-93f2-469f-ad04-4ae2174d474a",
 			"migrations_dir": "drizzle/migrations"
 		}
+	],
+	"durable_objects": {
+		"bindings": [
+			{
+				"name": "GAME_ROOM",
+				"class_name": "GameRoom"
+			}
+		]
+	},
+	"migrations": [
+		{
+			"tag": "v1",
+			"new_sqlite_classes": ["GameRoom"]
+		}
 	]
 	/**
    * Smart Placement

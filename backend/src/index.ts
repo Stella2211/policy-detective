@@ -21,6 +21,9 @@ import {
 
 type Bindings = CloudflareBindings
 
+// GameRoom Durable Objectをエクスポート
+export { GameRoom } from "./durable-objects/GameRoom"
+
 const app = new Hono<{ Bindings: Bindings }>()
 
 // ミドルウェア
@@ -47,6 +50,23 @@ const routes = app
   .post("/admin/cards", createCard)
   .put("/admin/cards/:id", updateCard)
   .delete("/admin/cards/:id", deleteCard)
+  .get("/ws/:roomId", async (c) => {
+    // WebSocket接続のチェック
+    const upgradeHeader = c.req.header("Upgrade")
+    if (!upgradeHeader || upgradeHeader !== "websocket") {
+      return c.text("Expected Upgrade: websocket", 426)
+    }
+
+    // ルームIDを取得
+    const roomId = c.req.param("roomId")
+
+    // Durable Objectのインスタンスを取得（ルームIDごとに異なるインスタンス）
+    const id = c.env.GAME_ROOM.idFromName(roomId)
+    const stub = c.env.GAME_ROOM.get(id)
+
+    // Durable Objectにリクエストを転送
+    return stub.fetch(c.req.raw)
+  })
 
 export default app
 

@@ -1,0 +1,217 @@
+/**
+ * WebSocketメッセージの型定義
+ */
+
+export type PlayerRole = "politician" | "detective" | "spectator"
+
+export type MessageType =
+	| "join" // プレイヤーがルームに参加
+	| "leave" // プレイヤーがルームから退出
+	| "player_joined" // 他のプレイヤーが参加した通知
+	| "player_left" // 他のプレイヤーが退出した通知
+	| "role_assigned" // 役割が割り当てられた通知
+	| "game_started" // ゲーム開始通知
+	| "card_selected" // 政治家がカードを選択
+	| "question" // 探偵が質問を送信
+	| "answer" // 政治家が回答を送信
+	| "guess" // 探偵が推理を実行
+	| "game_finished" // ゲーム終了通知
+	| "error" // エラー通知
+	| "players_update" // プレイヤーリスト更新
+
+/**
+ * プレイヤー情報
+ */
+export interface PlayerInfo {
+	id: string
+	displayName: string
+	role: PlayerRole
+	isConnected: boolean
+}
+
+/**
+ * 質問情報
+ */
+export interface QuestionInfo {
+	id: string
+	questionNumber: number
+	questionText: string
+	askerPlayerId: string
+	askerDisplayName: string
+	answer?: "yes" | "probably_yes" | "probably_no" | "no"
+	answeredAt?: string
+}
+
+/**
+ * ゲーム状態
+ */
+export interface GameState {
+	gameId: string
+	status: "waiting" | "card_selection" | "questioning" | "finished"
+	politicianPlayerId?: string
+	detectivePlayerIds: string[]
+	spectatorPlayerIds: string[]
+	selectedCardId?: number
+	questionsCount: number
+	questions: QuestionInfo[]
+	result?: "detective_win" | "politician_win"
+	guessedCardId?: number
+}
+
+/**
+ * 参加メッセージ
+ */
+export interface JoinMessage {
+	type: "join"
+	displayName: string
+}
+
+/**
+ * 退出メッセージ
+ */
+export interface LeaveMessage {
+	type: "leave"
+}
+
+/**
+ * カード選択メッセージ
+ */
+export interface CardSelectedMessage {
+	type: "card_selected"
+	cardId: number
+}
+
+/**
+ * 質問メッセージ
+ */
+export interface QuestionMessage {
+	type: "question"
+	questionText: string
+}
+
+/**
+ * 回答メッセージ
+ */
+export interface AnswerMessage {
+	type: "answer"
+	questionId: string
+	answer: "yes" | "probably_yes" | "probably_no" | "no"
+}
+
+/**
+ * 推理メッセージ
+ */
+export interface GuessMessage {
+	type: "guess"
+	cardId: number
+}
+
+/**
+ * クライアントから送信されるメッセージ
+ */
+export type ClientMessage =
+	| JoinMessage
+	| LeaveMessage
+	| CardSelectedMessage
+	| QuestionMessage
+	| AnswerMessage
+	| GuessMessage
+
+/**
+ * プレイヤー参加通知
+ */
+export interface PlayerJoinedNotification {
+	type: "player_joined"
+	player: PlayerInfo
+}
+
+/**
+ * プレイヤー退出通知
+ */
+export interface PlayerLeftNotification {
+	type: "player_left"
+	playerId: string
+}
+
+/**
+ * 役割割り当て通知
+ */
+export interface RoleAssignedNotification {
+	type: "role_assigned"
+	role: PlayerRole
+}
+
+/**
+ * ゲーム開始通知
+ */
+export interface GameStartedNotification {
+	type: "game_started"
+	gameState: GameState
+}
+
+/**
+ * カード選択通知
+ */
+export interface CardSelectedNotification {
+	type: "card_selected"
+	// カードIDは政治家以外には送信しない
+}
+
+/**
+ * 質問通知
+ */
+export interface QuestionNotification {
+	type: "question"
+	question: QuestionInfo
+}
+
+/**
+ * 回答通知
+ */
+export interface AnswerNotification {
+	type: "answer"
+	questionId: string
+	answer: "yes" | "probably_yes" | "probably_no" | "no"
+}
+
+/**
+ * ゲーム終了通知
+ */
+export interface GameFinishedNotification {
+	type: "game_finished"
+	result: "detective_win" | "politician_win"
+	selectedCardId: number
+	guessedCardId?: number
+}
+
+/**
+ * エラー通知
+ */
+export interface ErrorNotification {
+	type: "error"
+	message: string
+}
+
+/**
+ * プレイヤーリスト更新通知
+ */
+export interface PlayersUpdateNotification {
+	type: "players_update"
+	players: PlayerInfo[]
+	gameState: GameState
+}
+
+/**
+ * サーバーからクライアントに送信されるメッセージ
+ */
+export type ServerMessage =
+	| PlayerJoinedNotification
+	| PlayerLeftNotification
+	| RoleAssignedNotification
+	| GameStartedNotification
+	| CardSelectedNotification
+	| QuestionNotification
+	| AnswerNotification
+	| GameFinishedNotification
+	| ErrorNotification
+	| PlayersUpdateNotification
