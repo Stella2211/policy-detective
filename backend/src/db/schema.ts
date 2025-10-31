@@ -103,6 +103,7 @@ export const questions = sqliteTable("questions", {
 export const playerSessions = sqliteTable("player_sessions", {
   id: text("id").primaryKey(), // UUID（セッションID）
   roomId: text("room_id").references(() => rooms.id),
+  userId: text("user_id").notNull(), // ユーザーの永続的なID（localStorage保存）
   displayName: text("display_name").notNull(), // 表示名
   role: text("role"), // politician, detective, spectator
   isConnected: integer("is_connected", { mode: "boolean" })

@@ -15,6 +15,7 @@ import type {
 interface PlayerSession {
   socket: WebSocket
   info: PlayerInfo
+  userId: string // ユーザーの永続的なID
 }
 
 /**
@@ -125,11 +126,87 @@ export class GameRoom extends DurableObject {
     message: JoinMessage,
     socket: WebSocket,
   ): Promise<void> {
-    // 同じ表示名の古い接続を削除
+    // 同じuserIdを持つ既存のセッションを探す（再接続の場合）
+    let existingSession: PlayerSession | null = null
+    let existingPlayerId: string | null = null
+
+    for (const [id, session] of this.sessions) {
+      if (session.userId === message.userId) {
+        existingSession = session
+        existingPlayerId = id
+        break
+      }
+    }
+
+    // 再接続の場合
+    if (existingSession && existingPlayerId) {
+      // 古い接続を切断
+      try {
+        existingSession.socket.close()
+      } catch {
+        // Ignore
+      }
+
+      // セッション情報を更新（役割は維持）
+      const updatedPlayerInfo: PlayerInfo = {
+        ...existingSession.info,
+        id: playerId, // 新しいプレイヤーIDを使用
+        displayName: message.displayName, // 表示名は更新可能
+        isConnected: true,
+      }
+
+      // 古いセッションを削除
+      this.sessions.delete(existingPlayerId)
+
+      // 新しいセッションを追加
+      this.sessions.set(playerId, {
+        socket,
+        info: updatedPlayerInfo,
+        userId: message.userId,
+      })
+
+      // ゲーム状態内のプレイヤーIDも更新
+      if (this.gameState) {
+        if (this.gameState.politicianPlayerId === existingPlayerId) {
+          this.gameState.politicianPlayerId = playerId
+        }
+        this.gameState.detectivePlayerIds =
+          this.gameState.detectivePlayerIds.map((id) =>
+            id === existingPlayerId ? playerId : id,
+          )
+        this.gameState.spectatorPlayerIds =
+          this.gameState.spectatorPlayerIds.map((id) =>
+            id === existingPlayerId ? playerId : id,
+          )
+      }
+
+      // 再接続したプレイヤーに役割を送信
+      this.sendToPlayer(playerId, {
+        type: "role_assigned",
+        role: updatedPlayerInfo.role,
+      })
+
+      // 全員に更新を通知
+      this.broadcastPlayersUpdate()
+
+      // 他のプレイヤーに再参加通知
+      this.broadcast(
+        {
+          type: "player_joined",
+          player: updatedPlayerInfo,
+        },
+        playerId,
+      )
+
+      return
+    }
+
+    // 新規参加の場合
+    // 同じ表示名の古い接続を削除（userIdが異なる場合）
     for (const [existingId, existingSession] of this.sessions) {
       if (
         existingSession.info.displayName === message.displayName &&
-        existingId !== playerId
+        existingSession.userId !== message.userId
       ) {
         // 古い接続を切断
         try {
@@ -153,6 +230,7 @@ export class GameRoom extends DurableObject {
     this.sessions.set(playerId, {
       socket,
       info: playerInfo,
+      userId: message.userId,
     })
 
     // ゲーム状態を初期化または更新
