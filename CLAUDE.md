@@ -80,7 +80,8 @@ policy-detective/
 │   │   │   └── websocket.ts # WebSocketメッセージ型定義（バックエンドと共有）
 │   │   ├── lib/
 │   │   │   ├── utils.ts     # ユーティリティ関数
-│   │   │   └── client.ts    # API クライアント（Hono RPC）
+│   │   │   ├── client.ts    # API クライアント（Hono RPC）
+│   │   │   └── userId.ts    # ユーザーID管理（localStorage）
 │   │   └── router.tsx       # ルーター設定
 │   └── package.json
 │
@@ -725,6 +726,7 @@ export type MessageType =
 
 export interface JoinMessage {
   type: "join"
+  userId: string // ユーザーの永続的なID
   displayName: string
 }
 
@@ -866,6 +868,40 @@ export function GamePlay({ roomId, roomName, displayName, cards }: GamePlayProps
   - 探偵: 質問入力、推理ボタン
   - 観戦者: 閲覧のみ
 - **コンポーネント分離**: 各機能を独立したコンポーネントに分割（CardGrid、QuestionChat、PlayerList、ConnectionStatus）
+
+#### ページリロード時の再接続機能（実装済み）
+
+ページをリロードしても、プレイヤーの役割を維持したまま再接続できる仕組みを実装しています。
+
+**仕組み**:
+1. **ユーザーID管理**:
+   - 初回アクセス時に`crypto.randomUUID()`でユーザーIDを生成
+   - localStorageに永続化（キー: `policy-detective-user-id`）
+   - `getUserId()`関数（`frontend/src/lib/userId.ts`）で管理
+
+2. **JoinMessageの拡張**:
+   ```typescript
+   export interface JoinMessage {
+     type: "join"
+     userId: string // ユーザーの永続的なID
+     displayName: string
+   }
+   ```
+
+3. **バックエンドの再接続処理**（`GameRoom.handleJoin()`）:
+   - `userId`で既存セッションを検索
+   - 存在する場合は役割を維持したまま再接続
+   - セッションIDとゲーム状態内のプレイヤーIDを更新
+   - 他のプレイヤーに再参加を通知
+
+4. **データベーススキーマ**:
+   - `player_sessions`テーブルに`user_id`カラムを追加
+   - マイグレーション: `backend/drizzle/migrations/0003_add_user_id.sql`
+
+**利点**:
+- 政治家がページをリロードしても、ゲームを継続可能
+- ネットワーク切断後の復帰がスムーズ
+- 役割の自動再割り当てを防止
 
 ## 📝 コーディング規約
 

@@ -63,6 +63,7 @@ export interface GameState {
  */
 export interface JoinMessage {
   type: "join"
+  userId: string // ユーザーの永続的なID（localStorage保存）
   displayName: string
 }
 
