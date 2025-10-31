@@ -35,7 +35,9 @@ export function GamePlay({
   const [showDisconnectDialog, setShowDisconnectDialog] = useState(false)
   const [showGuessDialog, setShowGuessDialog] = useState(false)
   const [showCardSelectDialog, setShowCardSelectDialog] = useState(false)
-  const [selectedCardForAction, setSelectedCardForAction] = useState<number | null>(null)
+  const [selectedCardForAction, setSelectedCardForAction] = useState<
+    number | null
+  >(null)
   const [showGameResult, setShowGameResult] = useState(false)
 
   const {
@@ -366,15 +368,17 @@ export function GamePlay({
       </AlertDialog>
 
       {/* ゲーム結果表示 */}
-      {showGameResult && gameState?.status === "finished" && gameState.result && (
-        <GameResult
-          result={gameState.result}
-          selectedCard={cards.find((c) => c.id === gameState.selectedCardId)}
-          guessedCard={cards.find((c) => c.id === gameState.guessedCardId)}
-          questions={gameState.questions}
-          onClose={handleCloseResult}
-        />
-      )}
+      {showGameResult &&
+        gameState?.status === "finished" &&
+        gameState.result && (
+          <GameResult
+            result={gameState.result}
+            selectedCard={cards.find((c) => c.id === gameState.selectedCardId)}
+            guessedCard={cards.find((c) => c.id === gameState.guessedCardId)}
+            questions={gameState.questions}
+            onClose={handleCloseResult}
+          />
+        )}
     </div>
   )
 }

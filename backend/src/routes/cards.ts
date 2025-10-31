@@ -5,13 +5,37 @@ import * as schema from "../db/schema"
 
 type Bindings = CloudflareBindings
 
+// imagesサービスのベースURL（開発環境とプロダクション環境で切り替え）
+const getImagesBaseUrl = (c: Context<{ Bindings: Bindings }>) => {
+  // プロダクション環境の判定
+  const isProduction = c.env.ENVIRONMENT === "production"
+  return isProduction
+    ? "https://images.policy-detective.starry-night.dev"
+    : "http://localhost:3002"
+}
+
+/**
+ * カードデータにimageUrlを追加
+ */
+const addImageUrl = (
+  card: typeof schema.cards.$inferSelect,
+  baseUrl: string,
+) => {
+  return {
+    ...card,
+    imageUrl: card.imageKey ? `${baseUrl}/${card.imageKey}` : null,
+  }
+}
+
 /**
  * GET /cards - カード一覧を取得
  */
 export const getCards = async (c: Context<{ Bindings: Bindings }>) => {
   const db = drizzle(c.env.policy_detective_db, { schema })
   const cards = await db.select().from(schema.cards)
-  return c.json(cards)
+  const baseUrl = getImagesBaseUrl(c)
+
+  return c.json(cards.map((card) => addImageUrl(card, baseUrl)))
 }
 
 /**
@@ -26,11 +50,12 @@ export const createCard = async (c: Context<{ Bindings: Bindings }>) => {
     .values({
       title: body.title,
       description: body.description,
-      imageUrl: body.imageUrl || null,
+      imageKey: body.imageKey || null,
     })
     .returning()
 
-  return c.json(result[0], 201)
+  const baseUrl = getImagesBaseUrl(c)
+  return c.json(addImageUrl(result[0], baseUrl), 201)
 }
 
 /**
@@ -46,7 +71,7 @@ export const updateCard = async (c: Context<{ Bindings: Bindings }>) => {
     .set({
       title: body.title,
       description: body.description,
-      imageUrl: body.imageUrl,
+      imageKey: body.imageKey,
       isActive: body.isActive,
       updatedAt: new Date(),
     })
@@ -57,7 +82,8 @@ export const updateCard = async (c: Context<{ Bindings: Bindings }>) => {
     return c.json({ error: "Card not found" }, 404)
   }
 
-  return c.json(result[0])
+  const baseUrl = getImagesBaseUrl(c)
+  return c.json(addImageUrl(result[0], baseUrl))
 }
 
 /**

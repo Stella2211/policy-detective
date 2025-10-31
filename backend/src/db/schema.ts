@@ -9,7 +9,8 @@ export const cards = sqliteTable("cards", {
   id: integer("id").primaryKey({ autoIncrement: true }),
   title: text("title").notNull(), // カードのタイトル
   description: text("description").notNull(), // カードの説明
-  imageUrl: text("image_url"), // カード画像のURL（Cloudflare R2）
+  imageUrl: text("image_url"), // 旧: カード画像のURL（非推奨、移行期間中のみ）
+  imageKey: text("image_key"), // R2のファイルキー（例: cards/abc123.jpg）
   isActive: integer("is_active", { mode: "boolean" }).notNull().default(true), // 有効/無効
   createdAt: integer("created_at", { mode: "timestamp" })
     .notNull()

@@ -37,14 +37,24 @@
 - **TanStack Start**: フロントエンドと同じスタック
 - **React 19 + Tailwind CSS v4 + shadcn/ui**: UIコンポーネント
 - カード情報管理（追加、編集、削除）
+- **画像アップロード機能（実装済み）**:
+  - ドラッグ&ドロップ対応
+  - プレビュー表示
+  - ファイルサイズ・形式チェック（5MB、PNG/JPG/WEBP/GIF）
+  - ImageUploadコンポーネント（`admin/src/components/ImageUpload.tsx`）
 - 統計情報の表示
 - アクセスログの確認
 - Discord Webhook認証（予定）
 
-### 画像ホスティング（`/images`）
+### 画像ホスティング（`/images`）（実装済み）
 - **Cloudflare R2**: オブジェクトストレージ
 - **Hono**: 軽量なAPIサーバー
+- **nanoid**: ユニークなファイルキー生成
 - カード画像のホスティング
+- **エンドポイント**:
+  - `POST /upload`: 画像アップロード、ファイルキーを返す
+  - `GET /:key`: ファイルキーから画像を取得
+- **ポート**: 3002（開発環境）
 
 ## 🔑 重要なファイルと役割
 
@@ -77,8 +87,10 @@ policy-detective/
 ├── admin/                   # 管理画面
 │   ├── src/
 │   │   ├── routes/          # TanStack Routerのルート定義
+│   │   │   └── cards.tsx    # カード管理画面（画像アップロード機能含む）
 │   │   ├── components/      # 再利用可能なコンポーネント
-│   │   │   └── ui/          # shadcn/uiコンポーネント
+│   │   │   ├── ui/          # shadcn/uiコンポーネント
+│   │   │   └── ImageUpload.tsx  # 画像アップロードコンポーネント（ドラッグ&ドロップ対応）
 │   │   └── lib/             # ユーティリティ関数
 │   └── package.json
 │
@@ -440,6 +452,147 @@ function Form() {
 }
 ```
 
+### 画像アップロード実装パターン
+
+管理画面のカード管理機能では、R2を使用した画像アップロード機能を実装しています。
+
+#### imagesサービス（R2連携）
+
+```typescript
+// images/src/index.ts
+import { Hono } from "hono"
+import { cors } from "hono/cors"
+import { nanoid } from "nanoid"
+
+type Bindings = {
+  CARD_IMAGES: R2Bucket
+}
+
+const app = new Hono<{ Bindings: Bindings }>()
+app.use("*", cors())
+
+const routes = app
+  .post("/upload", async (c) => {
+    const formData = await c.req.formData()
+    const file = formData.get("file")
+
+    // バリデーション: ファイルサイズ、形式チェック
+    // ...
+
+    // ユニークなキーを生成
+    const key = `cards/${nanoid()}.${extension}`
+
+    // R2にアップロード
+    await c.env.CARD_IMAGES.put(key, file.stream(), {
+      httpMetadata: { contentType: file.type }
+    })
+
+    return c.json({ key }, 201)
+  })
+  .get("/:key{.+}", async (c) => {
+    const key = c.req.param("key")
+    const object = await c.env.CARD_IMAGES.get(key)
+
+    if (!object) {
+      return c.json({ error: "画像が見つかりません" }, 404)
+    }
+
+    const headers = new Headers()
+    object.writeHttpMetadata(headers)
+    headers.set("cache-control", "public, max-age=31536000, immutable")
+
+    return new Response(object.body, { headers })
+  })
+```
+
+#### バックエンドAPI（imageKey管理）
+
+```typescript
+// backend/src/routes/cards.ts
+// imageKeyをDBに保存し、レスポンス時にimageUrlを生成
+const getImagesBaseUrl = (c: Context<{ Bindings: Bindings }>) => {
+  const isProduction = c.env.ENVIRONMENT === "production"
+  return isProduction
+    ? "https://images.policy-detective.starry-night.dev"
+    : "http://localhost:3002"
+}
+
+const addImageUrl = (card: typeof schema.cards.$inferSelect, baseUrl: string) => {
+  return {
+    ...card,
+    imageUrl: card.imageKey ? `${baseUrl}/${card.imageKey}` : null,
+  }
+}
+
+export const getCards = async (c: Context<{ Bindings: Bindings }>) => {
+  const db = drizzle(c.env.policy_detective_db, { schema })
+  const cards = await db.select().from(schema.cards)
+  const baseUrl = getImagesBaseUrl(c)
+
+  return c.json(cards.map((card) => addImageUrl(card, baseUrl)))
+}
+```
+
+#### 管理画面UI（ドラッグ&ドロップ）
+
+```tsx
+// admin/src/components/ImageUpload.tsx
+export function ImageUpload({ imageKey, imageUrl, onUpload, onRemove }: ImageUploadProps) {
+  const uploadImage = async (file: File) => {
+    // バリデーション
+    if (file.size > 5 * 1024 * 1024) {
+      throw new Error("ファイルサイズが大きすぎます（最大5MB）")
+    }
+
+    const formData = new FormData()
+    formData.append("file", file)
+
+    const response = await fetch(`${IMAGES_BASE_URL}/upload`, {
+      method: "POST",
+      body: formData,
+    })
+
+    const data = await response.json()
+    onUpload(data.key)  // imageKeyを親コンポーネントに渡す
+  }
+
+  const handleDrop = (e: React.DragEvent) => {
+    e.preventDefault()
+    const files = Array.from(e.dataTransfer.files)
+    if (files[0]) uploadImage(files[0])
+  }
+
+  // ドラッグ&ドロップUI、プレビュー、削除ボタン等
+}
+```
+
+#### カード管理画面での利用
+
+```tsx
+// admin/src/routes/cards.tsx
+const [formData, setFormData] = useState({
+  title: "",
+  description: "",
+  imageKey: null as string | null,  // imageKeyを保存
+  isActive: true,
+})
+
+// フォーム内でImageUploadコンポーネントを使用
+<ImageUpload
+  imageKey={formData.imageKey}
+  imageUrl={formData.imageKey ? `${IMAGES_BASE_URL}/${formData.imageKey}` : null}
+  onUpload={(key) => setFormData({ ...formData, imageKey: key })}
+  onRemove={() => setFormData({ ...formData, imageKey: null })}
+/>
+```
+
+**重要なポイント**:
+- DBには`imageKey`のみを保存（R2のファイルパス）
+- APIレスポンス時に`imageUrl`を動的に生成
+- 環境に応じてベースURLを切り替え（開発/本番）
+- ドラッグ&ドロップとファイル選択の両方に対応
+- クライアント側とサーバー側の両方でバリデーション
+
 ### WebSocket実装（Durable Objects）
 
 政策探偵ゲームでは、リアルタイムの質問・回答機能にWebSocketを使用しています。Cloudflare Durable Objectsを活用して、ルームごとに独立したWebSocket接続を管理します。
@@ -752,8 +905,12 @@ export function GamePlay({ roomId, roomName, displayName, cards }: GamePlayProps
 
 ### cards（カード情報）
 - ゲームで使用する政策カードを管理
-- 管理画面から追加・編集・削除可能
-- フィールド: id, title, description, imageUrl, isActive, createdAt, updatedAt
+- 管理画面から追加・編集・削除可能（画像アップロード機能含む）
+- **画像管理**:
+  - `imageKey`: R2のファイルキー（例: `cards/abc123.jpg`）をDBに保存
+  - `imageUrl`: レスポンス時に動的生成（`{IMAGES_BASE_URL}/{imageKey}`）
+  - 旧`imageUrl`カラムは移行期間中のみ保持
+- フィールド: id, title, description, imageUrl（非推奨）, imageKey, isActive, createdAt, updatedAt
 
 ### rooms（ゲームルーム）
 - プレイヤーが集まるゲームルーム
@@ -793,12 +950,14 @@ export function GamePlay({ roomId, roomName, displayName, cards }: GamePlayProps
 - [Hono RPC ガイド](https://hono.dev/docs/guides/rpc)
 - [Cloudflare Workers](https://developers.cloudflare.com/workers/)
 - [Cloudflare D1](https://developers.cloudflare.com/d1/)
+- [Cloudflare R2](https://developers.cloudflare.com/r2/) - オブジェクトストレージ
 - [Cloudflare Durable Objects](https://developers.cloudflare.com/durable-objects/)
 - [Durable Objects - WebSockets](https://developers.cloudflare.com/durable-objects/examples/websocket-server/)
 - [Drizzle ORM](https://orm.drizzle.team/)
 - [Drizzle + Cloudflare D1](https://orm.drizzle.team/docs/connect-cloudflare-d1)
 - [shadcn/ui](https://ui.shadcn.com/)
 - [Bun](https://bun.sh/docs)
+- [nanoid](https://github.com/ai/nanoid) - ユニークID生成
 
 ### プロジェクト内ドキュメント
 - [README.md](./README.md) - プロジェクト概要

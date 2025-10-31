@@ -147,10 +147,7 @@ export function GameResult({
               </div>
               <div className="space-y-3">
                 {questions.map((q) => (
-                  <Card
-                    key={q.id}
-                    className="bg-slate-900/50 border-slate-700"
-                  >
+                  <Card key={q.id} className="bg-slate-900/50 border-slate-700">
                     <CardContent className="pt-4">
                       <div className="space-y-2">
                         <div className="flex items-start justify-between gap-2">

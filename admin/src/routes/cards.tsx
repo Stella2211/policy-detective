@@ -25,6 +25,7 @@ import { Textarea } from "../components/ui/textarea"
 import { Switch } from "../components/ui/switch"
 import { Plus, Pencil, Trash2 } from "lucide-react"
 import { toast } from "sonner"
+import { ImageUpload } from "../components/ImageUpload"
 
 export const Route = createFileRoute("/cards")({ component: CardsPage })
 
@@ -32,6 +33,7 @@ type CardData = {
   id: number
   title: string
   description: string
+  imageKey: string | null
   imageUrl: string | null
   isActive: boolean
   createdAt: Date
@@ -45,7 +47,7 @@ function CardsPage() {
   const [formData, setFormData] = useState({
     title: "",
     description: "",
-    imageUrl: "",
+    imageKey: null as string | null,
     isActive: true,
   })
 
@@ -121,7 +123,7 @@ function CardsPage() {
     setFormData({
       title: "",
       description: "",
-      imageUrl: "",
+      imageKey: null,
       isActive: true,
     })
   }
@@ -140,7 +142,7 @@ function CardsPage() {
     setFormData({
       title: card.title,
       description: card.description,
-      imageUrl: card.imageUrl || "",
+      imageKey: card.imageKey,
       isActive: card.isActive,
     })
   }
@@ -204,15 +206,20 @@ function CardsPage() {
                     />
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="imageUrl">画像URL（オプション）</Label>
-                    <Input
-                      id="imageUrl"
-                      type="url"
-                      value={formData.imageUrl}
-                      onChange={(e) =>
-                        setFormData({ ...formData, imageUrl: e.target.value })
+                    <Label>画像（オプション）</Label>
+                    <ImageUpload
+                      imageKey={formData.imageKey}
+                      imageUrl={
+                        formData.imageKey
+                          ? `${import.meta.env.MODE === "production" ? "https://images.policy-detective.starry-night.dev" : "http://localhost:3002"}/${formData.imageKey}`
+                          : null
                       }
-                      placeholder="https://example.com/image.jpg"
+                      onUpload={(key) =>
+                        setFormData({ ...formData, imageKey: key })
+                      }
+                      onRemove={() =>
+                        setFormData({ ...formData, imageKey: null })
+                      }
                     />
                   </div>
                   <div className="flex items-center space-x-2">
@@ -350,20 +357,20 @@ function CardsPage() {
                               />
                             </div>
                             <div className="space-y-2">
-                              <Label htmlFor="edit-imageUrl">
-                                画像URL（オプション）
-                              </Label>
-                              <Input
-                                id="edit-imageUrl"
-                                type="url"
-                                value={formData.imageUrl}
-                                onChange={(e) =>
-                                  setFormData({
-                                    ...formData,
-                                    imageUrl: e.target.value,
-                                  })
+                              <Label>画像（オプション）</Label>
+                              <ImageUpload
+                                imageKey={formData.imageKey}
+                                imageUrl={
+                                  formData.imageKey
+                                    ? `${import.meta.env.MODE === "production" ? "https://images.policy-detective.starry-night.dev" : "http://localhost:3002"}/${formData.imageKey}`
+                                    : null
                                 }
-                                placeholder="https://example.com/image.jpg"
+                                onUpload={(key) =>
+                                  setFormData({ ...formData, imageKey: key })
+                                }
+                                onRemove={() =>
+                                  setFormData({ ...formData, imageKey: null })
+                                }
                               />
                             </div>
                             <div className="flex items-center space-x-2">

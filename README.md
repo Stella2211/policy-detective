@@ -42,10 +42,12 @@
   - 🔗 [Hono RPC](https://hono.dev/docs/guides/rpc) - 型安全なAPI通信
   - 🔌 Durable Objects（予定） - WebSocket通信
 
-- **画像ホスティング（images/）**
+- **画像ホスティング（images/）**（実装済み）
   - 🔥 [Hono](https://hono.dev/) - 軽量なAPIサーバー
-  - 📦 Cloudflare R2 - オブジェクトストレージ
+  - 📦 Cloudflare R2 - オブジェクトストレージ（カード画像保存）
   - ☁️ Cloudflare Workers - エッジコンピューティング
+  - 🖼️ 画像アップロード（5MB制限、PNG/JPG/WEBP/GIF対応）
+  - 🔐 ユニークなファイルキー生成（nanoid使用）
 
 - **開発環境**
   - 🐰 [Bun](https://bun.com) - 高速なJavaScriptランタイム
@@ -78,7 +80,15 @@ bun run db:migrate:local  # ローカル環境
 bun run db:migrate:prod   # 本番環境
 ```
 
-### 3. 開発サーバーを起動
+### 3. R2バケットの作成（初回のみ、画像アップロード機能を使う場合）
+
+```bash
+# 画像保存用のR2バケットを作成
+bunx wrangler r2 bucket create policy-detective-card-images
+# バケット名は images/wrangler.jsonc で設定済み
+```
+
+### 4. 開発サーバーを起動
 
 ```bash
 bun run dev
@@ -87,8 +97,8 @@ bun run dev
 これにより以下が起動します：
 - フロントエンド: http://localhost:3000
 - バックエンド: http://localhost:8787
-- 管理画面: http://localhost:3001（予定）
-- 画像サーバー: http://localhost:8788（予定）
+- 管理画面: http://localhost:3001
+- 画像サーバー: http://localhost:3002
 
 ## 📁 プロジェクト構造
 
@@ -147,7 +157,9 @@ Drizzle ORMとCloudflare D1を使用してデータを管理します。
 
 ### テーブル一覧
 
-- **cards**: 政策カード情報（タイトル、説明、画像URL）
+- **cards**: 政策カード情報（タイトル、説明、画像キー、有効/無効）
+  - `imageKey`: R2のファイルキー（例: `cards/abc123.jpg`）
+  - `imageUrl`: 非推奨、移行期間中のみ保持
 - **rooms**: ゲームルーム（公開/非公開、パスワード）
 - **roomCards**: 部屋カード中間テーブル（各部屋で使用する11枚のカードを管理）
 - **games**: ゲーム記録（選択カード、勝敗、質問履歴）
@@ -209,6 +221,15 @@ Hono RPCを使用すると、バックエンドのAPIをフロントエンドか
 - `POST /admin/cards` - カード作成
 - `PUT /admin/cards/:id` - カード更新
 - `DELETE /admin/cards/:id` - カード削除
+
+**画像サーバー** (http://localhost:3002)
+- `POST /upload` - 画像アップロード（R2にファイルキーを返す）
+  - Content-Type: multipart/form-data
+  - フィールド名: `file`
+  - 最大サイズ: 5MB
+  - 対応形式: PNG, JPG, WEBP, GIF
+- `GET /:key` - 画像取得（R2からファイルを返す）
+  - 例: `GET /cards/abc123.jpg`
 
 詳細は`backend/README.md`を参照してください。
 
@@ -279,11 +300,11 @@ bun run build
 - [x] ゲームロジックの基礎実装（API実装済み）
 - [x] 管理画面の基盤（ワークスペース作成済み）
 - [x] 統計情報の表示（API実装済み）
+- [x] 画像ホスティングサーバーの実装（Cloudflare R2実装済み）
+- [x] 管理画面の画像アップロード機能（ドラッグ&ドロップ対応）
 - [ ] WebSocket通信（Cloudflare Durable Objects）
 - [ ] リアルタイム質問・回答機能
-- [ ] 管理画面のUI実装
 - [ ] Discord Webhook認証
-- [ ] 画像ホスティングサーバーの実装（Cloudflare R2）
 - [ ] フロントエンドのゲーム画面実装
 - [ ] モバイル対応
 

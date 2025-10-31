@@ -127,7 +127,10 @@ export class GameRoom extends DurableObject {
   ): Promise<void> {
     // 同じ表示名の古い接続を削除
     for (const [existingId, existingSession] of this.sessions) {
-      if (existingSession.info.displayName === message.displayName && existingId !== playerId) {
+      if (
+        existingSession.info.displayName === message.displayName &&
+        existingId !== playerId
+      ) {
         // 古い接続を切断
         try {
           existingSession.socket.close()
