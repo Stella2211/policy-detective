@@ -56,6 +56,31 @@
   - `GET /:key`: ファイルキーから画像を取得
 - **ポート**: 3002（開発環境）
 
+### テスト環境（すべてのサービス）
+- **Vitest v3.0.5**: モダンで高速なテストフレームワーク
+- **@cloudflare/vitest-pool-workers**: Cloudflare Workers環境でのテスト実行（backend/images）
+- **@testing-library/react**: Reactコンポーネントのテスト（frontend/admin）
+- **@testing-library/jest-dom**: DOMマッチャー（frontend/admin）
+- **jsdom**: ブラウザ環境のエミュレート（frontend/admin）
+
+#### テストファイルの配置
+- テストファイルは実装ファイルと同じディレクトリに配置
+- 命名規則: `*.test.ts` または `*.test.tsx`
+- 例: `src/routes/cards.ts` → `src/routes/cards.test.ts`
+
+#### 実装済みのテスト
+**バックエンド**:
+- `backend/src/routes/cards.test.ts` - カードAPI（CRUD）
+- `backend/src/routes/rooms.test.ts` - ルームAPI（作成、参加、カード割り当て）
+
+**フロントエンド**:
+- `frontend/src/hooks/useGameWebSocket.test.ts` - WebSocketフック
+- `frontend/src/components/CreateRoomDialog.test.tsx` - ルーム作成ダイアログ
+- `frontend/src/lib/utils.test.ts` - ユーティリティ関数
+
+**画像サービス**:
+- `images/src/index.test.ts` - 画像API（アップロード、取得、バリデーション）
+
 ## 🔑 重要なファイルと役割
 
 ```
@@ -203,12 +228,40 @@ policy-detective/
    const client = hc<AppType>('http://localhost:8787')
    ```
 
-4. **ルートの追加**（TanStack Router）
+4. **テストの作成**（推奨）
+
+   実装と同時にテストを作成することを推奨します：
+
+   ```typescript
+   // backend/src/routes/cards.test.ts
+   import { describe, it, expect, beforeEach } from "vitest"
+   import { SELF } from "cloudflare:test"
+
+   describe("Cards API", () => {
+     beforeEach(async () => {
+       // テスト前のセットアップ
+     })
+
+     it("should return all cards", async () => {
+       const response = await SELF.fetch("http://localhost/cards")
+       expect(response.status).toBe(200)
+       // ... アサーション
+     })
+   })
+   ```
+
+   テスト実行：
+   ```bash
+   cd backend && bun run test        # 一度実行
+   cd backend && bun run test:watch  # watchモード
+   ```
+
+5. **ルートの追加**（TanStack Router）
    - `frontend/src/routes/`に新しいファイルを作成
    - ファイル名がURLパスに対応（`about.tsx` → `/about`）
    - サーバが起動されている場合、自動的にテンプレートが生成されます
 
-5. **UIコンポーネントの追加**
+6. **UIコンポーネントの追加**
    - shadcn/uiのコンポーネントは`frontend/src/components/ui/`に配置済み
    - 必要に応じて追加
    - 今後の更新を容易にするため、`ui/`フォルダ内のコンポーネントは直接編集しないことを推奨

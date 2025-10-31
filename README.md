@@ -55,6 +55,9 @@
   - 🔧 TypeScript - 完全な型サポート
   - 🎯 Biome - 高速なフォーマッター/リンター
   - 🚀 GitHub Actions - CI/CD
+  - ✅ [Vitest](https://vitest.dev/) - 高速なユニットテストフレームワーク
+  - 🧪 [@cloudflare/vitest-pool-workers](https://developers.cloudflare.com/workers/testing/vitest-integration/) - Cloudflare Workers用テスト環境
+  - 🎭 [@testing-library/react](https://testing-library.com/react) - Reactコンポーネントテスト
 
 ## 📋 前提条件
 
@@ -233,11 +236,80 @@ Hono RPCを使用すると、バックエンドのAPIをフロントエンドか
 
 詳細は`backend/README.md`を参照してください。
 
+## ✅ テスト
+
+このプロジェクトでは、**Vitest v3.0.5**を使用した包括的なテストを実装しています。Vitestは、Viteネイティブで高速な実行、Jest互換のAPI、TypeScript/ESM対応など、モダンな機能を提供します。
+
+### テストの概要
+
+#### バックエンド（Cloudflare Workers環境）
+- **テストツール**: Vitest + @cloudflare/vitest-pool-workers
+- **対象**: API エンドポイント、データベース操作
+- **特徴**: Cloudflare Workers環境を完全にエミュレート
+- **テストファイル**:
+  - `backend/src/routes/cards.test.ts` - カードAPI（CRUD操作）
+  - `backend/src/routes/rooms.test.ts` - ルームAPI（作成、参加、カード割り当て）
+
+#### フロントエンド
+- **テストツール**: Vitest + @testing-library/react + jsdom
+- **対象**: カスタムフック、Reactコンポーネント、ユーティリティ関数
+- **特徴**: React 19対応、型安全なテスト
+- **テストファイル**:
+  - `frontend/src/hooks/useGameWebSocket.test.ts` - WebSocket通信フック
+  - `frontend/src/components/CreateRoomDialog.test.tsx` - ルーム作成ダイアログ
+  - `frontend/src/lib/utils.test.ts` - ユーティリティ関数
+
+#### 管理画面
+- **テストツール**: Vitest + @testing-library/react + jsdom
+- **対象**: 管理画面コンポーネント、API呼び出し
+- **セットアップ**: フロントエンドと同様の構成
+
+#### 画像サービス（Cloudflare Workers + R2）
+- **テストツール**: Vitest + @cloudflare/vitest-pool-workers
+- **対象**: 画像アップロード、取得、バリデーション
+- **テストファイル**:
+  - `images/src/index.test.ts` - 画像API（アップロード、取得、エラーハンドリング）
+
+### テストの実行
+
+```bash
+# 全サービスのテストを実行
+bun run test
+
+# 特定のサービスのみテスト
+bun run test:backend    # バックエンドのみ
+bun run test:frontend   # フロントエンドのみ
+bun run test:admin      # 管理画面のみ
+bun run test:images     # 画像サービスのみ
+
+# watchモードで実行（ファイル変更時に自動再実行）
+bun run test:watch
+
+# カバレッジ付きで実行（フロントエンド/管理画面のみ）
+cd frontend && bun run test:coverage
+cd admin && bun run test:coverage
+```
+
+### テストの特徴
+
+- **型安全性**: すべてのテストでTypeScriptの型チェックが有効
+- **高速実行**: Vitestの並列実行により、数秒でテスト完了
+- **モックなし**: Cloudflare Workers環境を完全にエミュレートし、実際のD1/R2を使用
+- **カバレッジ**: v8カバレッジプロバイダーで詳細な測定が可能
+
+詳細は各サービスの`vitest.config.ts`を参照してください。
+
 ## 📝 利用可能なスクリプト
 
 ### ルートディレクトリ
 
 - `bun run dev` - フロントエンドとバックエンドを同時起動
+- `bun run test` - 全サービスのテストを実行
+- `bun run test:watch` - 全サービスのテストをwatchモードで実行
+- `bun run test:backend` - バックエンドのテストのみ実行
+- `bun run test:frontend` - フロントエンドのテストのみ実行
+- `bun run test:admin` - 管理画面のテストのみ実行
+- `bun run test:images` - 画像サービスのテストのみ実行
 - `bun run check` - TypeScriptの型チェック
 - `bun run format` - コードフォーマット（Biome）
 
@@ -247,17 +319,35 @@ Hono RPCを使用すると、バックエンドのAPIをフロントエンドか
 - `bun run build` - プロダクションビルド
 - `bun run serve` - ビルドしたアプリのプレビュー
 - `bun run test` - テスト実行
-- `bun run format` - コードフォーマット（Biome）
+- `bun run test:watch` - テストをwatchモードで実行
+- `bun run test:coverage` - カバレッジ付きでテスト実行
+
+### 管理画面（`admin/`）
+
+- `bun run dev` - 開発サーバー起動（ポート3001）
+- `bun run build` - プロダクションビルド
+- `bun run test` - テスト実行
+- `bun run test:watch` - テストをwatchモードで実行
+- `bun run test:coverage` - カバレッジ付きでテスト実行
 
 ### バックエンド（`backend/`）
 
 - `bun run dev` - Wrangler開発サーバー起動
 - `bun run deploy` - Cloudflare Workersへデプロイ
+- `bun run test` - テスト実行（Cloudflare Workers環境）
+- `bun run test:watch` - テストをwatchモードで実行
 - `bun run cf-typegen` - Cloudflareバインディングの型生成
 - `bun run db:generate` - マイグレーション生成
 - `bun run db:migrate:local` - ローカルDBにマイグレーション適用
 - `bun run db:migrate:prod` - 本番DBにマイグレーション適用
 - `bun run db:studio` - Drizzle Studioでデータベースを確認
+
+### 画像サーバー（`images/`）
+
+- `bun run dev` - Wrangler開発サーバー起動（ポート3002）
+- `bun run deploy` - Cloudflare Workersへデプロイ
+- `bun run test` - テスト実行（Cloudflare Workers環境）
+- `bun run test:watch` - テストをwatchモードで実行
 
 ## 🚀 デプロイ
 
