@@ -45,12 +45,14 @@ describe("Cards API", () => {
       const response = await SELF.fetch("http://localhost/cards")
       expect(response.status).toBe(200)
 
-      const cards = (await response.json()) as Array<{
-        id: number
-        title: string
-        imageUrl: string | null
-      }>
+      const cards = await response.json()
+      expect(Array.isArray(cards)).toBe(true)
       expect(cards).toHaveLength(2)
+      expect(cards[0]).toHaveProperty("id")
+      expect(cards[0]).toHaveProperty("title")
+      expect(cards[0]).toHaveProperty("imageUrl")
+      expect(typeof cards[0].id).toBe("number")
+      expect(typeof cards[0].title).toBe("string")
       expect(cards[0].title).toBe("Test Card 1")
       expect(cards[0].imageUrl).toContain("cards/test1.jpg")
       expect(cards[1].imageUrl).toBe(null)
@@ -73,12 +75,14 @@ describe("Cards API", () => {
 
       expect(response.status).toBe(201)
 
-      const card = (await response.json()) as {
-        id: number
-        title: string
-        description: string
-        imageUrl: string | null
-      }
+      const card = await response.json()
+      expect(card).toHaveProperty("id")
+      expect(card).toHaveProperty("title")
+      expect(card).toHaveProperty("description")
+      expect(card).toHaveProperty("imageUrl")
+      expect(typeof card.id).toBe("number")
+      expect(typeof card.title).toBe("string")
+      expect(typeof card.description).toBe("string")
       expect(card.title).toBe(newCard.title)
       expect(card.description).toBe(newCard.description)
       expect(card.imageUrl).toContain(newCard.imageKey)
@@ -98,7 +102,8 @@ describe("Cards API", () => {
 
       expect(response.status).toBe(201)
 
-      const card = (await response.json()) as { imageUrl: string | null }
+      const card = await response.json()
+      expect(card).toHaveProperty("imageUrl")
       expect(card.imageUrl).toBe(null)
     })
   })
@@ -135,11 +140,13 @@ describe("Cards API", () => {
 
       expect(response.status).toBe(200)
 
-      const card = (await response.json()) as {
-        title: string
-        description: string
-        isActive: boolean
-      }
+      const card = await response.json()
+      expect(card).toHaveProperty("title")
+      expect(card).toHaveProperty("description")
+      expect(card).toHaveProperty("isActive")
+      expect(typeof card.title).toBe("string")
+      expect(typeof card.description).toBe("string")
+      expect(typeof card.isActive).toBe("boolean")
       expect(card.title).toBe(updateData.title)
       expect(card.description).toBe(updateData.description)
       expect(card.isActive).toBe(false)
@@ -158,7 +165,9 @@ describe("Cards API", () => {
       })
 
       expect(response.status).toBe(404)
-      const error = (await response.json()) as { error: string }
+      const error = await response.json()
+      expect(error).toHaveProperty("error")
+      expect(typeof error.error).toBe("string")
       expect(error.error).toBe("Card not found")
     })
   })
@@ -186,7 +195,9 @@ describe("Cards API", () => {
 
       expect(response.status).toBe(200)
 
-      const result = (await response.json()) as { message: string }
+      const result = await response.json()
+      expect(result).toHaveProperty("message")
+      expect(typeof result.message).toBe("string")
       expect(result.message).toBe("Card deleted successfully")
 
       // Verify card is deleted
@@ -206,7 +217,9 @@ describe("Cards API", () => {
       )
 
       expect(response.status).toBe(404)
-      const error = (await response.json()) as { error: string }
+      const error = await response.json()
+      expect(error).toHaveProperty("error")
+      expect(typeof error.error).toBe("string")
       expect(error.error).toBe("Card not found")
     })
   })

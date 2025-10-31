@@ -7,7 +7,9 @@ describe("Images Service", () => {
       const response = await SELF.fetch("http://localhost/")
       expect(response.status).toBe(200)
 
-      const data = (await response.json()) as { message: string }
+      const data = await response.json()
+      expect(data).toHaveProperty("message")
+      expect(typeof data.message).toBe("string")
       expect(data.message).toBe("Policy Detective Images Service")
     })
   })
@@ -31,7 +33,9 @@ describe("Images Service", () => {
 
       expect(response.status).toBe(201)
 
-      const data = (await response.json()) as { key: string }
+      const data = await response.json()
+      expect(data).toHaveProperty("key")
+      expect(typeof data.key).toBe("string")
       expect(data.key).toBeDefined()
       expect(data.key).toMatch(/^cards\/[\w-]+\.jpg$/)
     })
@@ -53,7 +57,9 @@ describe("Images Service", () => {
 
       expect(response.status).toBe(201)
 
-      const data = (await response.json()) as { key: string }
+      const data = await response.json()
+      expect(data).toHaveProperty("key")
+      expect(typeof data.key).toBe("string")
       expect(data.key).toMatch(/^cards\/[\w-]+\.png$/)
     })
 
@@ -74,7 +80,9 @@ describe("Images Service", () => {
 
       expect(response.status).toBe(201)
 
-      const data = (await response.json()) as { key: string }
+      const data = await response.json()
+      expect(data).toHaveProperty("key")
+      expect(typeof data.key).toBe("string")
       expect(data.key).toMatch(/^cards\/[\w-]+\.webp$/)
     })
 
@@ -88,7 +96,9 @@ describe("Images Service", () => {
 
       expect(response.status).toBe(400)
 
-      const data = (await response.json()) as { error: string }
+      const data = await response.json()
+      expect(data).toHaveProperty("error")
+      expect(typeof data.error).toBe("string")
       expect(data.error).toBe("ファイルが見つかりません")
     })
 
@@ -107,7 +117,9 @@ describe("Images Service", () => {
 
       expect(response.status).toBe(400)
 
-      const data = (await response.json()) as { error: string }
+      const data = await response.json()
+      expect(data).toHaveProperty("error")
+      expect(typeof data.error).toBe("string")
       expect(data.error).toBe("サポートされていないファイル形式です")
     })
 
@@ -129,7 +141,9 @@ describe("Images Service", () => {
 
       expect(response.status).toBe(400)
 
-      const data = (await response.json()) as { error: string }
+      const data = await response.json()
+      expect(data).toHaveProperty("error")
+      expect(typeof data.error).toBe("string")
       expect(data.error).toBe("ファイルサイズが大きすぎます（最大5MB）")
     })
   })
@@ -141,7 +155,9 @@ describe("Images Service", () => {
       )
       expect(response.status).toBe(404)
 
-      const data = (await response.json()) as { error: string }
+      const data = await response.json()
+      expect(data).toHaveProperty("error")
+      expect(typeof data.error).toBe("string")
       expect(data.error).toBe("画像が見つかりません")
     })
 
@@ -164,7 +180,9 @@ describe("Images Service", () => {
         },
       )
 
-      const uploadData = (await uploadResponse.json()) as { key: string }
+      const uploadData = await uploadResponse.json()
+      expect(uploadData).toHaveProperty("key")
+      expect(typeof uploadData.key).toBe("string")
       const imageKey = uploadData.key
 
       // Then retrieve it

@@ -3,6 +3,9 @@ import { renderHook, waitFor } from "@testing-library/react"
 import { useGameWebSocket } from "./useGameWebSocket"
 import type { ServerMessage } from "../types/websocket"
 
+// Track the current WebSocket instance
+let currentWebSocket: MockWebSocket | null = null
+
 // Mock WebSocket
 class MockWebSocket {
   static OPEN = 1
@@ -14,9 +17,11 @@ class MockWebSocket {
   onmessage: ((event: MessageEvent) => void) | null = null
   onerror: ((event: Event) => void) | null = null
   onclose: ((event: CloseEvent) => void) | null = null
+  sentMessages: string[] = []
 
   constructor(url: string) {
     this.url = url
+    currentWebSocket = this
     // Simulate connection opening
     setTimeout(() => {
       this.readyState = MockWebSocket.OPEN
@@ -27,7 +32,7 @@ class MockWebSocket {
   }
 
   send(data: string): void {
-    // Mock send
+    this.sentMessages.push(data)
   }
 
   close(): void {
@@ -53,10 +58,12 @@ describe("useGameWebSocket", () => {
   beforeEach(() => {
     // Replace global WebSocket with mock
     global.WebSocket = MockWebSocket as unknown as typeof WebSocket
+    currentWebSocket = null
   })
 
   afterEach(() => {
     vi.clearAllMocks()
+    currentWebSocket = null
   })
 
   it("should establish WebSocket connection", async () => {
@@ -245,12 +252,10 @@ describe("useGameWebSocket", () => {
       expect(result.current.isConnected).toBe(true)
     })
 
-    const sendSpy = vi.spyOn(MockWebSocket.prototype, "send")
-
     result.current.selectCard(5)
 
     await waitFor(() => {
-      expect(sendSpy).toHaveBeenCalledWith(
+      expect(currentWebSocket?.sentMessages).toContainEqual(
         JSON.stringify({ type: "card_selected", cardId: 5 }),
       )
     })
@@ -268,12 +273,10 @@ describe("useGameWebSocket", () => {
       expect(result.current.isConnected).toBe(true)
     })
 
-    const sendSpy = vi.spyOn(MockWebSocket.prototype, "send")
-
     result.current.askQuestion("Is this policy related to education?")
 
     await waitFor(() => {
-      expect(sendSpy).toHaveBeenCalledWith(
+      expect(currentWebSocket?.sentMessages).toContainEqual(
         JSON.stringify({
           type: "question",
           questionText: "Is this policy related to education?",

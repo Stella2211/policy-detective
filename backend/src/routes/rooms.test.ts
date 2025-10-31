@@ -16,7 +16,7 @@ describe("Rooms API", () => {
     // Clean up tables before each test
     await db.delete(schema.roomCards)
     await db.delete(schema.rooms)
-    await db.delete(schema.cards)
+    // Note: cards table cleanup is done selectively in tests that need it
   })
 
   describe("GET /rooms", () => {
@@ -56,18 +56,23 @@ describe("Rooms API", () => {
   })
 
   describe("POST /rooms", () => {
-    beforeEach(async () => {
-      // Insert enough active cards (11 minimum)
-      const cards = Array.from({ length: 15 }, (_, i) => ({
+    // Helper function to setup test cards
+    async function setupTestCards(count: number = 15) {
+      // Clean up existing cards first
+      await db.delete(schema.cards)
+      // Insert test cards
+      const cards = Array.from({ length: count }, (_, i) => ({
         title: `Card ${i + 1}`,
         description: `Description ${i + 1}`,
         imageKey: null,
         isActive: true,
       }))
       await db.insert(schema.cards).values(cards)
-    })
+    }
 
     it("should create a new public room with 11 random cards", async () => {
+      await setupTestCards(15)
+
       const newRoom = {
         name: "New Public Room",
         isPublic: true,
@@ -82,11 +87,13 @@ describe("Rooms API", () => {
 
       expect(response.status).toBe(201)
 
-      const room = (await response.json()) as {
-        id: string
-        name: string
-        isPublic: boolean
-      }
+      const room = await response.json()
+      expect(room).toHaveProperty("id")
+      expect(room).toHaveProperty("name")
+      expect(room).toHaveProperty("isPublic")
+      expect(typeof room.id).toBe("string")
+      expect(typeof room.name).toBe("string")
+      expect(typeof room.isPublic).toBe("boolean")
       expect(room.name).toBe(newRoom.name)
       expect(room.isPublic).toBe(true)
 
@@ -99,6 +106,8 @@ describe("Rooms API", () => {
     })
 
     it("should create a private room with password", async () => {
+      await setupTestCards(15)
+
       const newRoom = {
         name: "Private Room",
         isPublic: false,
@@ -114,26 +123,17 @@ describe("Rooms API", () => {
 
       expect(response.status).toBe(201)
 
-      const room = (await response.json()) as {
-        isPublic: boolean
-        password: string | null
-      }
+      const room = await response.json()
+      expect(room).toHaveProperty("isPublic")
+      expect(room).toHaveProperty("password")
+      expect(typeof room.isPublic).toBe("boolean")
       expect(room.isPublic).toBe(false)
       expect(room.password).toBe(newRoom.password)
     })
 
     it("should return error when less than 11 active cards", async () => {
-      // Delete all cards
-      await db.delete(schema.cards)
-
-      // Insert only 5 active cards
-      const cards = Array.from({ length: 5 }, (_, i) => ({
-        title: `Card ${i + 1}`,
-        description: `Description ${i + 1}`,
-        imageKey: null,
-        isActive: true,
-      }))
-      await db.insert(schema.cards).values(cards)
+      // Setup with only 5 cards (less than required 11)
+      await setupTestCards(5)
 
       const response = await SELF.fetch("http://localhost/rooms", {
         method: "POST",
@@ -146,7 +146,9 @@ describe("Rooms API", () => {
       })
 
       expect(response.status).toBe(400)
-      const error = (await response.json()) as { error: string }
+      const error = await response.json()
+      expect(error).toHaveProperty("error")
+      expect(typeof error.error).toBe("string")
       expect(error.error).toContain("11枚未満")
     })
   })
@@ -188,11 +190,13 @@ describe("Rooms API", () => {
       )
       expect(response.status).toBe(200)
 
-      const room = (await response.json()) as {
-        id: string
-        name: string
-        cards: Array<{ id: number; title: string }>
-      }
+      const room = await response.json()
+      expect(room).toHaveProperty("id")
+      expect(room).toHaveProperty("name")
+      expect(room).toHaveProperty("cards")
+      expect(typeof room.id).toBe("string")
+      expect(typeof room.name).toBe("string")
+      expect(Array.isArray(room.cards)).toBe(true)
       expect(room.id).toBe(roomId)
       expect(room.name).toBe("Test Room")
       expect(room.cards).toHaveLength(11)
@@ -228,11 +232,13 @@ describe("Rooms API", () => {
 
       expect(response.status).toBe(201)
 
-      const session = (await response.json()) as {
-        id: string
-        roomId: string
-        displayName: string
-      }
+      const session = await response.json()
+      expect(session).toHaveProperty("id")
+      expect(session).toHaveProperty("roomId")
+      expect(session).toHaveProperty("displayName")
+      expect(typeof session.id).toBe("string")
+      expect(typeof session.roomId).toBe("string")
+      expect(typeof session.displayName).toBe("string")
       expect(session.roomId).toBe(roomId)
       expect(session.displayName).toBe("Player 1")
     })
@@ -287,7 +293,9 @@ describe("Rooms API", () => {
       )
 
       expect(response.status).toBe(403)
-      const error = (await response.json()) as { error: string }
+      const error = await response.json()
+      expect(error).toHaveProperty("error")
+      expect(typeof error.error).toBe("string")
       expect(error.error).toBe("Invalid password")
     })
   })
@@ -311,7 +319,9 @@ describe("Rooms API", () => {
 
       expect(response.status).toBe(200)
 
-      const result = (await response.json()) as { message: string }
+      const result = await response.json()
+      expect(result).toHaveProperty("message")
+      expect(typeof result.message).toBe("string")
       expect(result.message).toBe("Room deleted successfully")
     })
 
