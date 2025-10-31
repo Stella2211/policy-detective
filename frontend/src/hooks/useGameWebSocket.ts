@@ -50,6 +50,7 @@ export function useGameWebSocket(
   const onCloseRef = useRef(onClose)
   const onErrorRef = useRef(onError)
   const myPlayerIdRef = useRef<string | null>(null)
+  const displayNameRef = useRef(displayName)
 
   const [isConnected, setIsConnected] = useState(false)
   const [connectionError, setConnectionError] = useState<string | null>(null)
@@ -59,12 +60,13 @@ export function useGameWebSocket(
   const [players, setPlayers] = useState<PlayerInfo[]>([])
   const [gameState, setGameState] = useState<GameState | null>(null)
 
-  // コールバック関数を最新の状態に保つ
+  // コールバック関数とdisplayNameを最新の状態に保つ
   useEffect(() => {
     onOpenRef.current = onOpen
     onCloseRef.current = onClose
     onErrorRef.current = onError
-  }, [onOpen, onClose, onError])
+    displayNameRef.current = displayName
+  }, [onOpen, onClose, onError, displayName])
 
   const sendMessage = useCallback((message: ClientMessage) => {
     if (wsRef.current?.readyState === WebSocket.OPEN) {
@@ -111,14 +113,25 @@ export function useGameWebSocket(
   }, [])
 
   useEffect(() => {
+    console.log("[useGameWebSocket] useEffect実行 - WebSocket接続を確立します", { roomId, displayName: displayNameRef.current })
+
     // WebSocket接続を確立
     const protocol = window.location.protocol === "https:" ? "wss:" : "ws:"
     const wsUrl = `${protocol}//${window.location.hostname}:8787/ws/${roomId}`
 
+    console.log("[useGameWebSocket] WebSocketを作成します", wsUrl)
     const ws = new WebSocket(wsUrl)
     wsRef.current = ws
 
+    // このWebSocketインスタンスが有効かどうかを追跡
+    let isActive = true
+
     ws.onopen = () => {
+      if (!isActive) {
+        console.log("[WebSocket] onopen - すでに無効なWebSocketなのでスキップします")
+        return
+      }
+      console.log("[WebSocket] onopen - 接続が確立されました", { roomId, displayName: displayNameRef.current })
       setIsConnected(true)
       setConnectionError(null)
 
@@ -126,7 +139,7 @@ export function useGameWebSocket(
       ws.send(
         JSON.stringify({
           type: "join",
-          displayName,
+          displayName: displayNameRef.current,
         }),
       )
 
@@ -134,6 +147,7 @@ export function useGameWebSocket(
     }
 
     ws.onmessage = (event: MessageEvent) => {
+      console.log("[WebSocket] onmessage - メッセージを受信しました", event.data)
       try {
         const message = JSON.parse(event.data) as ServerMessage
 
@@ -156,7 +170,7 @@ export function useGameWebSocket(
             // 自分のIDと役割を特定
             if (!myPlayerIdRef.current) {
               const me = message.players.find(
-                (p) => p.displayName === displayName,
+                (p) => p.displayName === displayNameRef.current,
               )
               if (me) {
                 myPlayerIdRef.current = me.id
@@ -180,54 +194,66 @@ export function useGameWebSocket(
 
           case "card_selected":
             // カード選択通知
-            if (gameState) {
-              setGameState({
-                ...gameState,
-                status: "questioning",
-              })
-            }
+            setGameState((prevState) => {
+              if (prevState) {
+                return {
+                  ...prevState,
+                  status: "questioning",
+                }
+              }
+              return prevState
+            })
             break
 
           case "question":
             // 質問追加
-            if (gameState) {
-              setGameState({
-                ...gameState,
-                questions: [...gameState.questions, message.question],
-                questionsCount: gameState.questionsCount + 1,
-              })
-            }
+            setGameState((prevState) => {
+              if (prevState) {
+                return {
+                  ...prevState,
+                  questions: [...prevState.questions, message.question],
+                  questionsCount: prevState.questionsCount + 1,
+                }
+              }
+              return prevState
+            })
             break
 
           case "answer":
             // 回答更新
-            if (gameState) {
-              setGameState({
-                ...gameState,
-                questions: gameState.questions.map((q) =>
-                  q.id === message.questionId
-                    ? {
-                        ...q,
-                        answer: message.answer,
-                        answeredAt: new Date().toISOString(),
-                      }
-                    : q,
-                ),
-              })
-            }
+            setGameState((prevState) => {
+              if (prevState) {
+                return {
+                  ...prevState,
+                  questions: prevState.questions.map((q) =>
+                    q.id === message.questionId
+                      ? {
+                          ...q,
+                          answer: message.answer,
+                          answeredAt: new Date().toISOString(),
+                        }
+                      : q,
+                  ),
+                }
+              }
+              return prevState
+            })
             break
 
           case "game_finished":
             // ゲーム終了
-            if (gameState) {
-              setGameState({
-                ...gameState,
-                status: "finished",
-                result: message.result,
-                selectedCardId: message.selectedCardId,
-                guessedCardId: message.guessedCardId,
-              })
-            }
+            setGameState((prevState) => {
+              if (prevState) {
+                return {
+                  ...prevState,
+                  status: "finished",
+                  result: message.result,
+                  selectedCardId: message.selectedCardId,
+                  guessedCardId: message.guessedCardId,
+                }
+              }
+              return prevState
+            })
             break
 
           case "error":
@@ -240,22 +266,33 @@ export function useGameWebSocket(
     }
 
     ws.onerror = (error: Event) => {
-      console.error("WebSocket error:", error)
+      if (!isActive) {
+        console.log("[WebSocket] onerror - すでに無効なWebSocketなのでスキップします")
+        return
+      }
+      console.error("[WebSocket] onerror - エラーが発生しました", error)
       setConnectionError("接続エラーが発生しました")
       onErrorRef.current?.(error)
     }
 
-    ws.onclose = () => {
+    ws.onclose = (event: CloseEvent) => {
+      if (!isActive) {
+        console.log("[WebSocket] onclose - すでに無効なWebSocketなのでスキップします")
+        return
+      }
+      console.log("[WebSocket] onclose - 接続が閉じられました", { code: event.code, reason: event.reason, wasClean: event.wasClean })
       setIsConnected(false)
       onCloseRef.current?.()
     }
 
     return () => {
-      if (ws.readyState === WebSocket.OPEN) {
+      console.log("[useGameWebSocket] クリーンアップ実行 - WebSocket接続を閉じます", { readyState: ws.readyState })
+      isActive = false
+      if (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING) {
         ws.close()
       }
     }
-  }, [roomId, displayName])
+  }, [roomId]) // displayNameを依存配列から削除（refで管理）
 
   return {
     isConnected,

@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react"
+import { useState, useEffect, useCallback } from "react"
 import { useGameWebSocket } from "../../hooks/useGameWebSocket"
 import { CardGrid, type CardData } from "./CardGrid"
 import { QuestionChat } from "./QuestionChat"
@@ -40,6 +40,10 @@ export function GamePlay({
   >(null)
   const [showGameResult, setShowGameResult] = useState(false)
 
+  const handleWebSocketClose = useCallback(() => {
+    setShowDisconnectDialog(true)
+  }, [])
+
   const {
     isConnected,
     connectionError,
@@ -54,9 +58,7 @@ export function GamePlay({
   } = useGameWebSocket({
     roomId,
     displayName,
-    onClose: () => {
-      setShowDisconnectDialog(true)
-    },
+    onClose: handleWebSocketClose,
   })
 
   const handleCardClick = (cardId: number) => {

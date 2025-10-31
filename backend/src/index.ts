@@ -1,7 +1,13 @@
 import { Hono } from "hono"
 import { cors } from "hono/cors"
 import { logger } from "hono/logger"
-import { createLog, getLogs, getStats } from "./routes/admin"
+import {
+  createLog,
+  getAdminGameDetail,
+  getAdminGames,
+  getLogs,
+  getStats,
+} from "./routes/admin"
 import { createCard, deleteCard, getCards, updateCard } from "./routes/cards"
 import {
   createGame,
@@ -47,6 +53,8 @@ const routes = app
   .get("/admin/stats", getStats)
   .get("/admin/logs", getLogs)
   .post("/admin/logs", createLog)
+  .get("/admin/games", getAdminGames)
+  .get("/admin/games/:id", getAdminGameDetail)
   .post("/admin/cards", createCard)
   .put("/admin/cards/:id", updateCard)
   .delete("/admin/cards/:id", deleteCard)
