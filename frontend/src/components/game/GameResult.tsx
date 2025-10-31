@@ -11,6 +11,7 @@ export interface GameResultProps {
   guessedCard: CardData | undefined
   questions: QuestionInfo[]
   onClose?: () => void
+  onReturnToRoomList?: () => void
 }
 
 const answerLabels = {
@@ -33,6 +34,7 @@ export function GameResult({
   guessedCard,
   questions,
   onClose,
+  onReturnToRoomList,
 }: GameResultProps) {
   const isCorrect = selectedCard?.id === guessedCard?.id
 
@@ -181,17 +183,28 @@ export function GameResult({
             </div>
           )}
 
-          {/* 閉じるボタン */}
-          {onClose && (
-            <div className="flex justify-center pt-4">
+          {/* アクションボタン */}
+          <div className="flex justify-center gap-4 pt-4">
+            {onReturnToRoomList && (
+              <Button
+                onClick={onReturnToRoomList}
+                className="bg-cyan-500 hover:bg-cyan-600 px-8"
+                aria-label="ルーム一覧ページに戻る"
+              >
+                ルーム一覧に戻る
+              </Button>
+            )}
+            {onClose && (
               <Button
                 onClick={onClose}
-                className="bg-cyan-500 hover:bg-cyan-600 px-8"
+                variant="outline"
+                className="border-slate-600 text-gray-300 hover:bg-slate-700 px-8"
+                aria-label="ゲーム結果ダイアログを閉じる"
               >
                 閉じる
               </Button>
-            </div>
-          )}
+            )}
+          </div>
         </CardContent>
       </Card>
     </div>

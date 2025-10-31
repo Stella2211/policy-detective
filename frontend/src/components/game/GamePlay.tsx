@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from "react"
+import { useNavigate } from "@tanstack/react-router"
 import { useGameWebSocket } from "../../hooks/useGameWebSocket"
 import { CardGrid, type CardData } from "./CardGrid"
 import { QuestionChat } from "./QuestionChat"
@@ -32,6 +33,7 @@ export function GamePlay({
   displayName,
   cards,
 }: GamePlayProps) {
+  const navigate = useNavigate()
   const [showDisconnectDialog, setShowDisconnectDialog] = useState(false)
   const [showGuessDialog, setShowGuessDialog] = useState(false)
   const [showCardSelectDialog, setShowCardSelectDialog] = useState(false)
@@ -55,6 +57,7 @@ export function GamePlay({
     askQuestion,
     answerQuestion,
     guessCard,
+    disconnect,
   } = useGameWebSocket({
     roomId,
     displayName,
@@ -105,6 +108,13 @@ export function GamePlay({
   const handleCloseResult = () => {
     setShowGameResult(false)
   }
+
+  // ルーム一覧に戻る
+  const handleReturnToRoomList = useCallback(() => {
+    // WebSocket接続を明示的にクローズ
+    disconnect()
+    navigate({ to: "/rooms" })
+  }, [disconnect, navigate])
 
   // ゲームステータスが finished になったらリザルトを表示
   useEffect(() => {
@@ -379,6 +389,7 @@ export function GamePlay({
             guessedCard={cards.find((c) => c.id === gameState.guessedCardId)}
             questions={gameState.questions}
             onClose={handleCloseResult}
+            onReturnToRoomList={handleReturnToRoomList}
           />
         )}
     </div>
