@@ -1,4 +1,7 @@
 import { DurableObject } from "cloudflare:workers"
+import { eq } from "drizzle-orm"
+import { drizzle } from "drizzle-orm/d1"
+import * as schema from "../db/schema"
 import type {
   AnswerMessage,
   CardSelectedMessage,
@@ -11,6 +14,10 @@ import type {
   QuestionMessage,
   ServerMessage,
 } from "../types/websocket"
+
+// UUID v4形式のバリデーション用正規表現
+const UUID_REGEX =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
 
 interface PlayerSession {
   socket: WebSocket
@@ -126,6 +133,13 @@ export class GameRoom extends DurableObject {
     message: JoinMessage,
     socket: WebSocket,
   ): Promise<void> {
+    // userIdの形式を検証
+    if (!message.userId || !UUID_REGEX.test(message.userId)) {
+      this.sendError(socket, "無効なユーザーIDです")
+      socket.close()
+      return
+    }
+
     // 同じuserIdを持つ既存のセッションを探す（再接続の場合）
     let existingSession: PlayerSession | null = null
     let existingPlayerId: string | null = null
@@ -147,11 +161,10 @@ export class GameRoom extends DurableObject {
         // Ignore
       }
 
-      // セッション情報を更新（役割は維持）
+      // セッション情報を更新（役割と表示名は維持）
       const updatedPlayerInfo: PlayerInfo = {
         ...existingSession.info,
         id: playerId, // 新しいプレイヤーIDを使用
-        displayName: message.displayName, // 表示名は更新可能
         isConnected: true,
       }
 
@@ -179,6 +192,9 @@ export class GameRoom extends DurableObject {
             id === existingPlayerId ? playerId : id,
           )
       }
+
+      // DBのセッション情報を更新
+      await this.updateSessionInDB(playerId, updatedPlayerInfo, message.userId)
 
       // 再接続したプレイヤーに役割を送信
       this.sendToPlayer(playerId, {
@@ -249,6 +265,9 @@ export class GameRoom extends DurableObject {
 
     // 役割を自動割り当て
     this.assignRoles()
+
+    // DBにセッション情報を保存
+    await this.saveSessionToDB(playerId, playerInfo, message.userId)
 
     // 参加したプレイヤーに現在の状態を送信
     this.sendToPlayer(playerId, {
@@ -576,5 +595,59 @@ export class GameRoom extends DurableObject {
       players,
       gameState: this.gameState,
     })
+  }
+
+  /**
+   * DBにセッション情報を保存
+   */
+  private async saveSessionToDB(
+    playerId: string,
+    playerInfo: PlayerInfo,
+    userId: string,
+  ): Promise<void> {
+    try {
+      const db = drizzle(this.env.policy_detective_db, { schema })
+
+      await db.insert(schema.playerSessions).values({
+        id: playerId,
+        roomId: this.roomId,
+        userId: userId,
+        displayName: playerInfo.displayName,
+        role: playerInfo.role,
+        isConnected: true,
+      })
+    } catch (error) {
+      console.error("Failed to save session to DB:", error)
+    }
+  }
+
+  /**
+   * DBのセッション情報を更新
+   */
+  private async updateSessionInDB(
+    playerId: string,
+    playerInfo: PlayerInfo,
+    userId: string,
+  ): Promise<void> {
+    try {
+      const db = drizzle(this.env.policy_detective_db, { schema })
+
+      // 既存のセッション情報を削除
+      await db
+        .delete(schema.playerSessions)
+        .where(eq(schema.playerSessions.userId, userId))
+
+      // 新しいセッション情報を保存
+      await db.insert(schema.playerSessions).values({
+        id: playerId,
+        roomId: this.roomId,
+        userId: userId,
+        displayName: playerInfo.displayName,
+        role: playerInfo.role,
+        isConnected: true,
+      })
+    } catch (error) {
+      console.error("Failed to update session in DB:", error)
+    }
   }
 }
