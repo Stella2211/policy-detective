@@ -15,7 +15,22 @@ import { Alert, AlertDescription } from "./ui/alert"
 import { Loader2, Shield } from "lucide-react"
 import { toast } from "sonner"
 
-const AUTH_CODE_KEY = "admin_auth_code"
+const AUTH_TOKEN_KEY = "admin_auth_token"
+
+interface VerifyCodeResponse {
+  success: boolean
+  message: string
+  token: string
+}
+
+interface ErrorResponse {
+  error: string
+}
+
+interface VerifyTokenResponse {
+  success: boolean
+  valid: boolean
+}
 
 interface AuthGateProps {
   children: React.ReactNode
@@ -26,13 +41,39 @@ export function AuthGate({ children }: AuthGateProps) {
   const [authCode, setAuthCode] = useState("")
   const [isLoading, setIsLoading] = useState(true)
 
-  // 起動時にlocalStorageから認証状態を復元
+  // 起動時にlocalStorageからJWTトークンを取得して検証
   useEffect(() => {
-    const storedCode = localStorage.getItem(AUTH_CODE_KEY)
-    if (storedCode) {
-      setIsAuthenticated(true)
+    const verifyStoredToken = async () => {
+      const storedToken = localStorage.getItem(AUTH_TOKEN_KEY)
+      if (!storedToken) {
+        setIsLoading(false)
+        return
+      }
+
+      try {
+        const res = await client.admin.auth["verify-token"].$post({
+          json: { token: storedToken },
+        })
+
+        if (res.ok) {
+          const data = (await res.json()) as VerifyTokenResponse
+          if (data.valid) {
+            setIsAuthenticated(true)
+          } else {
+            localStorage.removeItem(AUTH_TOKEN_KEY)
+          }
+        } else {
+          localStorage.removeItem(AUTH_TOKEN_KEY)
+        }
+      } catch (error) {
+        console.error("Token verification failed:", error)
+        localStorage.removeItem(AUTH_TOKEN_KEY)
+      }
+
+      setIsLoading(false)
     }
-    setIsLoading(false)
+
+    verifyStoredToken()
   }, [])
 
   // 認証コード要求のミューテーション
@@ -40,10 +81,8 @@ export function AuthGate({ children }: AuthGateProps) {
     async mutationFn() {
       const res = await client.admin.auth["request-code"].$post()
       if (!res.ok) {
-        const error = await res.json()
-        throw new Error(
-          (error as { error?: string }).error || "認証コードの送信に失敗しました",
-        )
+        const error = (await res.json()) as ErrorResponse
+        throw new Error(error.error || "認証コードの送信に失敗しました")
       }
       return await res.json()
     },
@@ -62,16 +101,14 @@ export function AuthGate({ children }: AuthGateProps) {
         json: { code },
       })
       if (!res.ok) {
-        const error = await res.json()
-        throw new Error(
-          (error as { error?: string }).error || "認証に失敗しました",
-        )
+        const error = (await res.json()) as ErrorResponse
+        throw new Error(error.error || "認証に失敗しました")
       }
-      return await res.json()
+      return (await res.json()) as VerifyCodeResponse
     },
-    onSuccess(_data, code) {
-      // 認証成功したらlocalStorageに保存
-      localStorage.setItem(AUTH_CODE_KEY, code)
+    onSuccess(data) {
+      // 認証成功したらJWTトークンをlocalStorageに保存
+      localStorage.setItem(AUTH_TOKEN_KEY, data.token)
       setIsAuthenticated(true)
       toast.success("認証に成功しました")
     },
@@ -86,15 +123,16 @@ export function AuthGate({ children }: AuthGateProps) {
 
   const handleVerifyCode = (e: React.FormEvent) => {
     e.preventDefault()
-    if (authCode.trim().length !== 6) {
-      toast.error("認証コードは6桁の数字です")
+    const trimmedCode = authCode.trim().toUpperCase()
+    if (trimmedCode.length !== 8 || !/^[A-Z0-9]{8}$/.test(trimmedCode)) {
+      toast.error("認証コードは8桁の英数字（大文字）です")
       return
     }
-    verifyCodeMutation.mutate(authCode.trim())
+    verifyCodeMutation.mutate(trimmedCode)
   }
 
   const handleLogout = () => {
-    localStorage.removeItem(AUTH_CODE_KEY)
+    localStorage.removeItem(AUTH_TOKEN_KEY)
     setIsAuthenticated(false)
     setAuthCode("")
     toast.info("ログアウトしました")
@@ -176,11 +214,11 @@ export function AuthGate({ children }: AuthGateProps) {
             <div>
               <Input
                 type="text"
-                placeholder="6桁の認証コード"
+                placeholder="8桁の認証コード"
                 value={authCode}
-                onChange={(e) => setAuthCode(e.target.value)}
-                maxLength={6}
-                pattern="[0-9]{6}"
+                onChange={(e) => setAuthCode(e.target.value.toUpperCase())}
+                maxLength={8}
+                pattern="[A-Z0-9]{8}"
                 className="text-center text-lg tracking-widest"
                 disabled={verifyCodeMutation.isPending}
               />
@@ -190,7 +228,7 @@ export function AuthGate({ children }: AuthGateProps) {
               type="submit"
               className="w-full"
               disabled={
-                verifyCodeMutation.isPending || authCode.trim().length !== 6
+                verifyCodeMutation.isPending || authCode.trim().length !== 8
               }
             >
               {verifyCodeMutation.isPending ? (
@@ -217,7 +255,7 @@ export function AuthGate({ children }: AuthGateProps) {
           <p className="text-xs text-gray-500 text-center">
             認証コードはDiscordで受け取ってください
             <br />
-            コードに有効期限はありません
+            コードの有効期限は15分です
           </p>
         </CardFooter>
       </Card>

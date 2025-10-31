@@ -88,21 +88,29 @@ bunx wrangler r2 bucket create policy-detective-card-images
 # バケット名は images/wrangler.jsonc で設定済み
 ```
 
-### 4. Discord Webhook URLの設定（管理画面を使う場合）
+### 4. Discord Webhook URLとJWT Secretの設定（管理画面を使う場合）
 
 ```bash
-# backend/.dev.vars ファイルを編集してDiscord Webhook URLを設定
+# backend/.dev.vars ファイルを作成して以下の環境変数を設定
 # DISCORD_WEBHOOK_URL=https://discord.com/api/webhooks/YOUR_WEBHOOK_ID/YOUR_WEBHOOK_TOKEN
+# JWT_SECRET=your-secure-random-string-here
 
 # 本番環境では以下のコマンドでシークレットとして設定
 cd backend
 bunx wrangler secret put DISCORD_WEBHOOK_URL
+bunx wrangler secret put JWT_SECRET
 ```
 
 Discord Webhook URLの取得方法:
 1. Discordサーバーの設定 → 連携サービス → ウェブフック
 2. 「新しいウェブフック」をクリック
 3. ウェブフックURLをコピー
+
+JWT_SECRETの生成方法:
+```bash
+# ランダムな文字列を生成（例）
+openssl rand -base64 32
+```
 
 ### 5. 開発サーバーを起動
 
@@ -182,7 +190,7 @@ Drizzle ORMとCloudflare D1を使用してデータを管理します。
 - **questions**: 質問・回答履歴（質問内容、回答、質問者）
 - **playerSessions**: プレイヤーセッション（接続状態、役割）
 - **adminLogs**: 管理画面アクセスログ
-- **authCodes**: 管理画面認証コード（Discord Webhook経由）
+- **authCodes**: 管理画面認証コード（Discord Webhook経由、8桁英数字、15分有効期限）
 
 詳細は`backend/src/db/schema.ts`を参照してください。
 
@@ -232,8 +240,9 @@ Hono RPCを使用すると、バックエンドのAPIをフロントエンドか
 - `GET /games/:id/questions` - ゲームの質問・回答一覧取得
 
 **管理画面**
-- `POST /admin/auth/request-code` - 認証コード要求（Discord Webhookへ送信）
-- `POST /admin/auth/verify-code` - 認証コード検証
+- `POST /admin/auth/request-code` - 認証コード要求（Discord Webhookへ送信、8桁英数字、15分有効）
+- `POST /admin/auth/verify-code` - 認証コード検証（成功時にJWTトークンを返す）
+- `POST /admin/auth/verify-token` - JWTトークン検証
 - `GET /admin/stats` - 統計情報取得
 - `GET /admin/logs` - 管理ログ一覧取得
 - `POST /admin/logs` - 管理ログ記録

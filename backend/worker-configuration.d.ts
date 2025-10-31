@@ -10,6 +10,7 @@ declare namespace Cloudflare {
     ASSETS: Fetcher
     GAME_ROOM: DurableObjectNamespace
     DISCORD_WEBHOOK_URL: string
+    JWT_SECRET: string
     ENVIRONMENT: string
   }
 }

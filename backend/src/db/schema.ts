@@ -135,8 +135,9 @@ export const adminLogs = sqliteTable("admin_logs", {
  */
 export const authCodes = sqliteTable("auth_codes", {
   id: integer("id").primaryKey({ autoIncrement: true }),
-  code: text("code").notNull().unique(), // 6桁の認証コード
+  code: text("code").notNull().unique(), // 8桁の認証コード（英大文字+数字）
   isUsed: integer("is_used", { mode: "boolean" }).notNull().default(false), // 使用済みフラグ
+  expiresAt: integer("expires_at", { mode: "timestamp" }).notNull(), // 有効期限（15分）
   usedAt: integer("used_at", { mode: "timestamp" }), // 使用日時
   createdAt: integer("created_at", { mode: "timestamp" })
     .notNull()

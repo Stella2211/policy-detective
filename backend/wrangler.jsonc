@@ -51,8 +51,9 @@
    * Environment Variables
    * https://developers.cloudflare.com/workers/wrangler/configuration/#environment-variables
    *
-   * Note: DISCORD_WEBHOOK_URL should be set as a secret using:
-   * wrangler secret put DISCORD_WEBHOOK_URL
+   * Secrets (set using wrangler secret put):
+   * - DISCORD_WEBHOOK_URL: Discord webhook URL for auth codes
+   * - JWT_SECRET: Secret key for JWT token signing
    */
   "vars": {
     "ENVIRONMENT": "development"

@@ -1,15 +1,25 @@
 import type { Context } from "hono"
 import { drizzle } from "drizzle-orm/d1"
-import { eq } from "drizzle-orm"
+import { eq, and, gt } from "drizzle-orm"
+import { sign, verify } from "hono/jwt"
 import * as schema from "../db/schema"
 
 type Bindings = CloudflareBindings
 
 /**
- * 6桁のランダムな認証コードを生成
+ * 8桁のランダムな認証コード（英大文字+数字）を生成
+ * 暗号学的に安全な乱数生成器を使用
  */
 function generateAuthCode(): string {
-  return Math.floor(100000 + Math.random() * 900000).toString()
+  const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
+  const array = new Uint8Array(8)
+  crypto.getRandomValues(array)
+
+  let code = ""
+  for (let i = 0; i < 8; i++) {
+    code += chars[array[i] % chars.length]
+  }
+  return code
 }
 
 /**
@@ -53,8 +63,11 @@ export const requestAuthCode = async (c: Context<{ Bindings: Bindings }>) => {
     )
   }
 
-  // 6桁の認証コードを生成
+  // 8桁の認証コードを生成
   const code = generateAuthCode()
+
+  // 15分後の有効期限を設定
+  const expiresAt = new Date(Date.now() + 15 * 60 * 1000)
 
   try {
     // Discord Webhookに送信
@@ -64,6 +77,7 @@ export const requestAuthCode = async (c: Context<{ Bindings: Bindings }>) => {
     await db.insert(schema.authCodes).values({
       code,
       isUsed: false,
+      expiresAt,
     })
 
     return c.json({ success: true, message: "認証コードをDiscordに送信しました" })
@@ -78,7 +92,7 @@ export const requestAuthCode = async (c: Context<{ Bindings: Bindings }>) => {
 
 /**
  * POST /admin/auth/verify-code
- * 認証コードを検証
+ * 認証コードを検証してJWTトークンを発行
  */
 export const verifyAuthCode = async (c: Context<{ Bindings: Bindings }>) => {
   const db = drizzle(c.env.policy_detective_db, { schema })
@@ -86,34 +100,38 @@ export const verifyAuthCode = async (c: Context<{ Bindings: Bindings }>) => {
   const body = await c.req.json()
   const { code } = body
 
-  if (!code || typeof code !== "string") {
-    return c.json({ error: "認証コードが必要です" }, 400)
+  // バリデーション: 8桁の英大文字+数字
+  if (!code || typeof code !== "string" || !/^[A-Z0-9]{8}$/.test(code)) {
+    return c.json({ error: "認証コードは8桁の英数字（大文字）である必要があります" }, 400)
   }
 
-  // データベースで認証コードを検索
+  const now = new Date()
+
+  // データベースで有効な認証コードを検索（未使用 & 有効期限内）
   const authCodeRecords = await db
     .select()
     .from(schema.authCodes)
-    .where(eq(schema.authCodes.code, code))
+    .where(
+      and(
+        eq(schema.authCodes.code, code),
+        eq(schema.authCodes.isUsed, false),
+        gt(schema.authCodes.expiresAt, now)
+      )
+    )
     .limit(1)
 
   if (authCodeRecords.length === 0) {
-    return c.json({ error: "無効な認証コードです" }, 401)
+    return c.json({ error: "無効または期限切れの認証コードです" }, 401)
   }
 
   const authCodeRecord = authCodeRecords[0]
-
-  // 既に使用済みかチェック（要件では有効期限なしだが、一度使ったら使用済みにする）
-  if (authCodeRecord.isUsed) {
-    return c.json({ error: "この認証コードは既に使用されています" }, 401)
-  }
 
   // 認証コードを使用済みにマーク
   await db
     .update(schema.authCodes)
     .set({
       isUsed: true,
-      usedAt: new Date(),
+      usedAt: now,
     })
     .where(eq(schema.authCodes.id, authCodeRecord.id))
 
@@ -125,5 +143,59 @@ export const verifyAuthCode = async (c: Context<{ Bindings: Bindings }>) => {
     userAgent: c.req.header("user-agent") || null,
   })
 
-  return c.json({ success: true, message: "認証に成功しました" })
+  // JWT secretを取得（環境変数）
+  const jwtSecret = c.env.JWT_SECRET
+  if (!jwtSecret) {
+    console.error("JWT_SECRET not configured")
+    return c.json({ error: "サーバー設定エラー" }, 500)
+  }
+
+  // JWTトークンを生成（有効期限なし）
+  const token = await sign(
+    {
+      sub: "admin",
+      iat: Math.floor(Date.now() / 1000),
+    },
+    jwtSecret
+  )
+
+  return c.json({
+    success: true,
+    message: "認証に成功しました",
+    token
+  })
+}
+
+/**
+ * POST /admin/auth/verify-token
+ * JWTトークンを検証
+ */
+export const verifyToken = async (c: Context<{ Bindings: Bindings }>) => {
+  const body = await c.req.json()
+  const { token } = body
+
+  if (!token || typeof token !== "string") {
+    return c.json({ error: "トークンが必要です" }, 400)
+  }
+
+  const jwtSecret = c.env.JWT_SECRET
+  if (!jwtSecret) {
+    console.error("JWT_SECRET not configured")
+    return c.json({ error: "サーバー設定エラー" }, 500)
+  }
+
+  try {
+    const payload = await verify(token, jwtSecret)
+
+    if (payload.sub !== "admin") {
+      return c.json({ error: "無効なトークンです" }, 401)
+    }
+
+    return c.json({
+      success: true,
+      valid: true
+    })
+  } catch (error) {
+    return c.json({ error: "無効なトークンです" }, 401)
+  }
 }
