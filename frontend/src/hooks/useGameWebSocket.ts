@@ -143,17 +143,17 @@ export function useGameWebSocket(
             break
 
           case "player_joined":
-            setPlayers((prev) => [...prev, message.player])
+            // players_updateで完全なリストが送られてくるため、ここでは何もしない
             break
 
           case "player_left":
-            setPlayers((prev) => prev.filter((p) => p.id !== message.playerId))
+            // players_updateで完全なリストが送られてくるため、ここでは何もしない
             break
 
           case "players_update":
             setPlayers(message.players)
             setGameState(message.gameState)
-            // 自分のIDを特定
+            // 自分のIDと役割を特定
             if (!myPlayerIdRef.current) {
               const me = message.players.find(
                 (p) => p.displayName === displayName,
@@ -161,6 +161,15 @@ export function useGameWebSocket(
               if (me) {
                 myPlayerIdRef.current = me.id
                 setMyPlayerId(me.id)
+                setMyRole(me.role)
+              }
+            } else {
+              // IDが既に設定されている場合でも、役割を更新
+              const me = message.players.find(
+                (p) => p.id === myPlayerIdRef.current,
+              )
+              if (me) {
+                setMyRole(me.role)
               }
             }
             break

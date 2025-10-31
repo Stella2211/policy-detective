@@ -1,9 +1,10 @@
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import { useGameWebSocket } from "../../hooks/useGameWebSocket"
 import { CardGrid, type CardData } from "./CardGrid"
 import { QuestionChat } from "./QuestionChat"
 import { PlayerList } from "./PlayerList"
 import { ConnectionStatus } from "./ConnectionStatus"
+import { GameResult } from "./GameResult"
 import { Button } from "../ui/button"
 import {
   AlertDialog,
@@ -32,6 +33,10 @@ export function GamePlay({
   cards,
 }: GamePlayProps) {
   const [showDisconnectDialog, setShowDisconnectDialog] = useState(false)
+  const [showGuessDialog, setShowGuessDialog] = useState(false)
+  const [showCardSelectDialog, setShowCardSelectDialog] = useState(false)
+  const [selectedCardForAction, setSelectedCardForAction] = useState<number | null>(null)
+  const [showGameResult, setShowGameResult] = useState(false)
 
   const {
     isConnected,
@@ -56,17 +61,53 @@ export function GamePlay({
     if (!gameState || !myRole) return
 
     if (myRole === "politician" && gameState.status === "card_selection") {
-      // 政治家がカードを選択
-      selectCard(cardId)
+      // 政治家がカードを選択（確認ダイアログを表示）
+      setSelectedCardForAction(cardId)
+      setShowCardSelectDialog(true)
     } else if (myRole === "detective" && gameState.status === "questioning") {
-      // 探偵が推理を実行
-      guessCard(cardId)
+      // 探偵が推理を実行（確認ダイアログを表示）
+      setSelectedCardForAction(cardId)
+      setShowGuessDialog(true)
     }
+  }
+
+  const handleConfirmCardSelect = () => {
+    if (selectedCardForAction !== null) {
+      selectCard(selectedCardForAction)
+      setShowCardSelectDialog(false)
+      setSelectedCardForAction(null)
+    }
+  }
+
+  const handleConfirmGuess = () => {
+    if (selectedCardForAction !== null) {
+      guessCard(selectedCardForAction)
+      setShowGuessDialog(false)
+      setSelectedCardForAction(null)
+    }
+  }
+
+  const handleCancelDialog = () => {
+    setShowCardSelectDialog(false)
+    setShowGuessDialog(false)
+    setSelectedCardForAction(null)
   }
 
   const handleReload = () => {
     window.location.reload()
   }
+
+  // ゲーム終了時にリザルトを表示
+  const handleCloseResult = () => {
+    setShowGameResult(false)
+  }
+
+  // ゲームステータスが finished になったらリザルトを表示
+  useEffect(() => {
+    if (gameState?.status === "finished" && !showGameResult) {
+      setShowGameResult(true)
+    }
+  }, [gameState?.status, showGameResult])
 
   // ゲームステータスメッセージ
   const getStatusMessage = () => {
@@ -247,6 +288,93 @@ export function GamePlay({
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      {/* カード選択確認ダイアログ（政治家用） */}
+      <AlertDialog open={showCardSelectDialog}>
+        <AlertDialogContent className="bg-slate-800 border-slate-700">
+          <AlertDialogHeader>
+            <AlertDialogTitle className="text-white">
+              カードを選択しますか？
+            </AlertDialogTitle>
+            <AlertDialogDescription className="text-gray-400">
+              {selectedCardForAction !== null && (
+                <>
+                  <span className="font-semibold text-white">
+                    {cards.find((c) => c.id === selectedCardForAction)?.title}
+                  </span>
+                  を選択します。選択後は変更できません。
+                </>
+              )}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <Button
+              variant="outline"
+              onClick={handleCancelDialog}
+              className="border-slate-600 text-gray-300 hover:bg-slate-700"
+            >
+              キャンセル
+            </Button>
+            <AlertDialogAction
+              onClick={handleConfirmCardSelect}
+              className="bg-purple-500 hover:bg-purple-600"
+            >
+              選択する
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      {/* 推理確認ダイアログ（探偵用） */}
+      <AlertDialog open={showGuessDialog}>
+        <AlertDialogContent className="bg-slate-800 border-slate-700">
+          <AlertDialogHeader>
+            <AlertDialogTitle className="text-white">
+              このカードで推理しますか？
+            </AlertDialogTitle>
+            <AlertDialogDescription className="text-gray-400">
+              {selectedCardForAction !== null && (
+                <>
+                  <span className="font-semibold text-white">
+                    {cards.find((c) => c.id === selectedCardForAction)?.title}
+                  </span>
+                  を選択して推理を実行します。この選択でゲームが終了します。
+                  <br />
+                  <span className="text-cyan-400 mt-2 inline-block">
+                    現在の質問数: {gameState?.questionsCount || 0} / 3
+                  </span>
+                </>
+              )}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <Button
+              variant="outline"
+              onClick={handleCancelDialog}
+              className="border-slate-600 text-gray-300 hover:bg-slate-700"
+            >
+              キャンセル
+            </Button>
+            <AlertDialogAction
+              onClick={handleConfirmGuess}
+              className="bg-cyan-500 hover:bg-cyan-600"
+            >
+              推理する
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      {/* ゲーム結果表示 */}
+      {showGameResult && gameState?.status === "finished" && gameState.result && (
+        <GameResult
+          result={gameState.result}
+          selectedCard={cards.find((c) => c.id === gameState.selectedCardId)}
+          guessedCard={cards.find((c) => c.id === gameState.guessedCardId)}
+          questions={gameState.questions}
+          onClose={handleCloseResult}
+        />
+      )}
     </div>
   )
 }

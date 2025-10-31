@@ -54,16 +54,16 @@ export function CardGrid({
           <Card
             key={card.id}
             className={cn(
-              "transition-all duration-200 border-slate-700",
+              "transition-all duration-200 border-slate-700 relative",
               showClickable &&
-                "cursor-pointer hover:border-cyan-500 hover:shadow-lg hover:shadow-cyan-500/20",
+                "cursor-pointer hover:border-cyan-500 hover:shadow-lg hover:shadow-cyan-500/20 hover:scale-105 active:scale-95",
               isSelected &&
                 gameStatus === "finished" &&
-                "border-green-500 bg-green-500/10",
+                "border-green-500 bg-green-500/10 shadow-lg shadow-green-500/20",
               isGuessed &&
                 gameStatus === "finished" &&
                 !isSelected &&
-                "border-red-500 bg-red-500/10",
+                "border-red-500 bg-red-500/10 shadow-lg shadow-red-500/20",
               !showClickable && "bg-slate-800/50",
             )}
             onClick={() => handleCardClick(card.id)}

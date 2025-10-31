@@ -125,6 +125,19 @@ export class GameRoom extends DurableObject {
     message: JoinMessage,
     socket: WebSocket,
   ): Promise<void> {
+    // 同じ表示名の古い接続を削除
+    for (const [existingId, existingSession] of this.sessions) {
+      if (existingSession.info.displayName === message.displayName && existingId !== playerId) {
+        // 古い接続を切断
+        try {
+          existingSession.socket.close()
+        } catch {
+          // Ignore
+        }
+        this.sessions.delete(existingId)
+      }
+    }
+
     // プレイヤー情報を作成
     const playerInfo: PlayerInfo = {
       id: playerId,
@@ -407,6 +420,14 @@ export class GameRoom extends DurableObject {
         this.gameState.spectatorPlayerIds.push(playerId)
         session.info.role = "spectator"
       }
+    }
+
+    // 政治家が割り当てられていて、ゲームがwaiting状態の場合、card_selectionに移行
+    if (
+      this.gameState.politicianPlayerId &&
+      this.gameState.status === "waiting"
+    ) {
+      this.gameState.status = "card_selection"
     }
   }
 
