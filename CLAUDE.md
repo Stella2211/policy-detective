@@ -36,6 +36,11 @@
 ### 管理画面（`/admin`）
 - **TanStack Start**: フロントエンドと同じスタック
 - **React 19 + Tailwind CSS v4 + shadcn/ui**: UIコンポーネント
+- **Discord Webhook認証（実装済み）**:
+  - 簡易認証システム（6桁の数字コード）
+  - Discord Webhookで認証コードを送信
+  - localStorageで認証状態を永続化（有効期限なし）
+  - AuthGateコンポーネント（`admin/src/components/AuthGate.tsx`）
 - カード情報管理（追加、編集、削除）
 - **画像アップロード機能（実装済み）**:
   - ドラッグ&ドロップ対応
@@ -44,7 +49,6 @@
   - ImageUploadコンポーネント（`admin/src/components/ImageUpload.tsx`）
 - 統計情報の表示
 - アクセスログの確認
-- Discord Webhook認証（予定）
 
 ### 画像ホスティング（`/images`）（実装済み）
 - **Cloudflare R2**: オブジェクトストレージ
@@ -899,6 +903,13 @@ export function GamePlay({ roomId, roomName, displayName, cards }: GamePlayProps
    - フロントエンドとバックエンド両方でバリデーション
    - Zodスキーマを共有して一貫性を保つ
 
+4. **管理画面認証**
+   - Discord Webhook経由の簡易認証システム
+   - 開発環境: `backend/.dev.vars`に`DISCORD_WEBHOOK_URL`を設定
+   - 本番環境: `wrangler secret put DISCORD_WEBHOOK_URL`でシークレットを設定
+   - 認証コードは6桁の数字で、有効期限なし（一度使用すると使用済みになる）
+   - localStorageで認証状態を永続化
+
 ## 🗄️ データベーススキーマ詳細
 
 現在実装されているテーブル（`backend/src/db/schema.ts`）：
@@ -941,6 +952,12 @@ export function GamePlay({ roomId, roomName, displayName, cards }: GamePlayProps
 - 管理画面のアクセスログ
 - すべての操作履歴を記録
 - フィールド: id, action, details, ipAddress, userAgent, createdAt
+
+### authCodes（認証コード）
+- Discord Webhook経由の管理画面認証コードを管理
+- 6桁の数字コード、有効期限なし
+- 一度使用されると使用済みフラグが立つ
+- フィールド: id, code, isUsed, usedAt, createdAt
 
 ## 📚 参考リソース
 

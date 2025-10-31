@@ -1,0 +1,226 @@
+import { useEffect, useState } from "react"
+import { useMutation } from "@tanstack/react-query"
+import { client } from "../lib/client"
+import { Button } from "./ui/button"
+import { Input } from "./ui/input"
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from "./ui/card"
+import { Alert, AlertDescription } from "./ui/alert"
+import { Loader2, Shield } from "lucide-react"
+import { toast } from "sonner"
+
+const AUTH_CODE_KEY = "admin_auth_code"
+
+interface AuthGateProps {
+  children: React.ReactNode
+}
+
+export function AuthGate({ children }: AuthGateProps) {
+  const [isAuthenticated, setIsAuthenticated] = useState(false)
+  const [authCode, setAuthCode] = useState("")
+  const [isLoading, setIsLoading] = useState(true)
+
+  // 起動時にlocalStorageから認証状態を復元
+  useEffect(() => {
+    const storedCode = localStorage.getItem(AUTH_CODE_KEY)
+    if (storedCode) {
+      setIsAuthenticated(true)
+    }
+    setIsLoading(false)
+  }, [])
+
+  // 認証コード要求のミューテーション
+  const requestCodeMutation = useMutation({
+    async mutationFn() {
+      const res = await client.admin.auth["request-code"].$post()
+      if (!res.ok) {
+        const error = await res.json()
+        throw new Error(
+          (error as { error?: string }).error || "認証コードの送信に失敗しました",
+        )
+      }
+      return await res.json()
+    },
+    onSuccess() {
+      toast.success("認証コードをDiscordに送信しました")
+    },
+    onError(error) {
+      toast.error(error.message)
+    },
+  })
+
+  // 認証コード検証のミューテーション
+  const verifyCodeMutation = useMutation({
+    async mutationFn(code: string) {
+      const res = await client.admin.auth["verify-code"].$post({
+        json: { code },
+      })
+      if (!res.ok) {
+        const error = await res.json()
+        throw new Error(
+          (error as { error?: string }).error || "認証に失敗しました",
+        )
+      }
+      return await res.json()
+    },
+    onSuccess(_data, code) {
+      // 認証成功したらlocalStorageに保存
+      localStorage.setItem(AUTH_CODE_KEY, code)
+      setIsAuthenticated(true)
+      toast.success("認証に成功しました")
+    },
+    onError(error) {
+      toast.error(error.message)
+    },
+  })
+
+  const handleRequestCode = () => {
+    requestCodeMutation.mutate()
+  }
+
+  const handleVerifyCode = (e: React.FormEvent) => {
+    e.preventDefault()
+    if (authCode.trim().length !== 6) {
+      toast.error("認証コードは6桁の数字です")
+      return
+    }
+    verifyCodeMutation.mutate(authCode.trim())
+  }
+
+  const handleLogout = () => {
+    localStorage.removeItem(AUTH_CODE_KEY)
+    setIsAuthenticated(false)
+    setAuthCode("")
+    toast.info("ログアウトしました")
+  }
+
+  // 初期ローディング中
+  if (isLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-gray-50">
+        <Loader2 className="h-8 w-8 animate-spin text-gray-400" />
+      </div>
+    )
+  }
+
+  // 認証済み
+  if (isAuthenticated) {
+    return (
+      <>
+        {children}
+        <button
+          onClick={handleLogout}
+          className="fixed bottom-4 right-4 text-xs text-gray-400 hover:text-gray-600"
+          type="button"
+        >
+          ログアウト
+        </button>
+      </>
+    )
+  }
+
+  // 未認証 - ログインフォームを表示
+  return (
+    <div className="min-h-screen flex items-center justify-center bg-gray-50 p-4">
+      <Card className="w-full max-w-md">
+        <CardHeader className="text-center">
+          <div className="flex justify-center mb-4">
+            <div className="h-12 w-12 bg-blue-100 rounded-full flex items-center justify-center">
+              <Shield className="h-6 w-6 text-blue-600" />
+            </div>
+          </div>
+          <CardTitle className="text-2xl">管理画面ログイン</CardTitle>
+          <CardDescription>
+            Discord経由で認証コードを取得してください
+          </CardDescription>
+        </CardHeader>
+
+        <CardContent className="space-y-4">
+          <div>
+            <Button
+              onClick={handleRequestCode}
+              disabled={requestCodeMutation.isPending}
+              className="w-full"
+              size="lg"
+              type="button"
+            >
+              {requestCodeMutation.isPending ? (
+                <>
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  送信中...
+                </>
+              ) : (
+                "Discordへ認証コードを送信"
+              )}
+            </Button>
+          </div>
+
+          <div className="relative">
+            <div className="absolute inset-0 flex items-center">
+              <span className="w-full border-t" />
+            </div>
+            <div className="relative flex justify-center text-xs uppercase">
+              <span className="bg-white px-2 text-gray-500">
+                コードを受け取ったら
+              </span>
+            </div>
+          </div>
+
+          <form onSubmit={handleVerifyCode} className="space-y-4">
+            <div>
+              <Input
+                type="text"
+                placeholder="6桁の認証コード"
+                value={authCode}
+                onChange={(e) => setAuthCode(e.target.value)}
+                maxLength={6}
+                pattern="[0-9]{6}"
+                className="text-center text-lg tracking-widest"
+                disabled={verifyCodeMutation.isPending}
+              />
+            </div>
+
+            <Button
+              type="submit"
+              className="w-full"
+              disabled={
+                verifyCodeMutation.isPending || authCode.trim().length !== 6
+              }
+            >
+              {verifyCodeMutation.isPending ? (
+                <>
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  認証中...
+                </>
+              ) : (
+                "認証"
+              )}
+            </Button>
+          </form>
+
+          {requestCodeMutation.isSuccess && (
+            <Alert>
+              <AlertDescription>
+                Discordに認証コードを送信しました。コードを入力してください。
+              </AlertDescription>
+            </Alert>
+          )}
+        </CardContent>
+
+        <CardFooter className="flex justify-center">
+          <p className="text-xs text-gray-500 text-center">
+            認証コードはDiscordで受け取ってください
+            <br />
+            コードに有効期限はありません
+          </p>
+        </CardFooter>
+      </Card>
+    </div>
+  )
+}

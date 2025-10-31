@@ -128,3 +128,17 @@ export const adminLogs = sqliteTable("admin_logs", {
     .notNull()
     .default(sql`(unixepoch())`),
 })
+
+/**
+ * 管理画面認証コードテーブル
+ * Discord webhook経由で送信される認証コードを管理
+ */
+export const authCodes = sqliteTable("auth_codes", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  code: text("code").notNull().unique(), // 6桁の認証コード
+  isUsed: integer("is_used", { mode: "boolean" }).notNull().default(false), // 使用済みフラグ
+  usedAt: integer("used_at", { mode: "timestamp" }), // 使用日時
+  createdAt: integer("created_at", { mode: "timestamp" })
+    .notNull()
+    .default(sql`(unixepoch())`),
+})

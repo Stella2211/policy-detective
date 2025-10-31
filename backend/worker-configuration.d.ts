@@ -9,6 +9,8 @@ declare namespace Cloudflare {
     policy_detective_db: D1Database
     ASSETS: Fetcher
     GAME_ROOM: DurableObjectNamespace
+    DISCORD_WEBHOOK_URL: string
+    ENVIRONMENT: string
   }
 }
 interface CloudflareBindings extends Cloudflare.Env {}
