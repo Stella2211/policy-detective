@@ -1,0 +1,336 @@
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest"
+import { renderHook, waitFor } from "@testing-library/react"
+import { useGameWebSocket } from "./useGameWebSocket"
+import type { ServerMessage } from "../types/websocket"
+
+// Mock WebSocket
+class MockWebSocket {
+  static OPEN = 1
+  static CONNECTING = 0
+
+  readyState = MockWebSocket.CONNECTING
+  url: string
+  onopen: ((event: Event) => void) | null = null
+  onmessage: ((event: MessageEvent) => void) | null = null
+  onerror: ((event: Event) => void) | null = null
+  onclose: ((event: CloseEvent) => void) | null = null
+
+  constructor(url: string) {
+    this.url = url
+    // Simulate connection opening
+    setTimeout(() => {
+      this.readyState = MockWebSocket.OPEN
+      if (this.onopen) {
+        this.onopen(new Event("open"))
+      }
+    }, 0)
+  }
+
+  send(data: string): void {
+    // Mock send
+  }
+
+  close(): void {
+    this.readyState = 3 // CLOSED
+    if (this.onclose) {
+      this.onclose(new CloseEvent("close", { wasClean: true }))
+    }
+  }
+
+  // Helper to simulate receiving messages
+  simulateMessage(message: ServerMessage): void {
+    if (this.onmessage) {
+      this.onmessage(
+        new MessageEvent("message", { data: JSON.stringify(message) }),
+      )
+    }
+  }
+}
+
+describe("useGameWebSocket", () => {
+  let mockWebSocket: MockWebSocket
+
+  beforeEach(() => {
+    // Replace global WebSocket with mock
+    global.WebSocket = MockWebSocket as unknown as typeof WebSocket
+  })
+
+  afterEach(() => {
+    vi.clearAllMocks()
+  })
+
+  it("should establish WebSocket connection", async () => {
+    const onOpen = vi.fn()
+
+    const { result } = renderHook(() =>
+      useGameWebSocket({
+        roomId: "test-room",
+        displayName: "Test Player",
+        onOpen,
+      }),
+    )
+
+    await waitFor(() => {
+      expect(result.current.isConnected).toBe(true)
+    })
+
+    expect(onOpen).toHaveBeenCalled()
+  })
+
+  it("should handle role assignment", async () => {
+    const { result } = renderHook(() =>
+      useGameWebSocket({
+        roomId: "test-room",
+        displayName: "Test Player",
+      }),
+    )
+
+    await waitFor(() => {
+      expect(result.current.isConnected).toBe(true)
+    })
+
+    // Simulate role assignment message
+    const ws = global.WebSocket as unknown as MockWebSocket
+    ws.simulateMessage({
+      type: "role_assigned",
+      role: "detective",
+    })
+
+    await waitFor(() => {
+      expect(result.current.myRole).toBe("detective")
+    })
+  })
+
+  it("should update players list", async () => {
+    const { result } = renderHook(() =>
+      useGameWebSocket({
+        roomId: "test-room",
+        displayName: "Test Player",
+      }),
+    )
+
+    await waitFor(() => {
+      expect(result.current.isConnected).toBe(true)
+    })
+
+    const ws = global.WebSocket as unknown as MockWebSocket
+    ws.simulateMessage({
+      type: "players_update",
+      players: [
+        {
+          id: "player-1",
+          displayName: "Test Player",
+          role: "detective",
+          isConnected: true,
+        },
+        {
+          id: "player-2",
+          displayName: "Player 2",
+          role: "politician",
+          isConnected: true,
+        },
+      ],
+      gameState: {
+        status: "waiting",
+        questionsCount: 0,
+        questions: [],
+        selectedCardId: null,
+        result: null,
+        guessedCardId: null,
+      },
+    })
+
+    await waitFor(() => {
+      expect(result.current.players).toHaveLength(2)
+      expect(result.current.myPlayerId).toBe("player-1")
+      expect(result.current.myRole).toBe("detective")
+    })
+  })
+
+  it("should handle game start", async () => {
+    const { result } = renderHook(() =>
+      useGameWebSocket({
+        roomId: "test-room",
+        displayName: "Test Player",
+      }),
+    )
+
+    await waitFor(() => {
+      expect(result.current.isConnected).toBe(true)
+    })
+
+    const ws = global.WebSocket as unknown as MockWebSocket
+    ws.simulateMessage({
+      type: "game_started",
+      gameState: {
+        status: "selecting_card",
+        questionsCount: 0,
+        questions: [],
+        selectedCardId: null,
+        result: null,
+        guessedCardId: null,
+      },
+    })
+
+    await waitFor(() => {
+      expect(result.current.gameState?.status).toBe("selecting_card")
+    })
+  })
+
+  it("should handle questions and answers", async () => {
+    const { result } = renderHook(() =>
+      useGameWebSocket({
+        roomId: "test-room",
+        displayName: "Test Player",
+      }),
+    )
+
+    await waitFor(() => {
+      expect(result.current.isConnected).toBe(true)
+    })
+
+    // Initialize game state
+    const ws = global.WebSocket as unknown as MockWebSocket
+    ws.simulateMessage({
+      type: "game_started",
+      gameState: {
+        status: "questioning",
+        questionsCount: 0,
+        questions: [],
+        selectedCardId: 1,
+        result: null,
+        guessedCardId: null,
+      },
+    })
+
+    // Add a question
+    ws.simulateMessage({
+      type: "question",
+      question: {
+        id: "q1",
+        questionNumber: 1,
+        questionText: "Is this related to economy?",
+        askerPlayerId: "player-1",
+        answer: null,
+        createdAt: new Date().toISOString(),
+      },
+    })
+
+    await waitFor(() => {
+      expect(result.current.gameState?.questions).toHaveLength(1)
+      expect(result.current.gameState?.questionsCount).toBe(1)
+    })
+
+    // Add an answer
+    ws.simulateMessage({
+      type: "answer",
+      questionId: "q1",
+      answer: "yes",
+    })
+
+    await waitFor(() => {
+      expect(result.current.gameState?.questions[0].answer).toBe("yes")
+    })
+  })
+
+  it("should send card selection message", async () => {
+    const { result } = renderHook(() =>
+      useGameWebSocket({
+        roomId: "test-room",
+        displayName: "Test Player",
+      }),
+    )
+
+    await waitFor(() => {
+      expect(result.current.isConnected).toBe(true)
+    })
+
+    const sendSpy = vi.spyOn(MockWebSocket.prototype, "send")
+
+    result.current.selectCard(5)
+
+    await waitFor(() => {
+      expect(sendSpy).toHaveBeenCalledWith(
+        JSON.stringify({ type: "card_selected", cardId: 5 }),
+      )
+    })
+  })
+
+  it("should send question message", async () => {
+    const { result } = renderHook(() =>
+      useGameWebSocket({
+        roomId: "test-room",
+        displayName: "Test Player",
+      }),
+    )
+
+    await waitFor(() => {
+      expect(result.current.isConnected).toBe(true)
+    })
+
+    const sendSpy = vi.spyOn(MockWebSocket.prototype, "send")
+
+    result.current.askQuestion("Is this policy related to education?")
+
+    await waitFor(() => {
+      expect(sendSpy).toHaveBeenCalledWith(
+        JSON.stringify({
+          type: "question",
+          questionText: "Is this policy related to education?",
+        }),
+      )
+    })
+  })
+
+  it("should handle connection errors", async () => {
+    const onError = vi.fn()
+
+    const { result } = renderHook(() =>
+      useGameWebSocket({
+        roomId: "test-room",
+        displayName: "Test Player",
+        onError,
+      }),
+    )
+
+    await waitFor(() => {
+      expect(result.current.isConnected).toBe(true)
+    })
+
+    const ws = global.WebSocket as unknown as MockWebSocket
+    ws.simulateMessage({
+      type: "error",
+      message: "Connection error occurred",
+    })
+
+    await waitFor(() => {
+      expect(result.current.connectionError).toBe(
+        "Connection error occurred",
+      )
+    })
+  })
+
+  it("should disconnect properly", async () => {
+    const onClose = vi.fn()
+
+    const { result } = renderHook(() =>
+      useGameWebSocket({
+        roomId: "test-room",
+        displayName: "Test Player",
+        onClose,
+      }),
+    )
+
+    await waitFor(() => {
+      expect(result.current.isConnected).toBe(true)
+    })
+
+    result.current.disconnect()
+
+    await waitFor(() => {
+      expect(result.current.isConnected).toBe(false)
+    })
+
+    expect(onClose).toHaveBeenCalled()
+  })
+})
