@@ -130,7 +130,12 @@ policy-detective/
 │   │   │   ├── cards.ts     # カード関連API
 │   │   │   ├── rooms.ts     # ルーム関連API
 │   │   │   ├── games.ts     # ゲーム関連API
-│   │   │   └── admin.ts     # 管理画面用API（統計、ログ、カード管理）
+│   │   │   └── admin/       # 管理画面用API（統計、ログ、ゲーム管理）
+│   │   │       ├── index.ts # 管理ルートの統合エクスポート
+│   │   │       ├── stats.ts # 統計情報API
+│   │   │       ├── logs.ts  # ログ管理API
+│   │   │       ├── games.ts # ゲーム管理API
+│   │   │       └── utils.ts # 共通ユーティリティ関数
 │   │   ├── middleware/      # ミドルウェア
 │   │   │   └── adminAuth.ts # 管理者API認証ミドルウェア
 │   │   ├── durable-objects/ # Durable Objects実装
