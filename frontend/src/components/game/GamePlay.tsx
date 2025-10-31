@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react"
+import { useState, useEffect, useCallback, useRef } from "react"
 import { useNavigate } from "@tanstack/react-router"
 import { useGameWebSocket } from "../../hooks/useGameWebSocket"
 import { CardGrid, type CardData } from "./CardGrid"
@@ -44,6 +44,7 @@ export function GamePlay({
   >(null)
   const [showGameResult, setShowGameResult] = useState(false)
   const [currentQuestion, setCurrentQuestion] = useState<QuestionInfo | null>(null)
+  const shownQuestionIds = useRef<Set<string>>(new Set())
 
   const handleWebSocketClose = useCallback(() => {
     setShowDisconnectDialog(true)
@@ -134,14 +135,26 @@ export function GamePlay({
   // 政治家の場合、新しい未回答の質問が来たらダイアログに表示
   useEffect(() => {
     if (myRole === "politician" && gameState?.questions) {
-      const unansweredQuestion = gameState.questions.find((q) => !q.answer)
-      if (unansweredQuestion) {
-        setCurrentQuestion(unansweredQuestion)
-      } else {
-        setCurrentQuestion(null)
+      // まだ表示していない未回答の質問を探す
+      const newUnansweredQuestion = gameState.questions.find(
+        (q) => !q.answer && !shownQuestionIds.current.has(q.id)
+      )
+
+      if (newUnansweredQuestion) {
+        setCurrentQuestion(newUnansweredQuestion)
+        shownQuestionIds.current.add(newUnansweredQuestion.id)
+      } else if (currentQuestion?.answer) {
+        // 現在表示中の質問に回答済みの場合、次の未回答質問を探す
+        const nextUnansweredQuestion = gameState.questions.find((q) => !q.answer)
+        if (nextUnansweredQuestion && !shownQuestionIds.current.has(nextUnansweredQuestion.id)) {
+          setCurrentQuestion(nextUnansweredQuestion)
+          shownQuestionIds.current.add(nextUnansweredQuestion.id)
+        } else if (!nextUnansweredQuestion) {
+          setCurrentQuestion(null)
+        }
       }
     }
-  }, [myRole, gameState?.questions])
+  }, [myRole, gameState?.questions, currentQuestion])
 
   // ゲームステータスメッセージ
   const getStatusMessage = () => {

@@ -9,14 +9,11 @@ import {
 } from "../ui/dialog"
 import { Button } from "../ui/button"
 import { Badge } from "../ui/badge"
-import type { QuestionInfo } from "../../types/websocket"
+import type { QuestionInfo, AnswerType } from "../../types/websocket"
 
 export interface QuestionDialogProps {
   question: QuestionInfo | null
-  onAnswer: (
-    questionId: string,
-    answer: "yes" | "probably_yes" | "probably_no" | "no",
-  ) => void
+  onAnswer: (questionId: string, answer: AnswerType) => void
   onClose: () => void
 }
 
@@ -25,7 +22,7 @@ const answerOptions = [
   { value: "probably_yes" as const, label: "多分そう", color: "bg-blue-500 hover:bg-blue-600" },
   { value: "probably_no" as const, label: "多分違う", color: "bg-orange-500 hover:bg-orange-600" },
   { value: "no" as const, label: "いいえ", color: "bg-red-500 hover:bg-red-600" },
-]
+] as const
 
 export function QuestionDialog({
   question,
@@ -43,7 +40,7 @@ export function QuestionDialog({
     }
   }, [question])
 
-  const handleAnswer = (answer: "yes" | "probably_yes" | "probably_no" | "no") => {
+  const handleAnswer = (answer: AnswerType) => {
     if (question) {
       onAnswer(question.id, answer)
       setOpen(false)
@@ -81,7 +78,7 @@ export function QuestionDialog({
 
         <div className="my-6">
           <div className="bg-slate-900/50 rounded-lg p-6 border border-slate-700">
-            <p className="text-white text-lg leading-relaxed">
+            <p className="text-white text-lg leading-relaxed" role="alert" aria-live="polite">
               {question.questionText}
             </p>
           </div>
