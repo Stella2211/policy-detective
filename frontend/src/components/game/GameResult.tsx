@@ -189,6 +189,7 @@ export function GameResult({
               <Button
                 onClick={onReturnToRoomList}
                 className="bg-cyan-500 hover:bg-cyan-600 px-8"
+                aria-label="ルーム一覧ページに戻る"
               >
                 ルーム一覧に戻る
               </Button>
@@ -198,6 +199,7 @@ export function GameResult({
                 onClick={onClose}
                 variant="outline"
                 className="border-slate-600 text-gray-300 hover:bg-slate-700 px-8"
+                aria-label="ゲーム結果ダイアログを閉じる"
               >
                 閉じる
               </Button>

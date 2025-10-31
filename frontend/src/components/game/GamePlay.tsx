@@ -57,6 +57,7 @@ export function GamePlay({
     askQuestion,
     answerQuestion,
     guessCard,
+    disconnect,
   } = useGameWebSocket({
     roomId,
     displayName,
@@ -109,9 +110,11 @@ export function GamePlay({
   }
 
   // ルーム一覧に戻る
-  const handleReturnToRoomList = () => {
+  const handleReturnToRoomList = useCallback(() => {
+    // WebSocket接続を明示的にクローズ
+    disconnect()
     navigate({ to: "/rooms" })
-  }
+  }, [disconnect, navigate])
 
   // ゲームステータスが finished になったらリザルトを表示
   useEffect(() => {
