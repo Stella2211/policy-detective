@@ -92,6 +92,8 @@ policy-detective/
 │   │   │   ├── ui/          # shadcn/uiコンポーネント
 │   │   │   └── ImageUpload.tsx  # 画像アップロードコンポーネント（ドラッグ&ドロップ対応）
 │   │   └── lib/             # ユーティリティ関数
+│   │       └── client.ts    # API クライアント（自動でX-Admin-API-Keyヘッダーを付与）
+│   ├── .env.example         # 環境変数のサンプル（VITE_ADMIN_API_KEY含む）
 │   └── package.json
 │
 ├── backend/
@@ -103,6 +105,8 @@ policy-detective/
 │   │   │   ├── rooms.ts     # ルーム関連API
 │   │   │   ├── games.ts     # ゲーム関連API
 │   │   │   └── admin.ts     # 管理画面用API（統計、ログ、カード管理）
+│   │   ├── middleware/      # ミドルウェア
+│   │   │   └── adminAuth.ts # 管理者API認証ミドルウェア
 │   │   ├── durable-objects/ # Durable Objects実装
 │   │   │   └── GameRoom.ts  # ゲームルーム用WebSocket管理
 │   │   ├── types/
@@ -116,6 +120,7 @@ policy-detective/
 │   ├── drizzle.config.ts    # Drizzle設定
 │   ├── wrangler.jsonc       # Cloudflare Workers設定（Durable Objects含む）
 │   ├── worker-configuration.d.ts  # Cloudflareバインディング型定義
+│   ├── .env.example         # 環境変数のサンプル（ADMIN_API_KEY含む）
 │   ├── README.md            # バックエンドのドキュメント
 │   └── package.json
 │
@@ -898,6 +903,26 @@ export function GamePlay({ roomId, roomName, displayName, cards }: GamePlayProps
 3. **バリデーション**
    - フロントエンドとバックエンド両方でバリデーション
    - Zodスキーマを共有して一貫性を保つ
+
+4. **管理者API認証（実装済み）**
+   - すべての`/admin/*`エンドポイントはAPIキー認証が必要
+   - APIキーは環境変数`ADMIN_API_KEY`で管理
+   - **ローカル開発環境の設定**:
+     ```bash
+     # backend/.env
+     ADMIN_API_KEY=your_secure_api_key_here
+
+     # admin/.env
+     VITE_ADMIN_API_KEY=your_secure_api_key_here
+     ```
+   - **本番環境の設定**:
+     ```bash
+     # Cloudflare Workers Secretsとして設定
+     cd backend
+     wrangler secret put ADMIN_API_KEY
+     ```
+   - 管理画面のクライアント（`admin/src/lib/client.ts`）は自動的に`X-Admin-API-Key`ヘッダーを付与
+   - 認証ミドルウェア: `backend/src/middleware/adminAuth.ts`
 
 ## 🗄️ データベーススキーマ詳細
 

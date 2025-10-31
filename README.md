@@ -88,7 +88,23 @@ bunx wrangler r2 bucket create policy-detective-card-images
 # バケット名は images/wrangler.jsonc で設定済み
 ```
 
-### 4. 開発サーバーを起動
+### 4. 環境変数の設定
+
+管理画面を使用する場合、APIキーの設定が必要です。
+
+```bash
+# バックエンドの環境変数設定
+cd backend
+cp .env.example .env
+# .env ファイルを開き、ADMIN_API_KEYに安全なランダム文字列を設定
+
+# 管理画面の環境変数設定
+cd ../admin
+cp .env.example .env
+# .env ファイルを開き、バックエンドと同じAPIキーを設定
+```
+
+### 5. 開発サーバーを起動
 
 ```bash
 bun run dev
@@ -129,11 +145,14 @@ bun run dev
 │   │   │   ├── rooms.ts   # ルーム関連API
 │   │   │   ├── games.ts   # ゲーム関連API
 │   │   │   └── admin.ts   # 管理画面用API（統計、ログ、カード管理）
+│   │   ├── middleware/    # ミドルウェア
+│   │   │   └── adminAuth.ts # 管理者API認証
 │   │   └── db/
 │   │       └── schema.ts  # Drizzleスキーマ定義
 │   ├── drizzle/           # マイグレーションファイル
 │   ├── drizzle.config.ts  # Drizzle設定
 │   ├── wrangler.jsonc     # Cloudflare Workers設定
+│   ├── .env.example       # 環境変数サンプル
 │   └── package.json
 │
 ├── images/                # 画像ホスティングサーバー
@@ -214,10 +233,15 @@ Hono RPCを使用すると、バックエンドのAPIをフロントエンドか
 - `PUT /games/:id` - ゲーム更新（結果記録）
 - `GET /games/:id/questions` - ゲームの質問・回答一覧取得
 
-**管理画面**
+**管理画面（認証必須）**
+
+すべての管理画面APIは`X-Admin-API-Key`ヘッダーによる認証が必要です。
+
 - `GET /admin/stats` - 統計情報取得
 - `GET /admin/logs` - 管理ログ一覧取得
 - `POST /admin/logs` - 管理ログ記録
+- `GET /admin/games` - ゲーム一覧取得
+- `GET /admin/games/:id` - ゲーム詳細取得
 - `POST /admin/cards` - カード作成
 - `PUT /admin/cards/:id` - カード更新
 - `DELETE /admin/cards/:id` - カード削除
@@ -270,19 +294,31 @@ cd backend
 bunx wrangler login
 ```
 
-2. D1データベースのマイグレーションを本番環境に適用
+2. 環境変数（Secrets）を設定
+
+```bash
+# 管理者APIキーを設定
+bunx wrangler secret put ADMIN_API_KEY
+# プロンプトで安全なランダム文字列を入力
+```
+
+3. D1データベースのマイグレーションを本番環境に適用
 
 ```bash
 bun run db:migrate:prod
 ```
 
-3. デプロイ実行
+4. デプロイ実行
 
 ```bash
 bun run deploy
 ```
 
 本番環境: `api.policy-detective.starry-night.dev`
+
+### 管理画面
+
+管理画面のデプロイ時は、環境変数`VITE_ADMIN_API_KEY`にバックエンドと同じAPIキーを設定してください。
 
 ### フロントエンド
 
