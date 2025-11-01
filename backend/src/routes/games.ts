@@ -1,7 +1,9 @@
 import type { Context } from "hono"
+import { zValidator } from "@hono/zod-validator"
 import { eq } from "drizzle-orm"
 import { drizzle } from "drizzle-orm/d1"
 import * as schema from "../db/schema"
+import { createGameSchema, updateGameSchema, gameIdParamSchema } from "../schemas/games"
 
 type Bindings = CloudflareBindings
 
@@ -17,9 +19,10 @@ export const getGames = async (c: Context<{ Bindings: Bindings }>) => {
 /**
  * GET /games/:id - ゲーム詳細を取得
  */
+export const getGameValidator = zValidator("param", gameIdParamSchema)
 export const getGame = async (c: Context<{ Bindings: Bindings }>) => {
   const db = drizzle(c.env.policy_detective_db, { schema })
-  const id = c.req.param("id")
+  const { id } = c.req.valid("param")
 
   const game = await db
     .select()
@@ -38,9 +41,10 @@ export const getGame = async (c: Context<{ Bindings: Bindings }>) => {
  * POST /games - ゲームを作成（カード選択）
  * 政治家がカードを選択した際に呼ばれ、ゲームを開始する
  */
+export const createGameValidator = zValidator("json", createGameSchema)
 export const createGame = async (c: Context<{ Bindings: Bindings }>) => {
   const db = drizzle(c.env.policy_detective_db, { schema })
-  const body = await c.req.json()
+  const body = c.req.valid("json")
 
   // UUIDの生成
   const gameId = crypto.randomUUID()
@@ -69,10 +73,12 @@ export const createGame = async (c: Context<{ Bindings: Bindings }>) => {
 /**
  * PUT /games/:id - ゲームを更新（結果記録）
  */
+export const updateGameParamValidator = zValidator("param", gameIdParamSchema)
+export const updateGameBodyValidator = zValidator("json", updateGameSchema)
 export const updateGame = async (c: Context<{ Bindings: Bindings }>) => {
   const db = drizzle(c.env.policy_detective_db, { schema })
-  const id = c.req.param("id")
-  const body = await c.req.json()
+  const { id } = c.req.valid("param")
+  const body = c.req.valid("json")
 
   // ゲームを更新
   const result = await db
@@ -102,9 +108,10 @@ export const updateGame = async (c: Context<{ Bindings: Bindings }>) => {
 /**
  * GET /games/:id/questions - ゲームの質問・回答一覧を取得
  */
+export const getGameQuestionsValidator = zValidator("param", gameIdParamSchema)
 export const getGameQuestions = async (c: Context<{ Bindings: Bindings }>) => {
   const db = drizzle(c.env.policy_detective_db, { schema })
-  const gameId = c.req.param("id")
+  const { id: gameId } = c.req.valid("param")
 
   // ゲームの存在確認
   const game = await db

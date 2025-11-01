@@ -1,7 +1,9 @@
 import type { Context } from "hono"
+import { zValidator } from "@hono/zod-validator"
 import { eq } from "drizzle-orm"
 import { drizzle } from "drizzle-orm/d1"
 import * as schema from "../db/schema"
+import { createRoomSchema, joinRoomSchema, roomIdParamSchema } from "../schemas/rooms"
 
 type Bindings = CloudflareBindings
 
@@ -21,9 +23,10 @@ export const getRooms = async (c: Context<{ Bindings: Bindings }>) => {
 /**
  * GET /rooms/:id - ルーム詳細を取得
  */
+export const getRoomValidator = zValidator("param", roomIdParamSchema)
 export const getRoom = async (c: Context<{ Bindings: Bindings }>) => {
   const db = drizzle(c.env.policy_detective_db, { schema })
-  const id = c.req.param("id")
+  const { id } = c.req.valid("param")
 
   const room = await db
     .select()
@@ -56,9 +59,10 @@ export const getRoom = async (c: Context<{ Bindings: Bindings }>) => {
 /**
  * POST /rooms - ルームを作成
  */
+export const createRoomValidator = zValidator("json", createRoomSchema)
 export const createRoom = async (c: Context<{ Bindings: Bindings }>) => {
   const db = drizzle(c.env.policy_detective_db, { schema })
-  const body = await c.req.json()
+  const body = c.req.valid("json")
 
   // アクティブなカードを取得
   const activeCards = await db
@@ -113,10 +117,12 @@ export const createRoom = async (c: Context<{ Bindings: Bindings }>) => {
 /**
  * POST /rooms/:id/join - ルームに参加
  */
+export const joinRoomParamValidator = zValidator("param", roomIdParamSchema)
+export const joinRoomBodyValidator = zValidator("json", joinRoomSchema)
 export const joinRoom = async (c: Context<{ Bindings: Bindings }>) => {
   const db = drizzle(c.env.policy_detective_db, { schema })
-  const id = c.req.param("id")
-  const body = await c.req.json()
+  const { id } = c.req.valid("param")
+  const body = c.req.valid("json")
 
   // ルームの存在確認
   const room = await db
@@ -154,9 +160,10 @@ export const joinRoom = async (c: Context<{ Bindings: Bindings }>) => {
 /**
  * POST /rooms/:id/start-game - マッチングを終了してカード選択段階に移行
  */
+export const startGameValidator = zValidator("param", roomIdParamSchema)
 export const startGame = async (c: Context<{ Bindings: Bindings }>) => {
   const db = drizzle(c.env.policy_detective_db, { schema })
-  const id = c.req.param("id")
+  const { id } = c.req.valid("param")
 
   // ルームの存在確認
   const room = await db
@@ -182,9 +189,10 @@ export const startGame = async (c: Context<{ Bindings: Bindings }>) => {
 /**
  * DELETE /rooms/:id - ルームを削除
  */
+export const deleteRoomValidator = zValidator("param", roomIdParamSchema)
 export const deleteRoom = async (c: Context<{ Bindings: Bindings }>) => {
   const db = drizzle(c.env.policy_detective_db, { schema })
-  const id = c.req.param("id")
+  const { id } = c.req.valid("param")
 
   const result = await db
     .delete(schema.rooms)
