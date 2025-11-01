@@ -97,9 +97,9 @@ describe("Images Service", () => {
       expect(response.status).toBe(400)
 
       const data = await response.json()
-      expect(data).toHaveProperty("error")
-      expect(typeof data.error).toBe("string")
-      expect(data.error).toBe("ファイルが見つかりません")
+      expect(data).toHaveProperty("message")
+      expect(typeof data.message).toBe("string")
+      expect(data.message).toBe("ファイルが見つかりません")
     })
 
     it("should reject unsupported file types", async () => {
@@ -118,9 +118,9 @@ describe("Images Service", () => {
       expect(response.status).toBe(400)
 
       const data = await response.json()
-      expect(data).toHaveProperty("error")
-      expect(typeof data.error).toBe("string")
-      expect(data.error).toBe("サポートされていないファイル形式です")
+      expect(data).toHaveProperty("message")
+      expect(typeof data.message).toBe("string")
+      expect(data.message).toBe("サポートされていないファイル形式です")
     })
 
     it("should reject files larger than 5MB", async () => {
@@ -142,9 +142,9 @@ describe("Images Service", () => {
       expect(response.status).toBe(400)
 
       const data = await response.json()
-      expect(data).toHaveProperty("error")
-      expect(typeof data.error).toBe("string")
-      expect(data.error).toBe("ファイルサイズが大きすぎます（最大5MB）")
+      expect(data).toHaveProperty("message")
+      expect(typeof data.message).toBe("string")
+      expect(data.message).toBe("ファイルサイズが大きすぎます（最大5MB）")
     })
   })
 
@@ -156,9 +156,9 @@ describe("Images Service", () => {
       expect(response.status).toBe(404)
 
       const data = await response.json()
-      expect(data).toHaveProperty("error")
-      expect(typeof data.error).toBe("string")
-      expect(data.error).toBe("画像が見つかりません")
+      expect(data).toHaveProperty("message")
+      expect(typeof data.message).toBe("string")
+      expect(data.message).toBe("画像が見つかりません")
     })
 
     it("should retrieve uploaded image", async () => {

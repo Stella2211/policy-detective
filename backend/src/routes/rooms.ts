@@ -1,4 +1,5 @@
 import type { Context } from "hono"
+import { HTTPException } from "hono/http-exception"
 import { eq } from "drizzle-orm"
 import { drizzle } from "drizzle-orm/d1"
 import * as schema from "../db/schema"
@@ -32,7 +33,7 @@ export const getRoom = async (c: Context<{ Bindings: Bindings }>) => {
     .limit(1)
 
   if (room.length === 0) {
-    return c.json({ error: "Room not found" }, 404)
+    throw new HTTPException(404, { message: "Room not found" })
   }
 
   // この部屋で使用するカードを取得
@@ -68,10 +69,7 @@ export const createRoom = async (c: Context<{ Bindings: Bindings }>) => {
 
   // カードが11枚以上あることを確認
   if (activeCards.length < 11) {
-    return c.json(
-      { error: "アクティブなカードが11枚未満です。カードを追加してください。" },
-      400,
-    )
+    throw new HTTPException(400, { message: "アクティブなカードが11枚未満です。カードを追加してください。" })
   }
 
   // カードをランダムに11枚選択（Fisher-Yatesシャッフル）
@@ -126,12 +124,12 @@ export const joinRoom = async (c: Context<{ Bindings: Bindings }>) => {
     .limit(1)
 
   if (room.length === 0) {
-    return c.json({ error: "Room not found" }, 404)
+    throw new HTTPException(404, { message: "Room not found" })
   }
 
   // パスワードチェック（非公開ルームの場合）
   if (!room[0].isPublic && room[0].password !== body.password) {
-    return c.json({ error: "Invalid password" }, 403)
+    throw new HTTPException(403, { message: "Invalid password" })
   }
 
   // セッションIDの生成
@@ -166,7 +164,7 @@ export const startGame = async (c: Context<{ Bindings: Bindings }>) => {
     .limit(1)
 
   if (room.length === 0) {
-    return c.json({ error: "Room not found" }, 404)
+    throw new HTTPException(404, { message: "Room not found" })
   }
 
   // ステータスを card_selecting に更新
@@ -192,7 +190,7 @@ export const deleteRoom = async (c: Context<{ Bindings: Bindings }>) => {
     .returning()
 
   if (result.length === 0) {
-    return c.json({ error: "Room not found" }, 404)
+    throw new HTTPException(404, { message: "Room not found" })
   }
 
   return c.json({ message: "Room deleted successfully" })

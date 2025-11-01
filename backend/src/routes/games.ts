@@ -1,4 +1,5 @@
 import type { Context } from "hono"
+import { HTTPException } from "hono/http-exception"
 import { eq } from "drizzle-orm"
 import { drizzle } from "drizzle-orm/d1"
 import * as schema from "../db/schema"
@@ -28,7 +29,7 @@ export const getGame = async (c: Context<{ Bindings: Bindings }>) => {
     .limit(1)
 
   if (game.length === 0) {
-    return c.json({ error: "Game not found" }, 404)
+    throw new HTTPException(404, { message: "Game not found" })
   }
 
   return c.json(game[0])
@@ -87,7 +88,7 @@ export const updateGame = async (c: Context<{ Bindings: Bindings }>) => {
     .returning()
 
   if (result.length === 0) {
-    return c.json({ error: "Game not found" }, 404)
+    throw new HTTPException(404, { message: "Game not found" })
   }
 
   // 部屋のステータスを finished に更新
@@ -114,7 +115,7 @@ export const getGameQuestions = async (c: Context<{ Bindings: Bindings }>) => {
     .limit(1)
 
   if (game.length === 0) {
-    return c.json({ error: "Game not found" }, 404)
+    throw new HTTPException(404, { message: "Game not found" })
   }
 
   // 質問一覧を取得

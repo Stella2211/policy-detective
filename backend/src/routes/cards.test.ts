@@ -147,7 +147,7 @@ describe("Cards API", () => {
 
       expect(response.status).toBe(404)
       const error = await response.json()
-      expect(error.error).toBe("Card not found")
+      expect(error.message).toBe("Card not found")
     })
   })
 
@@ -189,7 +189,7 @@ describe("Cards API", () => {
 
       expect(response.status).toBe(404)
       const error = await response.json()
-      expect(error.error).toBe("Card not found")
+      expect(error.message).toBe("Card not found")
     })
   })
 })

@@ -1,4 +1,5 @@
 import type { Context } from "hono"
+import { HTTPException } from "hono/http-exception"
 import { count, desc, eq } from "drizzle-orm"
 import { drizzle } from "drizzle-orm/d1"
 import * as schema from "../../db/schema"
@@ -66,7 +67,7 @@ export const getAdminGameDetail = async (
     .then((result) => result[0])
 
   if (!gameData) {
-    return c.json({ error: "ゲームが見つかりません" }, 404)
+    throw new HTTPException(404, { message: "ゲームが見つかりません" })
   }
 
   // プレイヤー数を取得
