@@ -143,18 +143,16 @@ export function GamePlay({
       if (newUnansweredQuestion) {
         setCurrentQuestion(newUnansweredQuestion)
         shownQuestionIds.current.add(newUnansweredQuestion.id)
-      } else if (currentQuestion?.answer) {
-        // 現在表示中の質問に回答済みの場合、次の未回答質問を探す
-        const nextUnansweredQuestion = gameState.questions.find((q) => !q.answer)
-        if (nextUnansweredQuestion && !shownQuestionIds.current.has(nextUnansweredQuestion.id)) {
-          setCurrentQuestion(nextUnansweredQuestion)
-          shownQuestionIds.current.add(nextUnansweredQuestion.id)
-        } else if (!nextUnansweredQuestion) {
-          setCurrentQuestion(null)
-        }
       }
     }
-  }, [myRole, gameState?.questions, currentQuestion])
+  }, [myRole, gameState?.questions])
+
+  // 現在表示中の質問に回答があった場合、ダイアログを閉じる
+  useEffect(() => {
+    if (currentQuestion?.answer) {
+      setCurrentQuestion(null)
+    }
+  }, [currentQuestion?.answer])
 
   // ゲームステータスメッセージ
   const getStatusMessage = () => {

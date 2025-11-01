@@ -161,4 +161,25 @@ describe("QuestionDialog", () => {
       expect(questionText).toHaveAttribute("aria-live", "polite")
     })
   })
+
+  it("ダイアログを閉じるとonCloseが呼ばれる", async () => {
+    render(
+      <QuestionDialog
+        question={mockQuestion}
+        onAnswer={mockOnAnswer}
+        onClose={mockOnClose}
+      />
+    )
+
+    await waitFor(() => {
+      expect(screen.getByText("新しい質問が届きました")).toBeInTheDocument()
+    })
+
+    // Escキーを押してダイアログを閉じる
+    fireEvent.keyDown(document, { key: "Escape" })
+
+    await waitFor(() => {
+      expect(mockOnClose).toHaveBeenCalled()
+    })
+  })
 })
