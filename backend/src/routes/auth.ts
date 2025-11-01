@@ -99,14 +99,6 @@ export const verifyAuthCode = async (c: Context<{ Bindings: Bindings }>) => {
 
   const { code } = c.req.valid("json")
 
-  // バリデーション: 8桁の英大文字+数字
-  if (!code || typeof code !== "string" || !/^[A-Z0-9]{8}$/.test(code)) {
-    return c.json(
-      { error: "認証コードは8桁の英数字（大文字）である必要があります" },
-      400,
-    )
-  }
-
   const now = new Date()
 
   // データベースで有効な認証コードを検索（未使用 & 有効期限内）

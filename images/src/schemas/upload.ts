@@ -2,9 +2,11 @@ import { z } from "zod"
 
 /**
  * GET /:key - 画像取得のパラメータバリデーション
+ * nanoidはデフォルトでURL-safe文字（A-Za-z0-9_-）を使用し、21文字の文字列を生成
+ * 将来的に他のフォルダ（avatars/など）にも対応できるよう柔軟なパターンを使用
  */
 export const imageKeyParamSchema = z.object({
-  key: z.string().min(1, "画像キーは必須です").regex(/^cards\/[a-zA-Z0-9_-]+\.(jpg|jpeg|png|webp|gif)$/, "無効な画像キー形式です"),
+  key: z.string().min(1, "画像キーは必須です").regex(/^[a-zA-Z0-9_\/-]+\.(jpg|jpeg|png|webp|gif)$/i, "無効な画像キー形式です"),
 })
 
 /**
