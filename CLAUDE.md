@@ -16,6 +16,7 @@
 ### モノレポ構成
 - **Bunワークスペース**を使用して4つのサービス（frontend、backend、admin、images）を管理
 - ルートディレクトリから`bun run dev`で全サービスを同時起動可能
+- ルートディレクトリから`bun run check`で全サービスの型チェックを一括実行可能
 - 各サービスは独立したポートで実行（フロントエンド: 3000、バックエンド: 8787）
 
 ### フロントエンド（`/frontend`）
@@ -335,7 +336,13 @@ bun update  # すべての依存関係を更新
 ### よくある問題と解決方法
 
 1. **型エラーが発生する**
-   - `bun run check`で型チェック実行
+   - プロジェクトルートで`bun run check`を実行すると、全ワークスペース（frontend、backend、admin、images）の型チェックが実行されます
+   - 個別のワークスペースのみチェックする場合:
+     - `bun run check:frontend` - フロントエンドのみ
+     - `bun run check:backend` - バックエンドのみ
+     - `bun run check:admin` - 管理画面のみ
+     - `bun run check:images` - 画像サービスのみ
+     - `bun run check:root` - ルートディレクトリのみ
    - バックエンドの`AppType`が正しくエクスポートされているか確認
    - `tsconfig.json`のパス設定を確認
    - Cloudflareバインディング型定義を再生成: `cd backend && bun run cf-typegen`

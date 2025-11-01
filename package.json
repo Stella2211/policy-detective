@@ -17,7 +17,12 @@
     "test:admin": "cd admin && bun run test",
     "test:images": "cd images && bun run test",
     "test:watch": "concurrently \"cd backend && bun run test:watch\" \"cd frontend && bun run test:watch\" \"cd admin && bun run test:watch\" \"cd images && bun run test:watch\"",
-    "check": "tsc --noEmit",
+    "check": "bun run check:root && bun run check:frontend && bun run check:backend && bun run check:admin && bun run check:images",
+    "check:root": "tsc --noEmit",
+    "check:frontend": "cd frontend && bun run check",
+    "check:backend": "cd backend && bun run check",
+    "check:admin": "cd admin && bun run check",
+    "check:images": "cd images && bun run check",
     "format": "biome format --write ."
   },
   "devDependencies": {
