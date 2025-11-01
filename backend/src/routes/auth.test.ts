@@ -21,7 +21,6 @@ describe("Auth API", () => {
 
       expect(response.status).toBe(200)
       const data = await response.json()
-      expect(data).toHaveProperty("success", true)
       expect(data).toHaveProperty("message")
 
       // データベースに認証コードが保存されているか確認
@@ -60,7 +59,6 @@ describe("Auth API", () => {
 
       expect(verifyResponse.status).toBe(200)
       const data = await verifyResponse.json()
-      expect(data).toHaveProperty("success", true)
       expect(data).toHaveProperty("token")
 
       // トークンを検証
@@ -89,7 +87,7 @@ describe("Auth API", () => {
 
       expect(response.status).toBe(401)
       const data = await response.json()
-      expect(data).toHaveProperty("error")
+      expect(data).toHaveProperty("message")
     })
 
     it("形式が正しくない認証コードでエラーを返す", async () => {
@@ -101,7 +99,7 @@ describe("Auth API", () => {
 
       expect(response.status).toBe(400)
       const data = await response.json()
-      expect(data).toHaveProperty("error")
+      expect(data).toHaveProperty("message")
     })
 
     it("使用済みの認証コードでエラーを返す", async () => {
@@ -139,7 +137,7 @@ describe("Auth API", () => {
       )
       expect(secondVerify.status).toBe(401)
       const data = await secondVerify.json()
-      expect(data).toHaveProperty("error")
+      expect(data).toHaveProperty("message")
     })
 
     it("期限切れの認証コードでエラーを返す", async () => {
@@ -159,7 +157,7 @@ describe("Auth API", () => {
 
       expect(response.status).toBe(401)
       const data = await response.json()
-      expect(data).toHaveProperty("error")
+      expect(data).toHaveProperty("message")
     })
   })
 
@@ -193,7 +191,6 @@ describe("Auth API", () => {
 
       expect(response.status).toBe(200)
       const data = await response.json()
-      expect(data).toHaveProperty("success", true)
       expect(data).toHaveProperty("valid", true)
     })
 
@@ -206,7 +203,7 @@ describe("Auth API", () => {
 
       expect(response.status).toBe(401)
       const data = await response.json()
-      expect(data).toHaveProperty("error")
+      expect(data).toHaveProperty("message")
     })
 
     it("トークンが提供されない場合にエラーを返す", async () => {
@@ -218,7 +215,7 @@ describe("Auth API", () => {
 
       expect(response.status).toBe(400)
       const data = await response.json()
-      expect(data).toHaveProperty("error")
+      expect(data).toHaveProperty("message")
     })
   })
 
@@ -272,7 +269,6 @@ describe("Auth API", () => {
 
       expect(response.status).toBe(200)
       const data = await response.json()
-      expect(data).toHaveProperty("success", true)
       expect(data.deletedCount).toBe(1) // 25時間前のもののみ削除される
 
       // データベースを確認

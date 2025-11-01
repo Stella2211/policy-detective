@@ -16,17 +16,15 @@ import { Loader2, Shield } from "lucide-react"
 import { toast } from "sonner"
 
 interface VerifyCodeResponse {
-  success: boolean
   message: string
   token: string
 }
 
 interface ErrorResponse {
-  error: string
+  message: string
 }
 
 interface VerifyTokenResponse {
-  success: boolean
   valid: boolean
 }
 
@@ -80,7 +78,7 @@ export function AuthGate({ children }: AuthGateProps) {
       const res = await client.auth["request-code"].$post()
       if (!res.ok) {
         const error = (await res.json()) as ErrorResponse
-        throw new Error(error.error || "認証コードの送信に失敗しました")
+        throw new Error(error.message || "認証コードの送信に失敗しました")
       }
       return await res.json()
     },
@@ -100,7 +98,7 @@ export function AuthGate({ children }: AuthGateProps) {
       })
       if (!res.ok) {
         const error = (await res.json()) as ErrorResponse
-        throw new Error(error.error || "認証に失敗しました")
+        throw new Error(error.message || "認証に失敗しました")
       }
       return (await res.json()) as VerifyCodeResponse
     },
