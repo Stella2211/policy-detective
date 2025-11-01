@@ -96,6 +96,86 @@ describe("Cards API", () => {
       const card = await response.json()
       expect(card.imageUrl).toBe(null)
     })
+
+    describe("Validation", () => {
+      it("should reject empty title", async () => {
+        const response = await SELF.fetch("http://localhost/cards", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ title: "", description: "test" }),
+        })
+
+        expect(response.status).toBe(400)
+        const error = await response.json()
+        expect(error.error).toBeDefined()
+      })
+
+      it("should reject title exceeding 200 characters", async () => {
+        const response = await SELF.fetch("http://localhost/cards", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            title: "a".repeat(201),
+            description: "test",
+          }),
+        })
+
+        expect(response.status).toBe(400)
+        const error = await response.json()
+        expect(error.error).toBeDefined()
+      })
+
+      it("should reject empty description", async () => {
+        const response = await SELF.fetch("http://localhost/cards", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ title: "test", description: "" }),
+        })
+
+        expect(response.status).toBe(400)
+        const error = await response.json()
+        expect(error.error).toBeDefined()
+      })
+
+      it("should reject description exceeding 1000 characters", async () => {
+        const response = await SELF.fetch("http://localhost/cards", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            title: "test",
+            description: "a".repeat(1001),
+          }),
+        })
+
+        expect(response.status).toBe(400)
+        const error = await response.json()
+        expect(error.error).toBeDefined()
+      })
+
+      it("should reject missing title", async () => {
+        const response = await SELF.fetch("http://localhost/cards", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ description: "test" }),
+        })
+
+        expect(response.status).toBe(400)
+        const error = await response.json()
+        expect(error.error).toBeDefined()
+      })
+
+      it("should reject missing description", async () => {
+        const response = await SELF.fetch("http://localhost/cards", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ title: "test" }),
+        })
+
+        expect(response.status).toBe(400)
+        const error = await response.json()
+        expect(error.error).toBeDefined()
+      })
+    })
   })
 
   describe("PUT /cards/:id", () => {
@@ -149,6 +229,51 @@ describe("Cards API", () => {
       const error = await response.json()
       expect(error.message).toBe("Card not found")
     })
+
+    describe("Validation", () => {
+      it("should reject invalid card ID (non-numeric)", async () => {
+        const response = await SELF.fetch("http://localhost/cards/abc", {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            title: "Updated",
+            description: "Updated",
+            imageKey: null,
+            isActive: true,
+          }),
+        })
+
+        expect(response.status).toBe(400)
+        const error = await response.json()
+        expect(error.error).toBeDefined()
+      })
+
+      it("should reject empty title in update", async () => {
+        const inserted = await db
+          .insert(schema.cards)
+          .values({
+            title: "Original",
+            description: "Original",
+            imageKey: null,
+          })
+          .returning()
+
+        const response = await SELF.fetch(`http://localhost/cards/${inserted[0].id}`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            title: "",
+            description: "Updated",
+            imageKey: null,
+            isActive: true,
+          }),
+        })
+
+        expect(response.status).toBe(400)
+        const error = await response.json()
+        expect(error.error).toBeDefined()
+      })
+    })
   })
 
   describe("DELETE /cards/:id", () => {
@@ -190,6 +315,18 @@ describe("Cards API", () => {
       expect(response.status).toBe(404)
       const error = await response.json()
       expect(error.message).toBe("Card not found")
+    })
+
+    describe("Validation", () => {
+      it("should reject invalid card ID (non-numeric)", async () => {
+        const response = await SELF.fetch("http://localhost/cards/invalid", {
+          method: "DELETE",
+        })
+
+        expect(response.status).toBe(400)
+        const error = await response.json()
+        expect(error.error).toBeDefined()
+      })
     })
   })
 })

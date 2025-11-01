@@ -1,9 +1,11 @@
 import type { Context } from "hono"
+import { zValidator } from "@hono/zod-validator"
 import { HTTPException } from "hono/http-exception"
 import { drizzle } from "drizzle-orm/d1"
 import { eq, and, gt, lt } from "drizzle-orm"
 import { sign, verify } from "hono/jwt"
 import * as schema from "../db/schema"
+import { verifyAuthCodeSchema, verifyTokenSchema } from "../schemas/auth"
 
 type Bindings = Cloudflare.Env
 
@@ -89,16 +91,11 @@ export const requestAuthCode = async (c: Context<{ Bindings: Bindings }>) => {
  * POST /admin/auth/verify-code
  * 認証コードを検証してJWTトークンを発行
  */
+export const verifyAuthCodeValidator = zValidator("json", verifyAuthCodeSchema)
 export const verifyAuthCode = async (c: Context<{ Bindings: Bindings }>) => {
   const db = drizzle(c.env.policy_detective_db, { schema })
 
-  const body = await c.req.json()
-  const { code } = body
-
-  // バリデーション: 8桁の英大文字+数字
-  if (!code || typeof code !== "string" || !/^[A-Z0-9]{8}$/.test(code)) {
-    throw new HTTPException(400, { message: "認証コードは8桁の英数字（大文字）である必要があります" })
-  }
+  const { code } = c.req.valid("json")
 
   const now = new Date()
 
@@ -165,13 +162,9 @@ export const verifyAuthCode = async (c: Context<{ Bindings: Bindings }>) => {
  * POST /admin/auth/verify-token
  * JWTトークンを検証
  */
+export const verifyTokenValidator = zValidator("json", verifyTokenSchema)
 export const verifyToken = async (c: Context<{ Bindings: Bindings }>) => {
-  const body = await c.req.json()
-  const { token } = body
-
-  if (!token || typeof token !== "string") {
-    throw new HTTPException(400, { message: "トークンが必要です" })
-  }
+  const { token } = c.req.valid("json")
 
   const jwtSecret = c.env.JWT_SECRET
   if (!jwtSecret) {

@@ -1,9 +1,11 @@
 import type { Context } from "hono"
+import { zValidator } from "@hono/zod-validator"
 import { HTTPException } from "hono/http-exception"
 import { eq } from "drizzle-orm"
 import { drizzle } from "drizzle-orm/d1"
 import { z } from "zod"
 import * as schema from "../db/schema"
+import { createCardSchema, updateCardSchema, cardIdParamSchema } from "../schemas/cards"
 
 type Bindings = Cloudflare.Env
 
@@ -58,12 +60,10 @@ export const getCards = async (c: Context<{ Bindings: Bindings }>) => {
 /**
  * POST /cards - 新しいカードを作成
  */
+export const createCardValidator = zValidator("json", createCardSchema)
 export const createCard = async (c: Context<{ Bindings: Bindings }>) => {
   const db = drizzle(c.env.policy_detective_db, { schema })
-  const rawBody = await c.req.json()
-
-  // バリデーション
-  const body = createCardSchema.parse(rawBody)
+  const body = c.req.valid("json")
 
   const result = await db
     .insert(schema.cards)
@@ -81,13 +81,12 @@ export const createCard = async (c: Context<{ Bindings: Bindings }>) => {
 /**
  * PUT /cards/:id - カードを更新
  */
+export const updateCardParamValidator = zValidator("param", cardIdParamSchema)
+export const updateCardBodyValidator = zValidator("json", updateCardSchema)
 export const updateCard = async (c: Context<{ Bindings: Bindings }>) => {
   const db = drizzle(c.env.policy_detective_db, { schema })
-  const id = Number(c.req.param("id"))
-  const rawBody = await c.req.json()
-
-  // バリデーション
-  const body = updateCardSchema.parse(rawBody)
+  const { id } = c.req.valid("param")
+  const body = c.req.valid("json")
 
   const result = await db
     .update(schema.cards)
@@ -112,9 +111,10 @@ export const updateCard = async (c: Context<{ Bindings: Bindings }>) => {
 /**
  * DELETE /cards/:id - カードを削除
  */
+export const deleteCardValidator = zValidator("param", cardIdParamSchema)
 export const deleteCard = async (c: Context<{ Bindings: Bindings }>) => {
   const db = drizzle(c.env.policy_detective_db, { schema })
-  const id = Number(c.req.param("id"))
+  const { id } = c.req.valid("param")
 
   const result = await db
     .delete(schema.cards)

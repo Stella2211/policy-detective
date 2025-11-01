@@ -38,6 +38,10 @@
 - **Drizzle ORM**: TypeScript型安全なORM
 - **Wrangler**: Cloudflare CLIツール
 - **Durable Objects**: WebSocket通信によるリアルタイムゲーム進行（実装済み）
+- **Zod + @hono/zod-validator**: 入力値バリデーション（実装済み）
+  - 全エンドポイントで外部入力を検証
+  - リクエストボディ、パラメータ、クエリ文字列の型安全なバリデーション
+  - スキーマファイル: `backend/src/schemas/*.ts`
 
 ### 管理画面（`/admin`）
 - **TanStack Start**: フロントエンドと同じスタック
@@ -61,9 +65,10 @@
 - **Cloudflare R2**: オブジェクトストレージ
 - **Hono**: 軽量なAPIサーバー
 - **nanoid**: ユニークなファイルキー生成
+- **Zod + @hono/zod-validator**: ファイル形式・サイズバリデーション（実装済み）
 - カード画像のホスティング
 - **エンドポイント**:
-  - `POST /upload`: 画像アップロード、ファイルキーを返す
+  - `POST /upload`: 画像アップロード、ファイルキーを返す（5MB制限、JPEG/PNG/WEBP/GIF対応）
   - `GET /:key`: ファイルキーから画像を取得
 - **ポート**: 3002（開発環境）
 
@@ -503,6 +508,84 @@ export type AppType = typeof routes  // フロントエンド用の型エクス�
 - 各ルートハンドラーは個別の関数としてエクスポート
 - `index.ts`では`.get()`、`.post()`などでメソッドチェーンして統合
 - `AppType`をエクスポートしてフロントエンドでの型安全性を確保
+
+### バリデーション実装パターン（Zod）
+
+全エンドポイントで外部入力を検証するため、zodと@hono/zod-validatorを使用します。
+
+#### バリデーションスキーマの作成
+
+```typescript
+// backend/src/schemas/cards.ts
+import { z } from "zod"
+
+/**
+ * POST /admin/cards - カード作成のバリデーションスキーマ
+ */
+export const createCardSchema = z.object({
+  title: z.string().min(1, "タイトルは必須です").max(200, "タイトルは200文字以内で入力してください"),
+  description: z.string().min(1, "説明は必須です").max(1000, "説明は1000文字以内で入力してください"),
+  imageKey: z.string().nullable().optional(),
+})
+
+/**
+ * PUT /admin/cards/:id - カード更新のパラメータバリデーション
+ */
+export const cardIdParamSchema = z.object({
+  id: z.string().regex(/^\d+$/, "IDは数値である必要があります").transform(Number),
+})
+```
+
+#### ルートハンドラーでの使用
+
+```typescript
+// backend/src/routes/cards.ts
+import type { Context } from "hono"
+import { zValidator } from "@hono/zod-validator"
+import { drizzle } from "drizzle-orm/d1"
+import * as schema from "../db/schema"
+import { createCardSchema, cardIdParamSchema } from "../schemas/cards"
+
+type Bindings = CloudflareBindings
+
+/**
+ * POST /cards - 新しいカードを作成
+ */
+export const createCardValidator = zValidator("json", createCardSchema)
+export const createCard = async (c: Context<{ Bindings: Bindings }>) => {
+  const db = drizzle(c.env.policy_detective_db, { schema })
+  const body = c.req.valid("json") // 型安全な検証済みデータへのアクセス
+
+  const result = await db
+    .insert(schema.cards)
+    .values({
+      title: body.title,
+      description: body.description,
+      imageKey: body.imageKey || null,
+    })
+    .returning()
+
+  return c.json(result[0], 201)
+}
+```
+
+#### index.tsでvalidatorを適用
+
+```typescript
+// backend/src/index.ts
+import { createCard, createCardValidator } from "./routes/cards"
+
+const routes = app
+  .post("/admin/cards", createCardValidator, createCard)
+  .put("/admin/cards/:id", updateCardParamValidator, updateCardBodyValidator, updateCard)
+```
+
+**重要なポイント**：
+- バリデーションスキーマは`backend/src/schemas/`に分類して配置
+- バリデーターとハンドラーは両方エクスポート
+- `c.req.valid("json")`で型安全に検証済みデータにアクセス
+- エラーメッセージは日本語でユーザーフレンドリーに
+- パラメータとボディの両方をバリデーションする場合は複数のvalidatorを指定
 
 ### フロントエンドのデータフェッチング
 ```typescript

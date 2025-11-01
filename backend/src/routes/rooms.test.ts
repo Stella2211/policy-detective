@@ -53,6 +53,68 @@ describe("Rooms API", () => {
     })
   })
 
+  describe("POST /rooms - Validation", () => {
+    it("should reject empty room name", async () => {
+      const response = await testClient.rooms.$post({
+        json: {
+          name: "",
+          isPublic: true,
+          maxPlayers: 3,
+        },
+      })
+
+      expect(response.status).toBe(400)
+    })
+
+    it("should reject room name exceeding 100 characters", async () => {
+      const response = await testClient.rooms.$post({
+        json: {
+          name: "a".repeat(101),
+          isPublic: true,
+          maxPlayers: 3,
+        },
+      })
+
+      expect(response.status).toBe(400)
+    })
+
+    it("should reject maxPlayers less than 1", async () => {
+      const response = await testClient.rooms.$post({
+        json: {
+          name: "Test Room",
+          isPublic: true,
+          maxPlayers: 0,
+        },
+      })
+
+      expect(response.status).toBe(400)
+    })
+
+    it("should reject maxPlayers greater than 10", async () => {
+      const response = await testClient.rooms.$post({
+        json: {
+          name: "Test Room",
+          isPublic: true,
+          maxPlayers: 11,
+        },
+      })
+
+      expect(response.status).toBe(400)
+    })
+
+    it("should reject private room without password", async () => {
+      const response = await testClient.rooms.$post({
+        json: {
+          name: "Test Room",
+          isPublic: false,
+          maxPlayers: 3,
+        },
+      })
+
+      expect(response.status).toBe(400)
+    })
+  })
+
   describe("POST /rooms", () => {
     // Helper function to setup test cards
     async function setupTestCards(count: number = 15) {
@@ -135,6 +197,15 @@ describe("Rooms API", () => {
     })
   })
 
+  describe("GET /rooms/:id - Validation", () => {
+    it("should reject invalid UUID format", async () => {
+      const response = await testClient.rooms[":id"].$get({
+        param: { id: "invalid-uuid" },
+      })
+      expect(response.status).toBe(400)
+    })
+  })
+
   describe("GET /rooms/:id", () => {
     it("should return room with cards", async () => {
       // Insert test cards
@@ -184,6 +255,48 @@ describe("Rooms API", () => {
         param: { id: "non-existent-id" },
       })
       expect(response.status).toBe(404)
+    })
+  })
+
+  describe("POST /rooms/:id/join - Validation", () => {
+    it("should reject invalid room UUID", async () => {
+      const response = await testClient.rooms[":id"].join.$post({
+        param: { id: "invalid-uuid" },
+        json: { displayName: "Player 1" },
+      })
+      expect(response.status).toBe(400)
+    })
+
+    it("should reject empty display name", async () => {
+      const roomId = crypto.randomUUID()
+      await db.insert(schema.rooms).values({
+        id: roomId,
+        name: "Test Room",
+        isPublic: true,
+        maxPlayers: 3,
+      })
+
+      const response = await testClient.rooms[":id"].join.$post({
+        param: { id: roomId },
+        json: { displayName: "" },
+      })
+      expect(response.status).toBe(400)
+    })
+
+    it("should reject display name exceeding 50 characters", async () => {
+      const roomId = crypto.randomUUID()
+      await db.insert(schema.rooms).values({
+        id: roomId,
+        name: "Test Room",
+        isPublic: true,
+        maxPlayers: 3,
+      })
+
+      const response = await testClient.rooms[":id"].join.$post({
+        param: { id: roomId },
+        json: { displayName: "a".repeat(51) },
+      })
+      expect(response.status).toBe(400)
     })
   })
 
@@ -255,6 +368,15 @@ describe("Rooms API", () => {
       expect(response.status).toBe(403)
       const error = await response.json()
       expect(error.message).toBe("Invalid password")
+    })
+  })
+
+  describe("DELETE /rooms/:id - Validation", () => {
+    it("should reject invalid UUID format", async () => {
+      const response = await testClient.rooms[":id"].$delete({
+        param: { id: "invalid-uuid" },
+      })
+      expect(response.status).toBe(400)
     })
   })
 

@@ -1,7 +1,9 @@
 import { Hono } from "hono"
+import { zValidator } from "@hono/zod-validator"
 import { HTTPException } from "hono/http-exception"
 import { cors } from "hono/cors"
 import { nanoid } from "nanoid"
+import { imageKeyParamSchema, validateUploadFile } from "./schemas/upload"
 
 type Bindings = {
   CARD_IMAGES: R2Bucket
@@ -28,21 +30,12 @@ const routes = app
         throw new HTTPException(400, { message: "ファイルが見つかりません" })
       }
 
-      // ファイルサイズチェック (5MB制限)
-      const maxSize = 5 * 1024 * 1024
-      if (file.size > maxSize) {
-        throw new HTTPException(400, { message: "ファイルサイズが大きすぎます（最大5MB）" })
-      }
-
-      // 画像形式チェック
-      const allowedTypes = [
-        "image/jpeg",
-        "image/png",
-        "image/webp",
-        "image/gif",
-      ]
-      if (!allowedTypes.includes(file.type)) {
-        throw new HTTPException(400, { message: "サポートされていないファイル形式です" })
+      // ファイルバリデーション（サイズと形式チェック）
+      // validateUploadFile は常に Error をスローするため、型ガードは不要
+      try {
+        validateUploadFile(file)
+      } catch (error) {
+        return c.json({ error: (error as Error).message }, 400)
       }
 
       // ファイル拡張子を取得
@@ -70,9 +63,9 @@ const routes = app
   /**
    * GET /:key - R2から画像を取得
    */
-  .get("/:key{.+}", async (c) => {
+  .get("/:key{.+}", zValidator("param", imageKeyParamSchema), async (c) => {
     try {
-      const key = c.req.param("key")
+      const { key } = c.req.valid("param")
 
       const object = await c.env.CARD_IMAGES.get(key)
 

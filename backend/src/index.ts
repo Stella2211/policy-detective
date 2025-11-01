@@ -3,33 +3,58 @@ import { cors } from "hono/cors"
 import { logger } from "hono/logger"
 import {
   createLog,
+  createLogValidator,
   getAdminGameDetail,
+  getAdminGameDetailValidator,
   getAdminGames,
   getLogs,
+  getLogsValidator,
   getStats,
 } from "./routes/admin"
 import {
   cleanupAuthCodes,
   requestAuthCode,
   verifyAuthCode,
+  verifyAuthCodeValidator,
   verifyToken,
+  verifyTokenValidator,
 } from "./routes/auth"
-import { createCard, deleteCard, getCards, updateCard } from "./routes/cards"
+import {
+  createCard,
+  createCardValidator,
+  deleteCard,
+  deleteCardValidator,
+  getCards,
+  updateCard,
+  updateCardBodyValidator,
+  updateCardParamValidator,
+} from "./routes/cards"
 import {
   createGame,
+  createGameValidator,
   getGame,
   getGameQuestions,
+  getGameQuestionsValidator,
   getGames,
+  getGameValidator,
   updateGame,
+  updateGameBodyValidator,
+  updateGameParamValidator,
 } from "./routes/games"
 import { getHealth, getRoot } from "./routes/general"
 import {
   createRoom,
+  createRoomValidator,
   deleteRoom,
+  deleteRoomValidator,
   getRoom,
+  getRoomValidator,
   getRooms,
   joinRoom,
+  joinRoomBodyValidator,
+  joinRoomParamValidator,
   startGame,
+  startGameValidator,
 } from "./routes/rooms"
 import { jwtAuth } from "./middleware/jwtAuth"
 
@@ -52,30 +77,30 @@ const routes = app
   .get("/health", getHealth)
   .get("/cards", getCards)
   .get("/rooms", getRooms)
-  .post("/rooms", createRoom)
-  .get("/rooms/:id", getRoom)
-  .post("/rooms/:id/join", joinRoom)
-  .post("/rooms/:id/start-game", startGame)
-  .delete("/rooms/:id", deleteRoom)
+  .post("/rooms", createRoomValidator, createRoom)
+  .get("/rooms/:id", getRoomValidator, getRoom)
+  .post("/rooms/:id/join", joinRoomParamValidator, joinRoomBodyValidator, joinRoom)
+  .post("/rooms/:id/start-game", startGameValidator, startGame)
+  .delete("/rooms/:id", deleteRoomValidator, deleteRoom)
   .get("/games", getGames)
-  .post("/games", createGame)
-  .get("/games/:id", getGame)
-  .put("/games/:id", updateGame)
-  .get("/games/:id/questions", getGameQuestions)
+  .post("/games", createGameValidator, createGame)
+  .get("/games/:id", getGameValidator, getGame)
+  .put("/games/:id", updateGameParamValidator, updateGameBodyValidator, updateGame)
+  .get("/games/:id/questions", getGameQuestionsValidator, getGameQuestions)
   // 認証エンドポイント（未保護）
   .post("/auth/request-code", requestAuthCode)
-  .post("/auth/verify-code", verifyAuthCode)
-  .post("/auth/verify-token", verifyToken)
+  .post("/auth/verify-code", verifyAuthCodeValidator, verifyAuthCode)
+  .post("/auth/verify-token", verifyTokenValidator, verifyToken)
   // 管理者エンドポイント（adminAuthミドルウェアで保護）
   .post("/admin/auth/cleanup-codes", cleanupAuthCodes)
   .get("/admin/stats", getStats)
-  .get("/admin/logs", getLogs)
-  .post("/admin/logs", createLog)
+  .get("/admin/logs", getLogsValidator, getLogs)
+  .post("/admin/logs", createLogValidator, createLog)
   .get("/admin/games", getAdminGames)
-  .get("/admin/games/:id", getAdminGameDetail)
-  .post("/admin/cards", createCard)
-  .put("/admin/cards/:id", updateCard)
-  .delete("/admin/cards/:id", deleteCard)
+  .get("/admin/games/:id", getAdminGameDetailValidator, getAdminGameDetail)
+  .post("/admin/cards", createCardValidator, createCard)
+  .put("/admin/cards/:id", updateCardParamValidator, updateCardBodyValidator, updateCard)
+  .delete("/admin/cards/:id", deleteCardValidator, deleteCard)
   .get("/ws/:roomId", async (c) => {
     // WebSocket接続のチェック
     const upgradeHeader = c.req.header("Upgrade")

@@ -1,8 +1,10 @@
 import type { Context } from "hono"
+import { zValidator } from "@hono/zod-validator"
 import { HTTPException } from "hono/http-exception"
 import { count, desc, eq } from "drizzle-orm"
 import { drizzle } from "drizzle-orm/d1"
 import * as schema from "../../db/schema"
+import { adminGameIdParamSchema } from "../../schemas/games"
 import { addImageUrl, getImagesBaseUrl } from "./utils"
 
 type Bindings = Cloudflare.Env
@@ -48,11 +50,12 @@ export const getAdminGames = async (c: Context<{ Bindings: Bindings }>) => {
 /**
  * GET /admin/games/:id - ゲーム詳細を取得
  */
+export const getAdminGameDetailValidator = zValidator("param", adminGameIdParamSchema)
 export const getAdminGameDetail = async (
   c: Context<{ Bindings: Bindings }>,
 ) => {
   const db = drizzle(c.env.policy_detective_db, { schema })
-  const gameId = c.req.param("id")
+  const { id: gameId } = c.req.valid("param")
   const baseUrl = getImagesBaseUrl(c)
 
   // ゲーム情報とルーム情報を取得
