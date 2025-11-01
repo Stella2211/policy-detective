@@ -29,10 +29,10 @@ const answerLabels = {
 }
 
 const answerColors = {
-  yes: "bg-green-500/20 text-green-400 border-green-500/50",
-  probably_yes: "bg-blue-500/20 text-blue-400 border-blue-500/50",
-  probably_no: "bg-orange-500/20 text-orange-400 border-orange-500/50",
-  no: "bg-red-500/20 text-red-400 border-red-500/50",
+  yes: "bg-green-100 text-green-700 border-green-300",
+  probably_yes: "bg-blue-100 text-blue-700 border-blue-300",
+  probably_no: "bg-orange-100 text-orange-700 border-orange-300",
+  no: "bg-red-100 text-red-700 border-red-300",
 }
 
 export function QuestionChat({
@@ -79,16 +79,16 @@ export function QuestionChat({
   const canAnswer = myRole === "politician" && gameStatus === "questioning"
 
   return (
-    <Card className="bg-slate-800/50 backdrop-blur-sm border-slate-700 flex flex-col h-full">
+    <Card className="bg-white border-gray-200 shadow-md flex flex-col h-full">
       <CardHeader className="flex-shrink-0">
         <div className="flex items-center justify-between">
-          <CardTitle className="text-white text-xl">質問・回答</CardTitle>
+          <CardTitle className="text-gray-900 text-xl">質問・回答</CardTitle>
           <Badge
             variant="outline"
             className={
               questionsCount >= maxQuestions
-                ? "bg-red-500/20 text-red-400 border-red-500/50"
-                : "bg-cyan-500/20 text-cyan-400 border-cyan-500/50"
+                ? "bg-red-100 text-red-700 border-red-300"
+                : "bg-blue-100 text-blue-700 border-blue-300"
             }
           >
             {questionsCount} / {maxQuestions}
@@ -99,23 +99,23 @@ export function QuestionChat({
       <CardContent className="flex-1 flex flex-col min-h-0">
         <ScrollArea className="flex-1 pr-4 mb-4" ref={scrollAreaRef}>
           {questions.length === 0 ? (
-            <div className="text-center py-8 text-gray-400">
+            <div className="text-center py-8 text-gray-600">
               まだ質問がありません
             </div>
           ) : (
             <div className="space-y-4">
               {questions.map((q) => (
                 <div key={q.id} className="space-y-2">
-                  <div className="bg-slate-900/50 rounded-lg p-3">
+                  <div className="bg-gray-50 rounded-lg p-3">
                     <div className="flex items-start justify-between gap-2 mb-2">
-                      <span className="text-cyan-400 text-sm font-medium">
+                      <span className="text-blue-600 text-sm font-medium">
                         質問 {q.questionNumber}
                       </span>
                       <span className="text-gray-500 text-xs">
                         {q.askerDisplayName}
                       </span>
                     </div>
-                    <p className="text-white">{q.questionText}</p>
+                    <p className="text-gray-900">{q.questionText}</p>
                   </div>
 
                   {q.answer ? (
@@ -129,7 +129,7 @@ export function QuestionChat({
                       <Button
                         size="sm"
                         variant="outline"
-                        className="bg-green-500/10 border-green-500/50 text-green-400 hover:bg-green-500/20"
+                        className="bg-green-50 border-green-300 text-green-700 hover:bg-green-100"
                         onClick={() => handleAnswerClick(q.id, "yes")}
                       >
                         はい
@@ -137,7 +137,7 @@ export function QuestionChat({
                       <Button
                         size="sm"
                         variant="outline"
-                        className="bg-blue-500/10 border-blue-500/50 text-blue-400 hover:bg-blue-500/20"
+                        className="bg-blue-50 border-blue-300 text-blue-700 hover:bg-blue-100"
                         onClick={() => handleAnswerClick(q.id, "probably_yes")}
                       >
                         多分そう
@@ -145,7 +145,7 @@ export function QuestionChat({
                       <Button
                         size="sm"
                         variant="outline"
-                        className="bg-orange-500/10 border-orange-500/50 text-orange-400 hover:bg-orange-500/20"
+                        className="bg-orange-50 border-orange-300 text-orange-700 hover:bg-orange-100"
                         onClick={() => handleAnswerClick(q.id, "probably_no")}
                       >
                         多分違う
@@ -153,7 +153,7 @@ export function QuestionChat({
                       <Button
                         size="sm"
                         variant="outline"
-                        className="bg-red-500/10 border-red-500/50 text-red-400 hover:bg-red-500/20"
+                        className="bg-red-50 border-red-300 text-red-700 hover:bg-red-100"
                         onClick={() => handleAnswerClick(q.id, "no")}
                       >
                         いいえ
@@ -179,13 +179,13 @@ export function QuestionChat({
               value={questionText}
               onChange={(e) => setQuestionText(e.target.value)}
               placeholder="質問を入力..."
-              className="bg-slate-900 border-slate-700 text-white flex-1"
+              className="bg-white border-gray-300 text-gray-900 flex-1"
               disabled={questionsCount >= maxQuestions}
             />
             <Button
               type="submit"
               disabled={!questionText.trim() || questionsCount >= maxQuestions}
-              className="bg-cyan-500 hover:bg-cyan-600"
+              className="bg-blue-600 hover:bg-blue-700"
             >
               <Send className="w-4 h-4" />
             </Button>
@@ -195,7 +195,7 @@ export function QuestionChat({
         {!canAskQuestion &&
           myRole === "detective" &&
           gameStatus === "questioning" && (
-            <div className="text-center text-gray-400 text-sm flex-shrink-0">
+            <div className="text-center text-gray-600 text-sm flex-shrink-0">
               質問の上限に達しました
             </div>
           )}

@@ -78,31 +78,31 @@ function RoomDetailPage() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-gradient-to-b from-slate-900 via-slate-800 to-slate-900 flex items-center justify-center">
-        <Loader2 className="w-8 h-8 text-cyan-400 animate-spin" />
+      <div className="min-h-screen bg-gradient-to-b from-gray-50 via-white to-gray-50 flex items-center justify-center">
+        <Loader2 className="w-8 h-8 text-blue-600 animate-spin" />
       </div>
     )
   }
 
   if (error || !room) {
     return (
-      <div className="min-h-screen bg-gradient-to-b from-slate-900 via-slate-800 to-slate-900">
+      <div className="min-h-screen bg-gradient-to-b from-gray-50 via-white to-gray-50">
         <div className="max-w-3xl mx-auto px-6 py-12">
           <Link to="/rooms">
             <Button
               variant="ghost"
-              className="mb-6 text-gray-400 hover:text-white"
+              className="mb-6 text-gray-600 hover:text-gray-900"
             >
               <ArrowLeft className="w-4 h-4 mr-2" />
               ルーム一覧に戻る
             </Button>
           </Link>
           <div className="text-center py-20">
-            <p className="text-red-400 text-lg mb-4">
+            <p className="text-red-600 text-lg mb-4">
               {error?.message || "ルームが見つかりません"}
             </p>
             <Link to="/rooms">
-              <Button className="bg-cyan-500 hover:bg-cyan-600">
+              <Button className="bg-blue-600 hover:bg-blue-700">
                 ルーム一覧に戻る
               </Button>
             </Link>
@@ -125,12 +125,12 @@ function RoomDetailPage() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-slate-900 via-slate-800 to-slate-900">
+    <div className="min-h-screen bg-gradient-to-b from-gray-50 via-white to-gray-50">
       <div className="max-w-3xl mx-auto px-6 py-12">
         <Link to="/rooms">
           <Button
             variant="ghost"
-            className="mb-6 text-gray-400 hover:text-white"
+            className="mb-6 text-gray-600 hover:text-gray-900"
           >
             <ArrowLeft className="w-4 h-4 mr-2" />
             ルーム一覧に戻る
@@ -138,20 +138,20 @@ function RoomDetailPage() {
         </Link>
 
         <div className="space-y-6">
-          <Card className="bg-slate-800/50 backdrop-blur-sm border-slate-700">
+          <Card className="bg-white border-gray-200 shadow-md">
             <CardHeader>
               <div className="flex items-start justify-between">
                 <div>
-                  <CardTitle className="text-white text-3xl mb-2">
+                  <CardTitle className="text-gray-900 text-3xl mb-2">
                     {room.name}
                   </CardTitle>
-                  <CardDescription className="text-gray-400 flex items-center gap-4">
+                  <CardDescription className="text-gray-600 flex items-center gap-4">
                     <div className="flex items-center gap-2">
                       <Users className="w-4 h-4" />
                       <span>最大 {room.maxPlayers} 人</span>
                     </div>
                     {!room.isPublic && (
-                      <div className="flex items-center gap-2 text-yellow-400">
+                      <div className="flex items-center gap-2 text-yellow-600">
                         <Lock className="w-4 h-4" />
                         <span>パスワード保護</span>
                       </div>
@@ -162,10 +162,10 @@ function RoomDetailPage() {
                   variant={room.status === "waiting" ? "default" : "secondary"}
                   className={
                     room.status === "waiting"
-                      ? "bg-green-500/20 text-green-400 border-green-500/50"
+                      ? "bg-green-100 text-green-700 border-green-300"
                       : room.status === "playing"
-                        ? "bg-blue-500/20 text-blue-400 border-blue-500/50"
-                        : "bg-gray-500/20 text-gray-400 border-gray-500/50"
+                        ? "bg-blue-100 text-blue-700 border-blue-300"
+                        : "bg-gray-100 text-gray-700 border-gray-300"
                   }
                 >
                   {room.status === "waiting" && "待機中"}
@@ -177,12 +177,12 @@ function RoomDetailPage() {
           </Card>
 
           {room.status === "waiting" && (
-            <Card className="bg-slate-800/50 backdrop-blur-sm border-slate-700">
+            <Card className="bg-white border-gray-200 shadow-md">
               <CardHeader>
-                <CardTitle className="text-white text-xl">
+                <CardTitle className="text-gray-900 text-xl">
                   ルームに参加
                 </CardTitle>
-                <CardDescription className="text-gray-400">
+                <CardDescription className="text-gray-600">
                   表示名を入力して参加してください
                 </CardDescription>
               </CardHeader>
@@ -195,7 +195,7 @@ function RoomDetailPage() {
                       value={displayName}
                       onChange={(e) => setDisplayName(e.target.value)}
                       placeholder="例: プレイヤー1"
-                      className="bg-slate-900 border-slate-700 text-white"
+                      className="bg-white border-gray-300 text-gray-900"
                       required
                     />
                   </div>
@@ -209,14 +209,14 @@ function RoomDetailPage() {
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
                         placeholder="ルームのパスワード"
-                        className="bg-slate-900 border-slate-700 text-white"
+                        className="bg-white border-gray-300 text-gray-900"
                         required
                       />
                     </div>
                   )}
 
                   {joinRoomMutation.isError && (
-                    <p className="text-sm text-red-400">
+                    <p className="text-sm text-red-600">
                       {joinRoomMutation.error?.message ||
                         "エラーが発生しました"}
                     </p>
@@ -224,7 +224,7 @@ function RoomDetailPage() {
 
                   <Button
                     type="submit"
-                    className="w-full bg-cyan-500 hover:bg-cyan-600"
+                    className="w-full bg-blue-600 hover:bg-blue-700"
                     disabled={joinRoomMutation.isPending}
                   >
                     {joinRoomMutation.isPending ? (
@@ -242,9 +242,9 @@ function RoomDetailPage() {
           )}
 
           {room.status === "playing" && (
-            <Card className="bg-slate-800/50 backdrop-blur-sm border-slate-700">
+            <Card className="bg-white border-gray-200 shadow-md">
               <CardContent className="pt-6">
-                <p className="text-center text-gray-400">
+                <p className="text-center text-gray-600">
                   このルームは現在プレイ中です。
                   <br />
                   ゲームが終了するまでお待ちください。
@@ -254,9 +254,9 @@ function RoomDetailPage() {
           )}
 
           {room.status === "finished" && (
-            <Card className="bg-slate-800/50 backdrop-blur-sm border-slate-700">
+            <Card className="bg-white border-gray-200 shadow-md">
               <CardContent className="pt-6">
-                <p className="text-center text-gray-400">
+                <p className="text-center text-gray-600">
                   このルームは終了しました。
                 </p>
               </CardContent>

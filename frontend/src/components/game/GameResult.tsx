@@ -22,10 +22,10 @@ const answerLabels = {
 }
 
 const answerColors = {
-  yes: "bg-green-500/20 text-green-400 border-green-500/50",
-  probably_yes: "bg-blue-500/20 text-blue-400 border-blue-500/50",
-  probably_no: "bg-orange-500/20 text-orange-400 border-orange-500/50",
-  no: "bg-red-500/20 text-red-400 border-red-500/50",
+  yes: "bg-green-100 text-green-700 border-green-300",
+  probably_yes: "bg-blue-100 text-blue-700 border-blue-300",
+  probably_no: "bg-orange-100 text-orange-700 border-orange-300",
+  no: "bg-red-100 text-red-700 border-red-300",
 }
 
 export function GameResult({
@@ -40,21 +40,21 @@ export function GameResult({
 
   return (
     <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4 z-50">
-      <Card className="bg-slate-800 border-slate-700 max-w-2xl w-full max-h-[90vh] overflow-auto">
+      <Card className="bg-white border-gray-200 max-w-2xl w-full max-h-[90vh] overflow-auto">
         <CardHeader>
           <div className="flex items-center justify-center gap-3 mb-4">
             <Trophy
               className={
                 result === "detective_win"
-                  ? "w-12 h-12 text-cyan-400"
-                  : "w-12 h-12 text-purple-400"
+                  ? "w-12 h-12 text-blue-600"
+                  : "w-12 h-12 text-purple-600"
               }
             />
             <CardTitle
               className={
                 result === "detective_win"
-                  ? "text-3xl text-cyan-400"
-                  : "text-3xl text-purple-400"
+                  ? "text-3xl text-blue-600"
+                  : "text-3xl text-purple-600"
               }
             >
               {result === "detective_win" ? "探偵の勝利！" : "政治家の勝利！"}
@@ -68,13 +68,13 @@ export function GameResult({
             {/* 選択されたカード（政治家が選んだカード） */}
             <div>
               <div className="flex items-center gap-2 mb-2">
-                <CheckCircle2 className="w-5 h-5 text-green-400" />
-                <h3 className="text-white font-semibold">正解のカード</h3>
+                <CheckCircle2 className="w-5 h-5 text-green-600" />
+                <h3 className="text-gray-900 font-semibold">正解のカード</h3>
               </div>
               {selectedCard ? (
-                <Card className="bg-slate-900/50 border-green-500">
+                <Card className="bg-white border-green-600">
                   {selectedCard.imageUrl && (
-                    <div className="aspect-video w-full overflow-hidden rounded-t-lg bg-slate-900">
+                    <div className="aspect-video w-full overflow-hidden rounded-t-lg bg-gray-100">
                       <img
                         src={selectedCard.imageUrl}
                         alt={selectedCard.title}
@@ -83,18 +83,18 @@ export function GameResult({
                     </div>
                   )}
                   <CardHeader className="pb-2">
-                    <CardTitle className="text-white text-lg">
+                    <CardTitle className="text-gray-900 text-lg">
                       {selectedCard.title}
                     </CardTitle>
                   </CardHeader>
                   <CardContent>
-                    <p className="text-gray-400 text-sm">
+                    <p className="text-gray-600 text-sm">
                       {selectedCard.description}
                     </p>
                   </CardContent>
                 </Card>
               ) : (
-                <div className="text-gray-400">カード情報がありません</div>
+                <div className="text-gray-600">カード情報がありません</div>
               )}
             </div>
 
@@ -103,21 +103,21 @@ export function GameResult({
               <div>
                 <div className="flex items-center gap-2 mb-2">
                   {isCorrect ? (
-                    <CheckCircle2 className="w-5 h-5 text-cyan-400" />
+                    <CheckCircle2 className="w-5 h-5 text-blue-600" />
                   ) : (
-                    <XCircle className="w-5 h-5 text-red-400" />
+                    <XCircle className="w-5 h-5 text-red-600" />
                   )}
-                  <h3 className="text-white font-semibold">推理したカード</h3>
+                  <h3 className="text-gray-900 font-semibold">推理したカード</h3>
                 </div>
                 <Card
                   className={
                     isCorrect
-                      ? "bg-slate-900/50 border-cyan-500"
-                      : "bg-slate-900/50 border-red-500"
+                      ? "bg-white border-blue-600"
+                      : "bg-white border-red-600"
                   }
                 >
                   {guessedCard.imageUrl && (
-                    <div className="aspect-video w-full overflow-hidden rounded-t-lg bg-slate-900">
+                    <div className="aspect-video w-full overflow-hidden rounded-t-lg bg-gray-100">
                       <img
                         src={guessedCard.imageUrl}
                         alt={guessedCard.title}
@@ -126,12 +126,12 @@ export function GameResult({
                     </div>
                   )}
                   <CardHeader className="pb-2">
-                    <CardTitle className="text-white text-lg">
+                    <CardTitle className="text-gray-900 text-lg">
                       {guessedCard.title}
                     </CardTitle>
                   </CardHeader>
                   <CardContent>
-                    <p className="text-gray-400 text-sm">
+                    <p className="text-gray-600 text-sm">
                       {guessedCard.description}
                     </p>
                   </CardContent>
@@ -144,29 +144,29 @@ export function GameResult({
           {questions.length > 0 && (
             <div>
               <div className="flex items-center gap-2 mb-3">
-                <AlertCircle className="w-5 h-5 text-cyan-400" />
-                <h3 className="text-white font-semibold">質問・回答の履歴</h3>
+                <AlertCircle className="w-5 h-5 text-blue-600" />
+                <h3 className="text-gray-900 font-semibold">質問・回答の履歴</h3>
               </div>
               <div className="space-y-3">
                 {questions.map((q) => (
-                  <Card key={q.id} className="bg-slate-900/50 border-slate-700">
+                  <Card key={q.id} className="bg-gray-50 border-gray-200">
                     <CardContent className="pt-4">
                       <div className="space-y-2">
                         <div className="flex items-start justify-between gap-2">
                           <div className="flex-1">
                             <div className="flex items-center gap-2 mb-1">
-                              <Badge className="bg-cyan-500/20 text-cyan-400 border-cyan-500/50">
+                              <Badge className="bg-blue-100 text-blue-700 border-blue-300">
                                 質問 {q.questionNumber}
                               </Badge>
                               <span className="text-gray-500 text-xs">
                                 {q.askerDisplayName}
                               </span>
                             </div>
-                            <p className="text-white">{q.questionText}</p>
+                            <p className="text-gray-900">{q.questionText}</p>
                           </div>
                         </div>
                         {q.answer && (
-                          <div className="pl-4 border-l-2 border-slate-700">
+                          <div className="pl-4 border-l-2 border-gray-300">
                             <Badge
                               variant="outline"
                               className={answerColors[q.answer]}
@@ -188,7 +188,7 @@ export function GameResult({
             {onReturnToRoomList && (
               <Button
                 onClick={onReturnToRoomList}
-                className="bg-cyan-500 hover:bg-cyan-600 px-8"
+                className="bg-blue-600 hover:bg-blue-700 px-8"
                 aria-label="ルーム一覧ページに戻る"
               >
                 ルーム一覧に戻る
@@ -198,7 +198,7 @@ export function GameResult({
               <Button
                 onClick={onClose}
                 variant="outline"
-                className="border-slate-600 text-gray-300 hover:bg-slate-700 px-8"
+                className="border-gray-300 text-gray-700 hover:bg-gray-100 hover:text-gray-900 px-8"
                 aria-label="ゲーム結果ダイアログを閉じる"
               >
                 閉じる

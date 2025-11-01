@@ -18,7 +18,7 @@ export function ConnectionStatus({
       <Badge
         variant="outline"
         className={cn(
-          "bg-red-500/20 text-red-400 border-red-500/50",
+          "bg-red-100 text-red-700 border-red-300",
           className,
         )}
       >
@@ -33,8 +33,8 @@ export function ConnectionStatus({
       variant="outline"
       className={cn(
         isConnected
-          ? "bg-green-500/20 text-green-400 border-green-500/50"
-          : "bg-gray-500/20 text-gray-400 border-gray-500/50",
+          ? "bg-green-100 text-green-700 border-green-300"
+          : "bg-gray-100 text-gray-700 border-gray-300",
         className,
       )}
     >

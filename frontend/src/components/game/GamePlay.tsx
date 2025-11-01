@@ -181,34 +181,34 @@ export function GamePlay({
   }
 
   const getStatusBadgeColor = () => {
-    if (!gameState) return "bg-gray-500/20 text-gray-400 border-gray-500/50"
+    if (!gameState) return "bg-gray-100 text-gray-700 border-gray-300"
 
     switch (gameState.status) {
       case "waiting":
-        return "bg-yellow-500/20 text-yellow-400 border-yellow-500/50"
+        return "bg-yellow-100 text-yellow-700 border-yellow-300"
       case "card_selection":
-        return "bg-blue-500/20 text-blue-400 border-blue-500/50"
+        return "bg-blue-100 text-blue-700 border-blue-300"
       case "questioning":
-        return "bg-cyan-500/20 text-cyan-400 border-cyan-500/50"
+        return "bg-blue-100 text-blue-700 border-blue-300"
       case "finished":
         if (gameState.result === "detective_win") {
-          return "bg-green-500/20 text-green-400 border-green-500/50"
+          return "bg-green-100 text-green-700 border-green-300"
         }
-        return "bg-purple-500/20 text-purple-400 border-purple-500/50"
+        return "bg-purple-100 text-purple-700 border-purple-300"
       default:
-        return "bg-gray-500/20 text-gray-400 border-gray-500/50"
+        return "bg-gray-100 text-gray-700 border-gray-300"
     }
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-slate-900 via-slate-800 to-slate-900">
+    <div className="min-h-screen bg-gradient-to-b from-gray-50 via-white to-gray-50">
       <div className="h-screen flex flex-col">
         {/* ヘッダー */}
-        <div className="flex-shrink-0 border-b border-slate-700 bg-slate-900/50 backdrop-blur-sm">
+        <div className="flex-shrink-0 border-b border-gray-200 bg-white/90 backdrop-blur-sm">
           <div className="max-w-[1920px] mx-auto px-4 py-4">
             <div className="flex items-center justify-between gap-4 flex-wrap">
               <div>
-                <h1 className="text-white text-2xl font-bold mb-1">
+                <h1 className="text-gray-900 text-2xl font-bold mb-1">
                   {roomName}
                 </h1>
                 <div className="flex items-center gap-2 flex-wrap">
@@ -220,10 +220,10 @@ export function GamePlay({
                       variant="outline"
                       className={
                         myRole === "politician"
-                          ? "bg-purple-500/20 text-purple-400 border-purple-500/50"
+                          ? "bg-purple-100 text-purple-700 border-purple-300"
                           : myRole === "detective"
-                            ? "bg-cyan-500/20 text-cyan-400 border-cyan-500/50"
-                            : "bg-gray-500/20 text-gray-400 border-gray-500/50"
+                            ? "bg-blue-100 text-blue-700 border-blue-300"
+                            : "bg-gray-100 text-gray-700 border-gray-300"
                       }
                     >
                       {myRole === "politician" && (
@@ -277,9 +277,9 @@ export function GamePlay({
               {/* 右側（PC）/ 上側（スマホ）: カード一覧 */}
               <div className="flex-1 min-h-0 order-1 lg:order-2">
                 <div className="h-full overflow-auto">
-                  <Card className="bg-slate-800/50 backdrop-blur-sm border-slate-700 h-full">
+                  <Card className="bg-white border-gray-200 shadow-md h-full">
                     <CardHeader>
-                      <CardTitle className="text-white text-xl">
+                      <CardTitle className="text-gray-900 text-xl">
                         政策カード
                       </CardTitle>
                     </CardHeader>
@@ -314,19 +314,19 @@ export function GamePlay({
 
       {/* 切断ダイアログ */}
       <AlertDialog open={showDisconnectDialog}>
-        <AlertDialogContent className="bg-slate-800 border-slate-700">
+        <AlertDialogContent className="bg-white border-gray-200">
           <AlertDialogHeader>
-            <AlertDialogTitle className="text-white">
+            <AlertDialogTitle className="text-gray-900">
               接続が切断されました
             </AlertDialogTitle>
-            <AlertDialogDescription className="text-gray-400">
+            <AlertDialogDescription className="text-gray-600">
               サーバーとの接続が切断されました。ページをリロードして再接続してください。
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogAction
               onClick={handleReload}
-              className="bg-cyan-500 hover:bg-cyan-600"
+              className="bg-blue-600 hover:bg-blue-700"
             >
               リロード
             </AlertDialogAction>
@@ -336,15 +336,15 @@ export function GamePlay({
 
       {/* カード選択確認ダイアログ（政治家用） */}
       <AlertDialog open={showCardSelectDialog}>
-        <AlertDialogContent className="bg-slate-800 border-slate-700">
+        <AlertDialogContent className="bg-white border-gray-200">
           <AlertDialogHeader>
-            <AlertDialogTitle className="text-white">
+            <AlertDialogTitle className="text-gray-900">
               カードを選択しますか？
             </AlertDialogTitle>
-            <AlertDialogDescription className="text-gray-400">
+            <AlertDialogDescription className="text-gray-600">
               {selectedCardForAction !== null && (
                 <>
-                  <span className="font-semibold text-white">
+                  <span className="font-semibold text-gray-900">
                     {cards.find((c) => c.id === selectedCardForAction)?.title}
                   </span>
                   を選択します。選択後は変更できません。
@@ -356,13 +356,13 @@ export function GamePlay({
             <Button
               variant="outline"
               onClick={handleCancelDialog}
-              className="border-slate-600 text-gray-300 hover:bg-slate-700"
+              className="border-gray-300 text-gray-700 hover:bg-gray-100"
             >
               キャンセル
             </Button>
             <AlertDialogAction
               onClick={handleConfirmCardSelect}
-              className="bg-purple-500 hover:bg-purple-600"
+              className="bg-purple-600 hover:bg-purple-700"
             >
               選択する
             </AlertDialogAction>
@@ -372,20 +372,20 @@ export function GamePlay({
 
       {/* 推理確認ダイアログ（探偵用） */}
       <AlertDialog open={showGuessDialog}>
-        <AlertDialogContent className="bg-slate-800 border-slate-700">
+        <AlertDialogContent className="bg-white border-gray-200">
           <AlertDialogHeader>
-            <AlertDialogTitle className="text-white">
+            <AlertDialogTitle className="text-gray-900">
               このカードで推理しますか？
             </AlertDialogTitle>
-            <AlertDialogDescription className="text-gray-400">
+            <AlertDialogDescription className="text-gray-600">
               {selectedCardForAction !== null && (
                 <>
-                  <span className="font-semibold text-white">
+                  <span className="font-semibold text-gray-900">
                     {cards.find((c) => c.id === selectedCardForAction)?.title}
                   </span>
                   を選択して推理を実行します。この選択でゲームが終了します。
                   <br />
-                  <span className="text-cyan-400 mt-2 inline-block">
+                  <span className="text-blue-600 mt-2 inline-block">
                     現在の質問数: {gameState?.questionsCount || 0} / 3
                   </span>
                 </>
@@ -396,13 +396,13 @@ export function GamePlay({
             <Button
               variant="outline"
               onClick={handleCancelDialog}
-              className="border-slate-600 text-gray-300 hover:bg-slate-700"
+              className="border-gray-300 text-gray-700 hover:bg-gray-100"
             >
               キャンセル
             </Button>
             <AlertDialogAction
               onClick={handleConfirmGuess}
-              className="bg-cyan-500 hover:bg-cyan-600"
+              className="bg-blue-600 hover:bg-blue-700"
             >
               推理する
             </AlertDialogAction>

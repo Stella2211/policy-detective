@@ -18,10 +18,10 @@ export interface QuestionDialogProps {
 }
 
 const answerOptions = [
-  { value: "yes" as const, label: "はい", color: "bg-green-500 hover:bg-green-600" },
-  { value: "probably_yes" as const, label: "多分そう", color: "bg-blue-500 hover:bg-blue-600" },
-  { value: "probably_no" as const, label: "多分違う", color: "bg-orange-500 hover:bg-orange-600" },
-  { value: "no" as const, label: "いいえ", color: "bg-red-500 hover:bg-red-600" },
+  { value: "yes" as const, label: "はい", color: "bg-green-600 hover:bg-green-700" },
+  { value: "probably_yes" as const, label: "多分そう", color: "bg-blue-600 hover:bg-blue-700" },
+  { value: "probably_no" as const, label: "多分違う", color: "bg-orange-600 hover:bg-orange-700" },
+  { value: "no" as const, label: "いいえ", color: "bg-red-600 hover:bg-red-700" },
 ] as const
 
 export function QuestionDialog({
@@ -61,24 +61,24 @@ export function QuestionDialog({
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent className="bg-slate-800 border-slate-700 max-w-2xl">
+      <DialogContent className="bg-white border-gray-200 max-w-2xl">
         <DialogHeader>
           <div className="flex items-center justify-between gap-4 mb-2">
-            <DialogTitle className="text-white text-2xl">
+            <DialogTitle className="text-gray-900 text-2xl">
               新しい質問が届きました
             </DialogTitle>
-            <Badge className="bg-cyan-500/20 text-cyan-400 border-cyan-500/50">
+            <Badge className="bg-blue-100 text-blue-700 border-blue-300">
               質問 {question.questionNumber}
             </Badge>
           </div>
-          <DialogDescription className="text-gray-400">
+          <DialogDescription className="text-gray-600">
             {question.askerDisplayName}さんからの質問
           </DialogDescription>
         </DialogHeader>
 
         <div className="my-6">
-          <div className="bg-slate-900/50 rounded-lg p-6 border border-slate-700">
-            <p className="text-white text-lg leading-relaxed" role="alert" aria-live="polite">
+          <div className="bg-gray-50 rounded-lg p-6 border border-gray-200">
+            <p className="text-gray-900 text-lg leading-relaxed" role="alert" aria-live="polite">
               {question.questionText}
             </p>
           </div>

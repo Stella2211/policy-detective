@@ -22,9 +22,9 @@ const roleLabels = {
 }
 
 const roleColors = {
-  politician: "bg-purple-500/20 text-purple-400 border-purple-500/50",
-  detective: "bg-cyan-500/20 text-cyan-400 border-cyan-500/50",
-  spectator: "bg-gray-500/20 text-gray-400 border-gray-500/50",
+  politician: "bg-purple-100 text-purple-700 border-purple-300",
+  detective: "bg-blue-100 text-blue-700 border-blue-300",
+  spectator: "bg-gray-100 text-gray-700 border-gray-300",
 }
 
 export function PlayerList({ players, myPlayerId }: PlayerListProps) {
@@ -41,34 +41,34 @@ export function PlayerList({ players, myPlayerId }: PlayerListProps) {
       <div
         key={player.id}
         className={cn(
-          "flex items-center gap-3 p-3 rounded-lg bg-slate-900/50",
+          "flex items-center gap-3 p-3 rounded-lg bg-gray-50",
           !player.isConnected && "opacity-50",
         )}
       >
         <Icon
           className={cn(
             "w-5 h-5 shrink-0",
-            player.role === "politician" && "text-purple-400",
-            player.role === "detective" && "text-cyan-400",
-            player.role === "spectator" && "text-gray-400",
+            player.role === "politician" && "text-purple-600",
+            player.role === "detective" && "text-blue-600",
+            player.role === "spectator" && "text-gray-600",
           )}
         />
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2">
-            <span className={cn("text-white truncate", isMe && "font-bold")}>
+            <span className={cn("text-gray-900 truncate", isMe && "font-bold")}>
               {player.displayName}
             </span>
             {isMe && (
               <Badge
                 variant="outline"
-                className="bg-cyan-500/20 text-cyan-400 border-cyan-500/50 text-xs"
+                className="bg-blue-100 text-blue-700 border-blue-300 text-xs"
               >
                 あなた
               </Badge>
             )}
           </div>
           {!player.isConnected && (
-            <span className="text-red-400 text-xs">切断中</span>
+            <span className="text-red-600 text-xs">切断中</span>
           )}
         </div>
       </div>
@@ -76,12 +76,12 @@ export function PlayerList({ players, myPlayerId }: PlayerListProps) {
   }
 
   return (
-    <Card className="bg-slate-800/50 backdrop-blur-sm border-slate-700">
+    <Card className="bg-white border-gray-200 shadow-md">
       <CardHeader>
         <div className="flex items-center gap-2">
-          <Users className="w-5 h-5 text-cyan-400" />
-          <CardTitle className="text-white text-xl">プレイヤー</CardTitle>
-          <Badge variant="outline" className="bg-slate-700 text-gray-300">
+          <Users className="w-5 h-5 text-blue-600" />
+          <CardTitle className="text-gray-900 text-xl">プレイヤー</CardTitle>
+          <Badge variant="outline" className="bg-gray-100 text-gray-700 border-gray-300">
             {players.length}
           </Badge>
         </div>
@@ -90,8 +90,8 @@ export function PlayerList({ players, myPlayerId }: PlayerListProps) {
         {politician && (
           <div className="space-y-2">
             <div className="flex items-center gap-2">
-              <Crown className="w-4 h-4 text-purple-400" />
-              <span className="text-sm font-medium text-purple-400">
+              <Crown className="w-4 h-4 text-purple-600" />
+              <span className="text-sm font-medium text-purple-600">
                 政治家
               </span>
             </div>
@@ -102,8 +102,8 @@ export function PlayerList({ players, myPlayerId }: PlayerListProps) {
         {detectives.length > 0 && (
           <div className="space-y-2">
             <div className="flex items-center gap-2">
-              <Search className="w-4 h-4 text-cyan-400" />
-              <span className="text-sm font-medium text-cyan-400">探偵</span>
+              <Search className="w-4 h-4 text-blue-600" />
+              <span className="text-sm font-medium text-blue-600">探偵</span>
             </div>
             {detectives.map(renderPlayer)}
           </div>
@@ -112,15 +112,15 @@ export function PlayerList({ players, myPlayerId }: PlayerListProps) {
         {spectators.length > 0 && (
           <div className="space-y-2">
             <div className="flex items-center gap-2">
-              <Eye className="w-4 h-4 text-gray-400" />
-              <span className="text-sm font-medium text-gray-400">観戦者</span>
+              <Eye className="w-4 h-4 text-gray-600" />
+              <span className="text-sm font-medium text-gray-600">観戦者</span>
             </div>
             {spectators.map(renderPlayer)}
           </div>
         )}
 
         {players.length === 0 && (
-          <div className="text-center py-4 text-gray-400">
+          <div className="text-center py-4 text-gray-600">
             プレイヤーがいません
           </div>
         )}

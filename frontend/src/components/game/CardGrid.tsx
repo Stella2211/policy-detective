@@ -54,22 +54,21 @@ export function CardGrid({
           <Card
             key={card.id}
             className={cn(
-              "transition-all duration-200 border-slate-700 relative",
+              "transition-all duration-200 border-gray-200 relative bg-white",
               showClickable &&
-                "cursor-pointer hover:border-cyan-500 hover:shadow-lg hover:shadow-cyan-500/20 hover:scale-105 active:scale-95",
+                "cursor-pointer hover:border-blue-500 hover:shadow-lg hover:shadow-blue-500/20 hover:scale-105 active:scale-95",
               isSelected &&
                 gameStatus === "finished" &&
-                "border-green-500 bg-green-500/10 shadow-lg shadow-green-500/20",
+                "border-green-600 bg-green-100 shadow-lg shadow-green-600/20",
               isGuessed &&
                 gameStatus === "finished" &&
                 !isSelected &&
-                "border-red-500 bg-red-500/10 shadow-lg shadow-red-500/20",
-              !showClickable && "bg-slate-800/50",
+                "border-red-600 bg-red-100 shadow-lg shadow-red-600/20",
             )}
             onClick={() => handleCardClick(card.id)}
           >
             {card.imageUrl && (
-              <div className="aspect-video w-full overflow-hidden rounded-t-lg bg-slate-900">
+              <div className="aspect-video w-full overflow-hidden rounded-t-lg bg-gray-100">
                 <img
                   src={card.imageUrl}
                   alt={card.title}
@@ -79,23 +78,23 @@ export function CardGrid({
             )}
             <CardHeader className="pb-3">
               <div className="flex items-start justify-between gap-2">
-                <CardTitle className="text-white text-base leading-tight">
+                <CardTitle className="text-gray-900 text-base leading-tight">
                   {card.title}
                 </CardTitle>
                 {gameStatus === "finished" && isSelected && (
-                  <Badge className="bg-green-500/20 text-green-400 border-green-500/50 shrink-0">
+                  <Badge className="bg-green-100 text-green-700 border-green-300 shrink-0">
                     正解
                   </Badge>
                 )}
                 {gameStatus === "finished" && isGuessed && !isSelected && (
-                  <Badge className="bg-red-500/20 text-red-400 border-red-500/50 shrink-0">
+                  <Badge className="bg-red-100 text-red-700 border-red-300 shrink-0">
                     推理
                   </Badge>
                 )}
               </div>
             </CardHeader>
             <CardContent>
-              <CardDescription className="text-gray-400 text-sm line-clamp-2">
+              <CardDescription className="text-gray-600 text-sm line-clamp-2">
                 {card.description}
               </CardDescription>
             </CardContent>

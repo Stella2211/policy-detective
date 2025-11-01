@@ -41,19 +41,19 @@ function RoomsPage() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-slate-900 via-slate-800 to-slate-900">
+    <div className="min-h-screen bg-gradient-to-b from-gray-50 via-white to-gray-50">
       <div className="max-w-7xl mx-auto px-6 py-12">
         <div className="flex items-center justify-between mb-8">
           <div>
-            <h1 className="text-4xl font-bold text-white mb-2">ルーム一覧</h1>
-            <p className="text-gray-400">
+            <h1 className="text-4xl font-bold text-gray-900 mb-2">ルーム一覧</h1>
+            <p className="text-gray-600">
               参加したいルームを選ぶか、新しいルームを作成してください
             </p>
           </div>
           <Button
             size="lg"
             onClick={() => setIsCreateDialogOpen(true)}
-            className="bg-cyan-500 hover:bg-cyan-600 text-white"
+            className="bg-blue-600 hover:bg-blue-700 text-white"
           >
             <Plus className="w-5 h-5 mr-2" />
             ルームを作成
@@ -62,16 +62,16 @@ function RoomsPage() {
 
         {isLoading && (
           <div className="flex items-center justify-center py-20">
-            <Loader2 className="w-8 h-8 text-cyan-400 animate-spin" />
+            <Loader2 className="w-8 h-8 text-blue-600 animate-spin" />
           </div>
         )}
 
         {error && (
           <div className="text-center py-20">
-            <p className="text-red-400 text-lg">エラーが発生しました</p>
+            <p className="text-red-600 text-lg">エラーが発生しました</p>
             <Button
               onClick={() => refetch()}
-              className="mt-4 bg-cyan-500 hover:bg-cyan-600"
+              className="mt-4 bg-blue-600 hover:bg-blue-700"
             >
               再読み込み
             </Button>
@@ -80,11 +80,11 @@ function RoomsPage() {
 
         {rooms && rooms.length === 0 && (
           <div className="text-center py-20">
-            <Users className="w-16 h-16 text-gray-600 mx-auto mb-4" />
-            <p className="text-gray-400 text-lg mb-4">まだルームがありません</p>
+            <Users className="w-16 h-16 text-gray-400 mx-auto mb-4" />
+            <p className="text-gray-600 text-lg mb-4">まだルームがありません</p>
             <Button
               onClick={() => setIsCreateDialogOpen(true)}
-              className="bg-cyan-500 hover:bg-cyan-600"
+              className="bg-blue-600 hover:bg-blue-700"
             >
               最初のルームを作成
             </Button>
@@ -96,18 +96,18 @@ function RoomsPage() {
             {rooms.map((room) => (
               <Card
                 key={room.id}
-                className="bg-slate-800/50 backdrop-blur-sm border-slate-700 hover:border-cyan-500/50 transition-all duration-300 hover:shadow-lg hover:shadow-cyan-500/10"
+                className="bg-white border-gray-200 hover:border-blue-400 hover:shadow-lg transition-all duration-300"
               >
                 <CardHeader>
                   <div className="flex items-start justify-between">
-                    <CardTitle className="text-white text-xl">
+                    <CardTitle className="text-gray-900 text-xl">
                       {room.name}
                     </CardTitle>
                     {!room.isPublic && (
-                      <Lock className="w-5 h-5 text-yellow-400" />
+                      <Lock className="w-5 h-5 text-yellow-600" />
                     )}
                   </div>
-                  <CardDescription className="text-gray-400">
+                  <CardDescription className="text-gray-600">
                     <div className="flex items-center gap-2 mt-2">
                       <Users className="w-4 h-4" />
                       <span>最大 {room.maxPlayers} 人</span>
@@ -122,10 +122,10 @@ function RoomsPage() {
                       }
                       className={
                         room.status === "waiting"
-                          ? "bg-green-500/20 text-green-400 border-green-500/50"
+                          ? "bg-green-100 text-green-700 border-green-300"
                           : room.status === "playing"
-                            ? "bg-blue-500/20 text-blue-400 border-blue-500/50"
-                            : "bg-gray-500/20 text-gray-400 border-gray-500/50"
+                            ? "bg-blue-100 text-blue-700 border-blue-300"
+                            : "bg-gray-100 text-gray-700 border-gray-300"
                       }
                     >
                       {room.status === "waiting" && "待機中"}
@@ -136,7 +136,7 @@ function RoomsPage() {
                       <Button
                         variant="outline"
                         size="sm"
-                        className="border-cyan-500/50 text-cyan-400 hover:bg-cyan-500/10"
+                        className="border-blue-400 text-blue-600 hover:bg-blue-50"
                       >
                         参加する
                       </Button>

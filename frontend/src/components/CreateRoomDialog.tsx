@@ -75,10 +75,10 @@ export function CreateRoomDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="bg-slate-900 text-white border-slate-700">
+      <DialogContent className="bg-white text-gray-900 border-gray-200">
         <DialogHeader>
           <DialogTitle className="text-2xl">新しいルームを作成</DialogTitle>
-          <DialogDescription className="text-gray-400">
+          <DialogDescription className="text-gray-600">
             ルームの設定を入力してください
           </DialogDescription>
         </DialogHeader>
@@ -90,7 +90,7 @@ export function CreateRoomDialog({
               value={roomName}
               onChange={(e) => setRoomName(e.target.value)}
               placeholder="例: 初心者歓迎ルーム"
-              className="bg-slate-800 border-slate-700 text-white"
+              className="bg-white border-gray-300 text-gray-900"
               required
             />
           </div>
@@ -104,17 +104,17 @@ export function CreateRoomDialog({
               max={3}
               value={maxPlayers}
               onChange={(e) => setMaxPlayers(Number(e.target.value))}
-              className="bg-slate-800 border-slate-700 text-white"
+              className="bg-white border-gray-300 text-gray-900"
             />
-            <p className="text-sm text-gray-400">
+            <p className="text-sm text-gray-600">
               探偵役の最大人数です（1〜3人）
             </p>
           </div>
 
-          <div className="flex items-center justify-between p-4 bg-slate-800/50 rounded-lg">
+          <div className="flex items-center justify-between p-4 bg-gray-50 rounded-lg">
             <div className="space-y-0.5">
               <Label htmlFor="isPublic">公開ルーム</Label>
-              <p className="text-sm text-gray-400">
+              <p className="text-sm text-gray-600">
                 オフにするとパスワード保護されます
               </p>
             </div>
@@ -134,14 +134,14 @@ export function CreateRoomDialog({
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="パスワードを入力"
-                className="bg-slate-800 border-slate-700 text-white"
+                className="bg-white border-gray-300 text-gray-900"
                 required={!isPublic}
               />
             </div>
           )}
 
           {createRoomMutation.isError && (
-            <p className="text-sm text-red-400">
+            <p className="text-sm text-red-600">
               {createRoomMutation.error?.message || "エラーが発生しました"}
             </p>
           )}
@@ -151,14 +151,14 @@ export function CreateRoomDialog({
               type="button"
               variant="outline"
               onClick={() => onOpenChange(false)}
-              className="flex-1 border-slate-700 hover:bg-slate-800"
+              className="flex-1 border-gray-300 text-gray-700 hover:bg-gray-100 hover:text-gray-900"
               disabled={createRoomMutation.isPending}
             >
               キャンセル
             </Button>
             <Button
               type="submit"
-              className="flex-1 bg-cyan-500 hover:bg-cyan-600"
+              className="flex-1 bg-blue-600 hover:bg-blue-700"
               disabled={createRoomMutation.isPending}
             >
               {createRoomMutation.isPending ? (
