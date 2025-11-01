@@ -15,6 +15,30 @@ function getAuthToken(): string | null {
   return localStorage.getItem(AUTH_TOKEN_KEY)
 }
 
+/**
+ * 認証付きfetchヘルパー関数
+ */
+export async function authenticatedFetch(
+  path: string,
+  init?: RequestInit,
+): Promise<Response> {
+  const url = `${BACKEND_URL}${path}`
+  const headers = new Headers(init?.headers)
+
+  // /admin/ パスの場合、JWTトークンを追加
+  if (path.startsWith("/admin/")) {
+    const token = getAuthToken()
+    if (token) {
+      headers.set("Authorization", `Bearer ${token}`)
+    }
+  }
+
+  return fetch(url, {
+    ...init,
+    headers,
+  })
+}
+
 export const client = hc<AppType>(BACKEND_URL, {
   fetch: (input: RequestInfo | URL, init?: RequestInit) => {
     const headers = new Headers(init?.headers)

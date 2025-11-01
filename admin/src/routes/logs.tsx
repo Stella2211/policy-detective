@@ -21,22 +21,13 @@ import { format } from "date-fns"
 
 export const Route = createFileRoute("/logs")({ component: LogsPage })
 
-type AdminLog = {
-  id: number
-  action: string
-  details: string | null
-  ipAddress: string | null
-  userAgent: string | null
-  createdAt: Date
-}
-
 function LogsPage() {
   const { data: logs, isLoading } = useQuery({
     queryKey: ["logs"],
     async queryFn() {
       const res = await client.admin.logs.$get()
       if (!res.ok) throw new Error("Failed to fetch logs")
-      return (await res.json()) as AdminLog[]
+      return await res.json()
     },
   })
 

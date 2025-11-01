@@ -3,10 +3,30 @@ import { useCallback, useState } from "react"
 import { Button } from "./ui/button"
 
 interface ImageUploadProps {
-  imageKey?: string | null
   imageUrl?: string | null
   onUpload: (key: string) => void
   onRemove: () => void
+}
+
+interface UploadResponse {
+  key: string
+}
+
+interface ErrorResponse {
+  error?: string
+}
+
+function isErrorResponse(obj: unknown): obj is ErrorResponse {
+  return typeof obj === "object" && obj !== null && "error" in obj
+}
+
+function isUploadResponse(obj: unknown): obj is UploadResponse {
+  return (
+    typeof obj === "object" &&
+    obj !== null &&
+    "key" in obj &&
+    typeof (obj as UploadResponse).key === "string"
+  )
 }
 
 const IMAGES_BASE_URL =
@@ -15,7 +35,6 @@ const IMAGES_BASE_URL =
     : "http://localhost:3002"
 
 export function ImageUpload({
-  imageKey,
   imageUrl,
   onUpload,
   onRemove,
@@ -55,11 +74,18 @@ export function ImageUpload({
       })
 
       if (!response.ok) {
-        const errorData = await response.json().catch(() => ({}))
-        throw new Error(errorData.error || "アップロードに失敗しました")
+        const errorData: unknown = await response.json().catch(() => ({}))
+        const errorMessage =
+          isErrorResponse(errorData) && errorData.error
+            ? errorData.error
+            : "アップロードに失敗しました"
+        throw new Error(errorMessage)
       }
 
-      const data = await response.json()
+      const data: unknown = await response.json()
+      if (!isUploadResponse(data)) {
+        throw new Error("Invalid response format")
+      }
       onUpload(data.key)
     } catch (err) {
       setError(

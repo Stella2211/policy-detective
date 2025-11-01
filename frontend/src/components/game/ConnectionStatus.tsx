@@ -17,10 +17,7 @@ export function ConnectionStatus({
     return (
       <Badge
         variant="outline"
-        className={cn(
-          "bg-red-100 text-red-700 border-red-300",
-          className,
-        )}
+        className={cn("bg-red-100 text-red-700 border-red-300", className)}
       >
         <AlertCircle className="w-3 h-3 mr-1" />
         エラー: {error}

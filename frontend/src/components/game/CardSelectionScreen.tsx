@@ -1,7 +1,13 @@
 import { Check, Loader2 } from "lucide-react"
 import { useState } from "react"
 import { Button } from "../ui/button"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../ui/card"
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "../ui/card"
 
 export interface CardInfo {
   id: number
@@ -105,8 +111,7 @@ export function CardSelectionScreen({
             <div className="flex items-center justify-between">
               <div>
                 <p className="font-semibold">
-                  選択中:{" "}
-                  {cards.find((c) => c.id === selectedCardId)?.title}
+                  選択中: {cards.find((c) => c.id === selectedCardId)?.title}
                 </p>
                 <p className="text-sm text-gray-600">
                   このカードで確定しますか？

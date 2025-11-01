@@ -1,8 +1,10 @@
 import { describe, it, expect, beforeEach } from "vitest"
-import { SELF, env } from "cloudflare:test"
+import { env } from "cloudflare:test"
 import { drizzle } from "drizzle-orm/d1"
+import { eq } from "drizzle-orm"
 import * as schema from "../db/schema"
 import { verify } from "hono/jwt"
+import { testClient } from "../test-helpers"
 
 describe("Auth API", () => {
   let db: ReturnType<typeof drizzle>
@@ -15,14 +17,12 @@ describe("Auth API", () => {
 
   describe("POST /auth/request-code", () => {
     it("認証コードを生成してDiscordに送信する", async () => {
-      const response = await SELF.fetch("http://localhost/auth/request-code", {
-        method: "POST",
-      })
+      const response = await testClient.auth["request-code"].$post()
 
       expect(response.status).toBe(200)
       const data = await response.json()
-      expect(data).toHaveProperty("success", true)
-      expect(data).toHaveProperty("message")
+      expect(data.success).toBe(true)
+      expect(data.message).toBeTruthy()
 
       // データベースに認証コードが保存されているか確認
       const authCodes = await db.select().from(schema.authCodes)
@@ -35,12 +35,7 @@ describe("Auth API", () => {
   describe("POST /auth/verify-code", () => {
     it("有効な認証コードでJWTトークンを発行する", async () => {
       // まず認証コードを生成
-      const requestResponse = await SELF.fetch(
-        "http://localhost/auth/request-code",
-        {
-          method: "POST",
-        },
-      )
+      const requestResponse = await testClient.auth["request-code"].$post()
       expect(requestResponse.status).toBe(200)
 
       // 生成された認証コードを取得
@@ -49,19 +44,14 @@ describe("Auth API", () => {
       const code = authCodes[0].code
 
       // 認証コードを検証
-      const verifyResponse = await SELF.fetch(
-        "http://localhost/auth/verify-code",
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ code }),
-        },
-      )
+      const verifyResponse = await testClient.auth["verify-code"].$post({
+        json: { code },
+      })
 
       expect(verifyResponse.status).toBe(200)
       const data = await verifyResponse.json()
-      expect(data).toHaveProperty("success", true)
-      expect(data).toHaveProperty("token")
+      expect(data.success).toBe(true)
+      expect(data.token).toBeTruthy()
 
       // トークンを検証
       const payload = await verify(data.token, env.JWT_SECRET)
@@ -76,70 +66,51 @@ describe("Auth API", () => {
       const logs = await db
         .select()
         .from(schema.adminLogs)
-        .where(schema.adminLogs.action === "login")
+        .where(eq(schema.adminLogs.action, "login"))
       expect(logs.length).toBe(1)
     })
 
     it("無効な認証コードでエラーを返す", async () => {
-      const response = await SELF.fetch("http://localhost/auth/verify-code", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ code: "INVALID1" }),
+      const response = await testClient.auth["verify-code"].$post({
+        json: { code: "INVALID1" },
       })
 
       expect(response.status).toBe(401)
       const data = await response.json()
-      expect(data).toHaveProperty("error")
+      expect(data.error).toBeTruthy()
     })
 
     it("形式が正しくない認証コードでエラーを返す", async () => {
-      const response = await SELF.fetch("http://localhost/auth/verify-code", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ code: "abc" }), // 8桁未満
+      const response = await testClient.auth["verify-code"].$post({
+        json: { code: "abc" }, // 8桁未満
       })
 
       expect(response.status).toBe(400)
       const data = await response.json()
-      expect(data).toHaveProperty("error")
+      expect(data.error).toBeTruthy()
     })
 
     it("使用済みの認証コードでエラーを返す", async () => {
       // 認証コードを生成
-      const requestResponse = await SELF.fetch(
-        "http://localhost/auth/request-code",
-        {
-          method: "POST",
-        },
-      )
+      const requestResponse = await testClient.auth["request-code"].$post()
       expect(requestResponse.status).toBe(200)
 
       const authCodes = await db.select().from(schema.authCodes)
       const code = authCodes[0].code
 
       // 一度目の検証（成功）
-      const firstVerify = await SELF.fetch(
-        "http://localhost/auth/verify-code",
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ code }),
-        },
-      )
+      const firstVerify = await testClient.auth["verify-code"].$post({
+        json: { code },
+      })
       expect(firstVerify.status).toBe(200)
 
       // 二度目の検証（失敗）
-      const secondVerify = await SELF.fetch(
-        "http://localhost/auth/verify-code",
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ code }),
-        },
-      )
+      const secondVerify = await testClient.auth["verify-code"].$post({
+        json: { code },
+      })
       expect(secondVerify.status).toBe(401)
       const data = await secondVerify.json()
-      expect(data).toHaveProperty("error")
+      expect(data.error).toBeTruthy()
     })
 
     it("期限切れの認証コードでエラーを返す", async () => {
@@ -151,74 +122,59 @@ describe("Auth API", () => {
         expiresAt: new Date(Date.now() - 60 * 1000), // 1分前に期限切れ
       })
 
-      const response = await SELF.fetch("http://localhost/auth/verify-code", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ code: expiredCode }),
+      const response = await testClient.auth["verify-code"].$post({
+        json: { code: expiredCode },
       })
 
       expect(response.status).toBe(401)
       const data = await response.json()
-      expect(data).toHaveProperty("error")
+      expect(data.error).toBeTruthy()
     })
   })
 
   describe("POST /auth/verify-token", () => {
     it("有効なJWTトークンを検証する", async () => {
       // まず認証コードを生成してトークンを取得
-      await SELF.fetch("http://localhost/auth/request-code", {
-        method: "POST",
-      })
+      await testClient.auth["request-code"].$post()
 
       const authCodes = await db.select().from(schema.authCodes)
       const code = authCodes[0].code
 
-      const verifyCodeResponse = await SELF.fetch(
-        "http://localhost/auth/verify-code",
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ code }),
-        },
-      )
+      const verifyCodeResponse = await testClient.auth["verify-code"].$post({
+        json: { code },
+      })
 
       const { token } = await verifyCodeResponse.json()
 
       // トークンを検証
-      const response = await SELF.fetch("http://localhost/auth/verify-token", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ token }),
+      const response = await testClient.auth["verify-token"].$post({
+        json: { token },
       })
 
       expect(response.status).toBe(200)
       const data = await response.json()
-      expect(data).toHaveProperty("success", true)
-      expect(data).toHaveProperty("valid", true)
+      expect(data.success).toBe(true)
+      expect(data.valid).toBe(true)
     })
 
     it("無効なJWTトークンでエラーを返す", async () => {
-      const response = await SELF.fetch("http://localhost/auth/verify-token", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ token: "invalid.token.here" }),
+      const response = await testClient.auth["verify-token"].$post({
+        json: { token: "invalid.token.here" },
       })
 
       expect(response.status).toBe(401)
       const data = await response.json()
-      expect(data).toHaveProperty("error")
+      expect(data.error).toBeTruthy()
     })
 
     it("トークンが提供されない場合にエラーを返す", async () => {
-      const response = await SELF.fetch("http://localhost/auth/verify-token", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({}),
+      const response = await testClient.auth["verify-token"].$post({
+        json: {},
       })
 
       expect(response.status).toBe(400)
       const data = await response.json()
-      expect(data).toHaveProperty("error")
+      expect(data.error).toBeTruthy()
     })
   })
 
@@ -239,40 +195,30 @@ describe("Auth API", () => {
       })
 
       // 有効な認証コードを取得（JWT認証用）
-      await SELF.fetch("http://localhost/auth/request-code", {
-        method: "POST",
-      })
+      await testClient.auth["request-code"].$post()
       const authCodes = await db.select().from(schema.authCodes)
-      const validCode = authCodes.find((c) => c.code.startsWith("OLDCODE")
-        || c.code.startsWith("NEWCODE")
-        ? false
-        : true)?.code
+      const validCode = authCodes.find((c) =>
+        c.code.startsWith("OLDCODE") || c.code.startsWith("NEWCODE")
+          ? false
+          : true,
+      )?.code
 
-      const verifyCodeResponse = await SELF.fetch(
-        "http://localhost/auth/verify-code",
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ code: validCode }),
-        },
-      )
+      const verifyCodeResponse = await testClient.auth["verify-code"].$post({
+        json: { code: validCode },
+      })
 
       const { token } = await verifyCodeResponse.json()
 
       // クリーンアップを実行
-      const response = await SELF.fetch(
-        "http://localhost/admin/auth/cleanup-codes",
-        {
-          method: "POST",
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
+      const response = await testClient.admin.auth["cleanup-codes"].$post({
+        header: {
+          Authorization: `Bearer ${token}`,
         },
-      )
+      })
 
       expect(response.status).toBe(200)
       const data = await response.json()
-      expect(data).toHaveProperty("success", true)
+      expect(data.success).toBe(true)
       expect(data.deletedCount).toBe(1) // 25時間前のもののみ削除される
 
       // データベースを確認
@@ -283,12 +229,7 @@ describe("Auth API", () => {
     })
 
     it("JWT認証なしではアクセスできない", async () => {
-      const response = await SELF.fetch(
-        "http://localhost/admin/auth/cleanup-codes",
-        {
-          method: "POST",
-        },
-      )
+      const response = await testClient.admin.auth["cleanup-codes"].$post()
 
       expect(response.status).toBe(401)
     })

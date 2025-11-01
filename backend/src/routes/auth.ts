@@ -4,7 +4,7 @@ import { eq, and, gt, lt } from "drizzle-orm"
 import { sign, verify } from "hono/jwt"
 import * as schema from "../db/schema"
 
-type Bindings = CloudflareBindings
+type Bindings = Cloudflare.Env
 
 /**
  * 8桁のランダムな認証コード（英大文字+数字）を生成
@@ -57,10 +57,7 @@ export const requestAuthCode = async (c: Context<{ Bindings: Bindings }>) => {
   // Discord Webhook URLを環境変数から取得
   const webhookUrl = c.env.DISCORD_WEBHOOK_URL
   if (!webhookUrl) {
-    return c.json(
-      { error: "Discord Webhook URLが設定されていません" },
-      500,
-    )
+    return c.json({ error: "Discord Webhook URLが設定されていません" }, 500)
   }
 
   // 8桁の認証コードを生成
@@ -80,13 +77,13 @@ export const requestAuthCode = async (c: Context<{ Bindings: Bindings }>) => {
     // Discord Webhookに送信
     await sendAuthCodeToDiscord(webhookUrl, code)
 
-    return c.json({ success: true, message: "認証コードをDiscordに送信しました" })
+    return c.json({
+      success: true,
+      message: "認証コードをDiscordに送信しました",
+    })
   } catch (error) {
     console.error("Failed to send auth code:", error)
-    return c.json(
-      { error: "認証コードの送信に失敗しました" },
-      500,
-    )
+    return c.json({ error: "認証コードの送信に失敗しました" }, 500)
   }
 }
 
@@ -102,7 +99,10 @@ export const verifyAuthCode = async (c: Context<{ Bindings: Bindings }>) => {
 
   // バリデーション: 8桁の英大文字+数字
   if (!code || typeof code !== "string" || !/^[A-Z0-9]{8}$/.test(code)) {
-    return c.json({ error: "認証コードは8桁の英数字（大文字）である必要があります" }, 400)
+    return c.json(
+      { error: "認証コードは8桁の英数字（大文字）である必要があります" },
+      400,
+    )
   }
 
   const now = new Date()
@@ -115,8 +115,8 @@ export const verifyAuthCode = async (c: Context<{ Bindings: Bindings }>) => {
       and(
         eq(schema.authCodes.code, code),
         eq(schema.authCodes.isUsed, false),
-        gt(schema.authCodes.expiresAt, now)
-      )
+        gt(schema.authCodes.expiresAt, now),
+      ),
     )
     .limit(1)
 
@@ -155,15 +155,15 @@ export const verifyAuthCode = async (c: Context<{ Bindings: Bindings }>) => {
     {
       sub: "admin",
       iat: Math.floor(Date.now() / 1000),
-      exp: Math.floor(Date.now() / 1000) + (7 * 24 * 60 * 60), // 7日
+      exp: Math.floor(Date.now() / 1000) + 7 * 24 * 60 * 60, // 7日
     },
-    jwtSecret
+    jwtSecret,
   )
 
   return c.json({
     success: true,
     message: "認証に成功しました",
-    token
+    token,
   })
 }
 
@@ -194,7 +194,7 @@ export const verifyToken = async (c: Context<{ Bindings: Bindings }>) => {
 
     return c.json({
       success: true,
-      valid: true
+      valid: true,
     })
   } catch (error) {
     return c.json({ error: "無効なトークンです" }, 401)
@@ -219,6 +219,6 @@ export const cleanupAuthCodes = async (c: Context<{ Bindings: Bindings }>) => {
   return c.json({
     success: true,
     message: `${result.length}件の期限切れ認証コードを削除しました`,
-    deletedCount: result.length
+    deletedCount: result.length,
   })
 }

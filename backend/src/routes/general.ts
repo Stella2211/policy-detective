@@ -1,6 +1,6 @@
 import type { Context } from "hono"
 
-type Bindings = CloudflareBindings
+type Bindings = Cloudflare.Env
 
 /**
  * GET / - APIルート

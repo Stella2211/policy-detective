@@ -8,7 +8,12 @@ import {
   getLogs,
   getStats,
 } from "./routes/admin"
-import { cleanupAuthCodes, requestAuthCode, verifyAuthCode, verifyToken } from "./routes/auth"
+import {
+  cleanupAuthCodes,
+  requestAuthCode,
+  verifyAuthCode,
+  verifyToken,
+} from "./routes/auth"
 import { createCard, deleteCard, getCards, updateCard } from "./routes/cards"
 import {
   createGame,
@@ -28,7 +33,7 @@ import {
 } from "./routes/rooms"
 import { jwtAuth } from "./middleware/jwtAuth"
 
-type Bindings = CloudflareBindings
+type Bindings = Cloudflare.Env
 
 // GameRoom Durable Objectをエクスポート
 export { GameRoom } from "./durable-objects/GameRoom"

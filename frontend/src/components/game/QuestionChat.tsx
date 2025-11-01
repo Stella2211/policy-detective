@@ -5,13 +5,13 @@ import { Input } from "../ui/input"
 import { Button } from "../ui/button"
 import { Badge } from "../ui/badge"
 import { ScrollArea } from "../ui/scroll-area"
-import type { QuestionInfo } from "../../types/websocket"
+import type { QuestionInfo, GameState } from "../../types/websocket"
 
 export interface QuestionChatProps {
   questions: QuestionInfo[]
   myRole?: "politician" | "detective" | "spectator" | null
   myPlayerId?: string | null
-  gameStatus?: "waiting" | "card_selection" | "questioning" | "finished"
+  gameStatus?: GameState["status"]
   questionsCount: number
   maxQuestions?: number
   onAskQuestion?: (questionText: string) => void
@@ -38,7 +38,7 @@ const answerColors = {
 export function QuestionChat({
   questions,
   myRole,
-  myPlayerId,
+  myPlayerId: _myPlayerId,
   gameStatus,
   questionsCount,
   maxQuestions = 3,
