@@ -131,7 +131,7 @@ describe("Rooms API", () => {
 
       expect(response.status).toBe(400)
       const error = await response.json()
-      expect(error.error).toContain("11枚未満")
+      expect(error.message).toContain("11枚未満")
     })
   })
 
@@ -254,7 +254,7 @@ describe("Rooms API", () => {
 
       expect(response.status).toBe(403)
       const error = await response.json()
-      expect(error.error).toBe("Invalid password")
+      expect(error.message).toBe("Invalid password")
     })
   })
 
