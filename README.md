@@ -368,7 +368,12 @@ cd admin && bun run test:coverage
 - `bun run test:frontend` - フロントエンドのテストのみ実行
 - `bun run test:admin` - 管理画面のテストのみ実行
 - `bun run test:images` - 画像サービスのテストのみ実行
-- `bun run check` - TypeScriptの型チェック
+- `bun run check` - 全ワークスペースの型チェック（`tsc --noEmit`）
+- `bun run check:root` - ルートディレクトリのみ型チェック
+- `bun run check:frontend` - フロントエンドのみ型チェック
+- `bun run check:backend` - バックエンドのみ型チェック
+- `bun run check:admin` - 管理画面のみ型チェック
+- `bun run check:images` - 画像サービスのみ型チェック
 - `bun run format` - コードフォーマット（Biome）
 
 ### フロントエンド（`frontend/`）
@@ -376,6 +381,7 @@ cd admin && bun run test:coverage
 - `bun run dev` - 開発サーバー起動（ポート3000）
 - `bun run build` - プロダクションビルド
 - `bun run serve` - ビルドしたアプリのプレビュー
+- `bun run check` - 型チェック（`tsc --noEmit`）
 - `bun run test` - テスト実行
 - `bun run test:watch` - テストをwatchモードで実行
 - `bun run test:coverage` - カバレッジ付きでテスト実行
@@ -384,6 +390,7 @@ cd admin && bun run test:coverage
 
 - `bun run dev` - 開発サーバー起動（ポート3001）
 - `bun run build` - プロダクションビルド
+- `bun run check` - 型チェック（`tsc --noEmit`）
 - `bun run test` - テスト実行
 - `bun run test:watch` - テストをwatchモードで実行
 - `bun run test:coverage` - カバレッジ付きでテスト実行
@@ -392,6 +399,7 @@ cd admin && bun run test:coverage
 
 - `bun run dev` - Wrangler開発サーバー起動
 - `bun run deploy` - Cloudflare Workersへデプロイ
+- `bun run check` - 型チェック（`tsc --noEmit`）
 - `bun run test` - テスト実行（Cloudflare Workers環境）
 - `bun run test:watch` - テストをwatchモードで実行
 - `bun run cf-typegen` - Cloudflareバインディングの型生成
@@ -404,6 +412,7 @@ cd admin && bun run test:coverage
 
 - `bun run dev` - Wrangler開発サーバー起動（ポート3002）
 - `bun run deploy` - Cloudflare Workersへデプロイ
+- `bun run check` - 型チェック（`tsc --noEmit`）
 - `bun run test` - テスト実行（Cloudflare Workers環境）
 - `bun run test:watch` - テストをwatchモードで実行
 
