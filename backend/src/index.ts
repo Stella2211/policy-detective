@@ -25,7 +25,7 @@ import {
   getRooms,
   joinRoom,
 } from "./routes/rooms"
-import { adminAuth } from "./middleware/adminAuth"
+import { jwtAuth } from "./middleware/jwtAuth"
 
 type Bindings = CloudflareBindings
 
@@ -38,8 +38,8 @@ const app = new Hono<{ Bindings: Bindings }>()
 app.use("*", logger())
 app.use("*", cors())
 
-// 管理者エンドポイント用の認証ミドルウェア
-app.use("/admin/*", adminAuth)
+// 管理者エンドポイント用のJWT認証ミドルウェア
+app.use("/admin/*", jwtAuth)
 
 const routes = app
   .get("/", getRoot)
@@ -55,9 +55,11 @@ const routes = app
   .get("/games/:id", getGame)
   .put("/games/:id", updateGame)
   .get("/games/:id/questions", getGameQuestions)
-  .post("/admin/auth/request-code", requestAuthCode)
-  .post("/admin/auth/verify-code", verifyAuthCode)
-  .post("/admin/auth/verify-token", verifyToken)
+  // 認証エンドポイント（未保護）
+  .post("/auth/request-code", requestAuthCode)
+  .post("/auth/verify-code", verifyAuthCode)
+  .post("/auth/verify-token", verifyToken)
+  // 管理者エンドポイント（adminAuthミドルウェアで保護）
   .post("/admin/auth/cleanup-codes", cleanupAuthCodes)
   .get("/admin/stats", getStats)
   .get("/admin/logs", getLogs)

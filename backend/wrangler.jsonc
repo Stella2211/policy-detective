@@ -79,9 +79,9 @@
    * Note: Use secrets to store sensitive data.
    * https://developers.cloudflare.com/workers/configuration/secrets/
    *
-   * 管理者API認証:
-   * - ローカル開発: .env ファイルに ADMIN_API_KEY を設定
-   * - 本番環境: wrangler secret put ADMIN_API_KEY を実行
+   * 管理者認証:
+   * - ローカル開発: .env ファイルに JWT_SECRET と DISCORD_WEBHOOK_URL を設定
+   * - 本番環境: wrangler secret put JWT_SECRET と wrangler secret put DISCORD_WEBHOOK_URL を実行
    */
   /**
    * Static Assets

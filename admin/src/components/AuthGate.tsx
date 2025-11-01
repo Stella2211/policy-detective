@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react"
 import { useMutation } from "@tanstack/react-query"
-import { client } from "../lib/client"
+import { client, AUTH_TOKEN_KEY } from "../lib/client"
 import { Button } from "./ui/button"
 import { Input } from "./ui/input"
 import {
@@ -14,8 +14,6 @@ import {
 import { Alert, AlertDescription } from "./ui/alert"
 import { Loader2, Shield } from "lucide-react"
 import { toast } from "sonner"
-
-const AUTH_TOKEN_KEY = "admin_auth_token"
 
 interface VerifyCodeResponse {
   success: boolean
@@ -51,7 +49,7 @@ export function AuthGate({ children }: AuthGateProps) {
       }
 
       try {
-        const res = await client.admin.auth["verify-token"].$post({
+        const res = await client.auth["verify-token"].$post({
           json: { token: storedToken },
         })
 
@@ -79,7 +77,7 @@ export function AuthGate({ children }: AuthGateProps) {
   // 認証コード要求のミューテーション
   const requestCodeMutation = useMutation({
     async mutationFn() {
-      const res = await client.admin.auth["request-code"].$post()
+      const res = await client.auth["request-code"].$post()
       if (!res.ok) {
         const error = (await res.json()) as ErrorResponse
         throw new Error(error.error || "認証コードの送信に失敗しました")
@@ -97,7 +95,7 @@ export function AuthGate({ children }: AuthGateProps) {
   // 認証コード検証のミューテーション
   const verifyCodeMutation = useMutation({
     async mutationFn(code: string) {
-      const res = await client.admin.auth["verify-code"].$post({
+      const res = await client.auth["verify-code"].$post({
         json: { code },
       })
       if (!res.ok) {

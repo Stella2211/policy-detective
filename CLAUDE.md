@@ -36,11 +36,12 @@
 ### 管理画面（`/admin`）
 - **TanStack Start**: フロントエンドと同じスタック
 - **React 19 + Tailwind CSS v4 + shadcn/ui**: UIコンポーネント
-- **Discord Webhook認証（実装済み）**:
+- **Discord Webhook + JWT認証（実装済み）**:
   - 簡易認証システム（8桁の英数字コード、15分有効期限）
   - Discord Webhookで認証コードを送信
-  - JWT トークンによる認証状態管理
+  - JWT トークンによる認証状態管理（7日間有効）
   - AuthGateコンポーネント（`admin/src/components/AuthGate.tsx`）
+  - 認証後のAPI呼び出しはJWTトークンをBearerトークンとして送信
 - カード情報管理（追加、編集、削除）
 - **画像アップロード機能（実装済み）**:
   - ドラッグ&ドロップ対応
@@ -120,10 +121,11 @@ policy-detective/
 │   │   │   └── cards.tsx    # カード管理画面（画像アップロード機能含む）
 │   │   ├── components/      # 再利用可能なコンポーネント
 │   │   │   ├── ui/          # shadcn/uiコンポーネント
+│   │   │   ├── AuthGate.tsx # 認証ゲートコンポーネント
 │   │   │   └── ImageUpload.tsx  # 画像アップロードコンポーネント（ドラッグ&ドロップ対応）
 │   │   └── lib/             # ユーティリティ関数
-│   │       └── client.ts    # API クライアント（自動でX-Admin-API-Keyヘッダーを付与）
-│   ├── .env.example         # 環境変数のサンプル（VITE_ADMIN_API_KEY含む）
+│   │       └── client.ts    # API クライアント（/admin/*へのリクエストに自動でJWTトークンを付与）
+│   ├── .env.example         # 環境変数のサンプル（現在は不要）
 │   └── package.json
 │
 ├── backend/
@@ -134,6 +136,7 @@ policy-detective/
 │   │   │   ├── cards.ts     # カード関連API
 │   │   │   ├── rooms.ts     # ルーム関連API
 │   │   │   ├── games.ts     # ゲーム関連API
+│   │   │   ├── auth.ts      # 認証関連API（コード生成、検証、トークン検証）
 │   │   │   └── admin/       # 管理画面用API（統計、ログ、ゲーム管理）
 │   │   │       ├── index.ts # 管理ルートの統合エクスポート
 │   │   │       ├── stats.ts # 統計情報API
@@ -141,7 +144,7 @@ policy-detective/
 │   │   │       ├── games.ts # ゲーム管理API
 │   │   │       └── utils.ts # 共通ユーティリティ関数
 │   │   ├── middleware/      # ミドルウェア
-│   │   │   └── adminAuth.ts # 管理者API認証ミドルウェア
+│   │   │   └── jwtAuth.ts   # JWT認証ミドルウェア（/admin/*エンドポイントを保護）
 │   │   ├── durable-objects/ # Durable Objects実装
 │   │   │   └── GameRoom.ts  # ゲームルーム用WebSocket管理
 │   │   ├── types/
@@ -155,7 +158,7 @@ policy-detective/
 │   ├── drizzle.config.ts    # Drizzle設定
 │   ├── wrangler.jsonc       # Cloudflare Workers設定（Durable Objects含む）
 │   ├── worker-configuration.d.ts  # Cloudflareバインディング型定義
-│   ├── .env.example         # 環境変数のサンプル（ADMIN_API_KEY含む）
+│   ├── .env.example         # 環境変数のサンプル（JWT_SECRET, DISCORD_WEBHOOK_URL）
 │   ├── README.md            # バックエンドのドキュメント
 │   └── package.json
 │
@@ -1009,24 +1012,32 @@ export function GamePlay({ roomId, roomName, displayName, cards }: GamePlayProps
    - 認証コードは8桁の英数字（大文字）で、15分の有効期限
    - 認証成功時にJWTトークンを発行し、localStorageで管理
 5. **管理者API認証（実装済み）**
-   - すべての`/admin/*`エンドポイントはAPIキー認証が必要
-   - APIキーは環境変数`ADMIN_API_KEY`で管理
-   - **ローカル開発環境の設定**:
+   - **認証フロー**:
+     1. ユーザーが管理画面にアクセス
+     2. Discord Webhookで8桁の認証コードを送信
+     3. ユーザーが認証コードを入力
+     4. バックエンドがJWTトークン（7日間有効）を発行
+     5. 以降のAPI呼び出しにJWTトークンを使用
+   - **エンドポイント**:
+     - `/auth/request-code`: 認証コード生成・送信（未保護）
+     - `/auth/verify-code`: 認証コード検証・JWTトークン発行（未保護）
+     - `/auth/verify-token`: JWTトークン検証（未保護）
+     - `/admin/*`: 管理者API（JWT認証で保護）
+   - **環境変数**:
      ```bash
      # backend/.env
-     ADMIN_API_KEY=your_secure_api_key_here
-
-     # admin/.env
-     VITE_ADMIN_API_KEY=your_secure_api_key_here
+     JWT_SECRET=your_jwt_secret_key_at_least_64_characters_long
+     DISCORD_WEBHOOK_URL=https://discord.com/api/webhooks/your_webhook_url
      ```
    - **本番環境の設定**:
      ```bash
      # Cloudflare Workers Secretsとして設定
      cd backend
-     wrangler secret put ADMIN_API_KEY
+     wrangler secret put JWT_SECRET
+     wrangler secret put DISCORD_WEBHOOK_URL
      ```
-   - 管理画面のクライアント（`admin/src/lib/client.ts`）は自動的に`X-Admin-API-Key`ヘッダーを付与
-   - 認証ミドルウェア: `backend/src/middleware/adminAuth.ts`
+   - 管理画面のクライアント（`admin/src/lib/client.ts`）は自動的に`Authorization: Bearer <token>`ヘッダーを付与
+   - JWT認証ミドルウェア: `backend/src/middleware/jwtAuth.ts`
 
 ## 🗄️ データベーススキーマ詳細
 
