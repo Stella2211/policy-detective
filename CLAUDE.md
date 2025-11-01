@@ -60,6 +60,31 @@
   - `GET /:key`: ファイルキーから画像を取得
 - **ポート**: 3002（開発環境）
 
+### テスト環境（すべてのサービス）
+- **Vitest v3.0.5**: モダンで高速なテストフレームワーク
+- **@cloudflare/vitest-pool-workers**: Cloudflare Workers環境でのテスト実行（backend/images）
+- **@testing-library/react**: Reactコンポーネントのテスト（frontend/admin）
+- **@testing-library/jest-dom**: DOMマッチャー（frontend/admin）
+- **jsdom**: ブラウザ環境のエミュレート（frontend/admin）
+
+#### テストファイルの配置
+- テストファイルは実装ファイルと同じディレクトリに配置
+- 命名規則: `*.test.ts` または `*.test.tsx`
+- 例: `src/routes/cards.ts` → `src/routes/cards.test.ts`
+
+#### 実装済みのテスト
+**バックエンド**:
+- `backend/src/routes/cards.test.ts` - カードAPI（CRUD）
+- `backend/src/routes/rooms.test.ts` - ルームAPI（作成、参加、カード割り当て）
+
+**フロントエンド**:
+- `frontend/src/hooks/useGameWebSocket.test.ts` - WebSocketフック
+- `frontend/src/components/CreateRoomDialog.test.tsx` - ルーム作成ダイアログ
+- `frontend/src/lib/utils.test.ts` - ユーティリティ関数
+
+**画像サービス**:
+- `images/src/index.test.ts` - 画像API（アップロード、取得、バリデーション）
+
 ## 🔑 重要なファイルと役割
 
 ```
@@ -84,7 +109,8 @@ policy-detective/
 │   │   │   └── websocket.ts # WebSocketメッセージ型定義（バックエンドと共有）
 │   │   ├── lib/
 │   │   │   ├── utils.ts     # ユーティリティ関数
-│   │   │   └── client.ts    # API クライアント（Hono RPC）
+│   │   │   ├── client.ts    # API クライアント（Hono RPC）
+│   │   │   └── userId.ts    # ユーザーID管理（localStorage）
 │   │   └── router.tsx       # ルーター設定
 │   └── package.json
 │
@@ -96,6 +122,8 @@ policy-detective/
 │   │   │   ├── ui/          # shadcn/uiコンポーネント
 │   │   │   └── ImageUpload.tsx  # 画像アップロードコンポーネント（ドラッグ&ドロップ対応）
 │   │   └── lib/             # ユーティリティ関数
+│   │       └── client.ts    # API クライアント（自動でX-Admin-API-Keyヘッダーを付与）
+│   ├── .env.example         # 環境変数のサンプル（VITE_ADMIN_API_KEY含む）
 │   └── package.json
 │
 ├── backend/
@@ -107,6 +135,8 @@ policy-detective/
 │   │   │   ├── rooms.ts     # ルーム関連API
 │   │   │   ├── games.ts     # ゲーム関連API
 │   │   │   └── admin.ts     # 管理画面用API（統計、ログ、カード管理）
+│   │   ├── middleware/      # ミドルウェア
+│   │   │   └── adminAuth.ts # 管理者API認証ミドルウェア
 │   │   ├── durable-objects/ # Durable Objects実装
 │   │   │   └── GameRoom.ts  # ゲームルーム用WebSocket管理
 │   │   ├── types/
@@ -120,6 +150,7 @@ policy-detective/
 │   ├── drizzle.config.ts    # Drizzle設定
 │   ├── wrangler.jsonc       # Cloudflare Workers設定（Durable Objects含む）
 │   ├── worker-configuration.d.ts  # Cloudflareバインディング型定義
+│   ├── .env.example         # 環境変数のサンプル（ADMIN_API_KEY含む）
 │   ├── README.md            # バックエンドのドキュメント
 │   └── package.json
 │
@@ -206,12 +237,40 @@ policy-detective/
    const client = hc<AppType>('http://localhost:8787')
    ```
 
-4. **ルートの追加**（TanStack Router）
+4. **テストの作成**（推奨）
+
+   実装と同時にテストを作成することを推奨します：
+
+   ```typescript
+   // backend/src/routes/cards.test.ts
+   import { describe, it, expect, beforeEach } from "vitest"
+   import { SELF } from "cloudflare:test"
+
+   describe("Cards API", () => {
+     beforeEach(async () => {
+       // テスト前のセットアップ
+     })
+
+     it("should return all cards", async () => {
+       const response = await SELF.fetch("http://localhost/cards")
+       expect(response.status).toBe(200)
+       // ... アサーション
+     })
+   })
+   ```
+
+   テスト実行：
+   ```bash
+   cd backend && bun run test        # 一度実行
+   cd backend && bun run test:watch  # watchモード
+   ```
+
+5. **ルートの追加**（TanStack Router）
    - `frontend/src/routes/`に新しいファイルを作成
    - ファイル名がURLパスに対応（`about.tsx` → `/about`）
    - サーバが起動されている場合、自動的にテンプレートが生成されます
 
-5. **UIコンポーネントの追加**
+6. **UIコンポーネントの追加**
    - shadcn/uiのコンポーネントは`frontend/src/components/ui/`に配置済み
    - 必要に応じて追加
    - 今後の更新を容易にするため、`ui/`フォルダ内のコンポーネントは直接編集しないことを推奨
@@ -729,6 +788,7 @@ export type MessageType =
 
 export interface JoinMessage {
   type: "join"
+  userId: string // ユーザーの永続的なID
   displayName: string
 }
 
@@ -871,6 +931,40 @@ export function GamePlay({ roomId, roomName, displayName, cards }: GamePlayProps
   - 観戦者: 閲覧のみ
 - **コンポーネント分離**: 各機能を独立したコンポーネントに分割（CardGrid、QuestionChat、PlayerList、ConnectionStatus）
 
+#### ページリロード時の再接続機能（実装済み）
+
+ページをリロードしても、プレイヤーの役割を維持したまま再接続できる仕組みを実装しています。
+
+**仕組み**:
+1. **ユーザーID管理**:
+   - 初回アクセス時に`crypto.randomUUID()`でユーザーIDを生成
+   - localStorageに永続化（キー: `policy-detective-user-id`）
+   - `getUserId()`関数（`frontend/src/lib/userId.ts`）で管理
+
+2. **JoinMessageの拡張**:
+   ```typescript
+   export interface JoinMessage {
+     type: "join"
+     userId: string // ユーザーの永続的なID
+     displayName: string
+   }
+   ```
+
+3. **バックエンドの再接続処理**（`GameRoom.handleJoin()`）:
+   - `userId`で既存セッションを検索
+   - 存在する場合は役割を維持したまま再接続
+   - セッションIDとゲーム状態内のプレイヤーIDを更新
+   - 他のプレイヤーに再参加を通知
+
+4. **データベーススキーマ**:
+   - `player_sessions`テーブルに`user_id`カラムを追加
+   - マイグレーション: `backend/drizzle/migrations/0003_add_user_id.sql`
+
+**利点**:
+- 政治家がページをリロードしても、ゲームを継続可能
+- ネットワーク切断後の復帰がスムーズ
+- 役割の自動再割り当てを防止
+
 ## 📝 コーディング規約
 
 1. **命名規則**
@@ -909,6 +1003,25 @@ export function GamePlay({ roomId, roomName, displayName, cards }: GamePlayProps
    - 本番環境: `wrangler secret put DISCORD_WEBHOOK_URL`でシークレットを設定
    - 認証コードは6桁の数字で、有効期限なし（一度使用すると使用済みになる）
    - localStorageで認証状態を永続化
+5. **管理者API認証（実装済み）**
+   - すべての`/admin/*`エンドポイントはAPIキー認証が必要
+   - APIキーは環境変数`ADMIN_API_KEY`で管理
+   - **ローカル開発環境の設定**:
+     ```bash
+     # backend/.env
+     ADMIN_API_KEY=your_secure_api_key_here
+
+     # admin/.env
+     VITE_ADMIN_API_KEY=your_secure_api_key_here
+     ```
+   - **本番環境の設定**:
+     ```bash
+     # Cloudflare Workers Secretsとして設定
+     cd backend
+     wrangler secret put ADMIN_API_KEY
+     ```
+   - 管理画面のクライアント（`admin/src/lib/client.ts`）は自動的に`X-Admin-API-Key`ヘッダーを付与
+   - 認証ミドルウェア: `backend/src/middleware/adminAuth.ts`
 
 ## 🗄️ データベーススキーマ詳細
 

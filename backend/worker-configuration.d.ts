@@ -12,6 +12,7 @@ declare namespace Cloudflare {
     DISCORD_WEBHOOK_URL: string
     JWT_SECRET: string
     ENVIRONMENT: string
+    ADMIN_API_KEY: string
   }
 }
 interface CloudflareBindings extends Cloudflare.Env {}

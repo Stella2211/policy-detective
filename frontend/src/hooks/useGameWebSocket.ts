@@ -6,6 +6,7 @@ import type {
   GameState,
   PlayerRole,
 } from "../types/websocket"
+import { getUserId } from "../lib/userId"
 
 export interface UseGameWebSocketOptions {
   roomId: string
@@ -135,10 +136,14 @@ export function useGameWebSocket(
       setIsConnected(true)
       setConnectionError(null)
 
+      // ユーザーIDを取得（localStorageから取得または新規生成）
+      const userId = getUserId()
+
       // 参加メッセージを送信
       ws.send(
         JSON.stringify({
           type: "join",
+          userId,
           displayName: displayNameRef.current,
         }),
       )
