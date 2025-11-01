@@ -1,8 +1,9 @@
-import { useState, useEffect, useCallback } from "react"
+import { useState, useEffect, useCallback, useRef } from "react"
 import { useNavigate } from "@tanstack/react-router"
 import { useGameWebSocket } from "../../hooks/useGameWebSocket"
 import { CardGrid, type CardData } from "./CardGrid"
 import { QuestionChat } from "./QuestionChat"
+import { QuestionDialog } from "./QuestionDialog"
 import { PlayerList } from "./PlayerList"
 import { ConnectionStatus } from "./ConnectionStatus"
 import { GameResult } from "./GameResult"
@@ -19,6 +20,7 @@ import {
 import { Card, CardContent, CardHeader, CardTitle } from "../ui/card"
 import { Badge } from "../ui/badge"
 import { Crown, Search } from "lucide-react"
+import type { QuestionInfo } from "../../types/websocket"
 
 export interface GamePlayProps {
   roomId: string
@@ -41,6 +43,8 @@ export function GamePlay({
     number | null
   >(null)
   const [showGameResult, setShowGameResult] = useState(false)
+  const [currentQuestion, setCurrentQuestion] = useState<QuestionInfo | null>(null)
+  const shownQuestionIds = useRef<Set<string>>(new Set())
 
   const handleWebSocketClose = useCallback(() => {
     setShowDisconnectDialog(true)
@@ -116,12 +120,39 @@ export function GamePlay({
     navigate({ to: "/rooms" })
   }, [disconnect, navigate])
 
+  // 質問ダイアログを閉じる
+  const handleCloseQuestionDialog = useCallback(() => {
+    setCurrentQuestion(null)
+  }, [])
+
   // ゲームステータスが finished になったらリザルトを表示
   useEffect(() => {
     if (gameState?.status === "finished" && !showGameResult) {
       setShowGameResult(true)
     }
   }, [gameState?.status, showGameResult])
+
+  // 政治家の場合、新しい未回答の質問が来たらダイアログに表示
+  useEffect(() => {
+    if (myRole === "politician" && gameState?.questions) {
+      // まだ表示していない未回答の質問を探す
+      const newUnansweredQuestion = gameState.questions.find(
+        (q) => !q.answer && !shownQuestionIds.current.has(q.id)
+      )
+
+      if (newUnansweredQuestion) {
+        setCurrentQuestion(newUnansweredQuestion)
+        shownQuestionIds.current.add(newUnansweredQuestion.id)
+      }
+    }
+  }, [myRole, gameState?.questions])
+
+  // 現在表示中の質問に回答があった場合、ダイアログを閉じる
+  useEffect(() => {
+    if (currentQuestion?.answer) {
+      setCurrentQuestion(null)
+    }
+  }, [currentQuestion?.answer])
 
   // ゲームステータスメッセージ
   const getStatusMessage = () => {
@@ -392,6 +423,15 @@ export function GamePlay({
             onReturnToRoomList={handleReturnToRoomList}
           />
         )}
+
+      {/* 質問ダイアログ（政治家用） */}
+      {myRole === "politician" && (
+        <QuestionDialog
+          question={currentQuestion}
+          onAnswer={answerQuestion}
+          onClose={handleCloseQuestionDialog}
+        />
+      )}
     </div>
   )
 }

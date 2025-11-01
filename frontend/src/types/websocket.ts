@@ -4,6 +4,11 @@
 
 export type PlayerRole = "politician" | "detective" | "spectator"
 
+/**
+ * 回答タイプ
+ */
+export type AnswerType = "yes" | "probably_yes" | "probably_no" | "no"
+
 export type MessageType =
   | "join" // プレイヤーがルームに参加
   | "leave" // プレイヤーがルームから退出
@@ -38,7 +43,7 @@ export interface QuestionInfo {
   questionText: string
   askerPlayerId: string
   askerDisplayName: string
-  answer?: "yes" | "probably_yes" | "probably_no" | "no"
+  answer?: AnswerType
   answeredAt?: string
 }
 
@@ -96,7 +101,7 @@ export interface QuestionMessage {
 export interface AnswerMessage {
   type: "answer"
   questionId: string
-  answer: "yes" | "probably_yes" | "probably_no" | "no"
+  answer: AnswerType
 }
 
 /**
@@ -172,7 +177,7 @@ export interface QuestionNotification {
 export interface AnswerNotification {
   type: "answer"
   questionId: string
-  answer: "yes" | "probably_yes" | "probably_no" | "no"
+  answer: AnswerType
 }
 
 /**
