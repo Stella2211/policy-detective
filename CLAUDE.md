@@ -37,9 +37,9 @@
 - **TanStack Start**: フロントエンドと同じスタック
 - **React 19 + Tailwind CSS v4 + shadcn/ui**: UIコンポーネント
 - **Discord Webhook認証（実装済み）**:
-  - 簡易認証システム（6桁の数字コード）
+  - 簡易認証システム（8桁の英数字コード、15分有効期限）
   - Discord Webhookで認証コードを送信
-  - localStorageで認証状態を永続化（有効期限なし）
+  - JWT トークンによる認証状態管理
   - AuthGateコンポーネント（`admin/src/components/AuthGate.tsx`）
 - カード情報管理（追加、編集、削除）
 - **画像アップロード機能（実装済み）**:
@@ -999,10 +999,10 @@ export function GamePlay({ roomId, roomName, displayName, cards }: GamePlayProps
 
 4. **管理画面認証**
    - Discord Webhook経由の簡易認証システム
-   - 開発環境: `backend/.dev.vars`に`DISCORD_WEBHOOK_URL`を設定
-   - 本番環境: `wrangler secret put DISCORD_WEBHOOK_URL`でシークレットを設定
-   - 認証コードは6桁の数字で、有効期限なし（一度使用すると使用済みになる）
-   - localStorageで認証状態を永続化
+   - 開発環境: `backend/.dev.vars`に`DISCORD_WEBHOOK_URL`と`JWT_SECRET`を設定
+   - 本番環境: `wrangler secret put DISCORD_WEBHOOK_URL`と`wrangler secret put JWT_SECRET`でシークレットを設定
+   - 認証コードは8桁の英数字（大文字）で、15分の有効期限
+   - 認証成功時にJWTトークンを発行し、localStorageで管理
 5. **管理者API認証（実装済み）**
    - すべての`/admin/*`エンドポイントはAPIキー認証が必要
    - APIキーは環境変数`ADMIN_API_KEY`で管理
@@ -1068,9 +1068,9 @@ export function GamePlay({ roomId, roomName, displayName, cards }: GamePlayProps
 
 ### authCodes（認証コード）
 - Discord Webhook経由の管理画面認証コードを管理
-- 6桁の数字コード、有効期限なし
+- 8桁の英数字（大文字）コード、15分の有効期限
 - 一度使用されると使用済みフラグが立つ
-- フィールド: id, code, isUsed, usedAt, createdAt
+- フィールド: id, code, isUsed, expiresAt, usedAt, createdAt
 
 ## 📚 参考リソース
 

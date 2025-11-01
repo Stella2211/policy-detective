@@ -1,6 +1,6 @@
 import type { Context } from "hono"
 import { drizzle } from "drizzle-orm/d1"
-import { eq, and, gt } from "drizzle-orm"
+import { eq, and, gt, lt } from "drizzle-orm"
 import { sign, verify } from "hono/jwt"
 import * as schema from "../db/schema"
 
@@ -70,15 +70,15 @@ export const requestAuthCode = async (c: Context<{ Bindings: Bindings }>) => {
   const expiresAt = new Date(Date.now() + 15 * 60 * 1000)
 
   try {
-    // Discord Webhookに送信
-    await sendAuthCodeToDiscord(webhookUrl, code)
-
-    // データベースに保存
+    // データベースに保存（先に保存してからDiscordに送信）
     await db.insert(schema.authCodes).values({
       code,
       isUsed: false,
       expiresAt,
     })
+
+    // Discord Webhookに送信
+    await sendAuthCodeToDiscord(webhookUrl, code)
 
     return c.json({ success: true, message: "認証コードをDiscordに送信しました" })
   } catch (error) {
@@ -150,11 +150,12 @@ export const verifyAuthCode = async (c: Context<{ Bindings: Bindings }>) => {
     return c.json({ error: "サーバー設定エラー" }, 500)
   }
 
-  // JWTトークンを生成（有効期限なし）
+  // JWTトークンを生成（7日間の有効期限）
   const token = await sign(
     {
       sub: "admin",
       iat: Math.floor(Date.now() / 1000),
+      exp: Math.floor(Date.now() / 1000) + (7 * 24 * 60 * 60), // 7日
     },
     jwtSecret
   )
@@ -198,4 +199,26 @@ export const verifyToken = async (c: Context<{ Bindings: Bindings }>) => {
   } catch (error) {
     return c.json({ error: "無効なトークンです" }, 401)
   }
+}
+
+/**
+ * POST /admin/auth/cleanup-codes
+ * 期限切れの認証コードを削除（24時間以上前に期限切れになったもの）
+ */
+export const cleanupAuthCodes = async (c: Context<{ Bindings: Bindings }>) => {
+  const db = drizzle(c.env.policy_detective_db, { schema })
+
+  // 24時間以上前に期限切れになった認証コードを削除
+  const cutoffTime = new Date(Date.now() - 24 * 60 * 60 * 1000)
+
+  const result = await db
+    .delete(schema.authCodes)
+    .where(lt(schema.authCodes.expiresAt, cutoffTime))
+    .returning()
+
+  return c.json({
+    success: true,
+    message: `${result.length}件の期限切れ認証コードを削除しました`,
+    deletedCount: result.length
+  })
 }
