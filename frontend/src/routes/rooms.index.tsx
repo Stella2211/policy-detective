@@ -90,7 +90,10 @@ function RoomsPage() {
             </p>
           </div>
 
-          <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
+          <Dialog
+            open={isCreateDialogOpen}
+            onOpenChange={setIsCreateDialogOpen}
+          >
             <DialogTrigger asChild>
               <Button size="lg" className="gap-2">
                 <Plus className="w-5 h-5" />
@@ -179,11 +182,15 @@ function RoomsPage() {
               <Card
                 key={room.id}
                 className="hover:shadow-lg transition-shadow cursor-pointer"
-                onClick={() => navigate({ to: "/rooms/$id", params: { id: room.id } })}
+                onClick={() =>
+                  navigate({ to: "/rooms/$id", params: { id: room.id } })
+                }
               >
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2">
-                    {!room.isPublic && <Lock className="w-4 h-4 text-gray-500" />}
+                    {!room.isPublic && (
+                      <Lock className="w-4 h-4 text-gray-500" />
+                    )}
                     {room.name}
                   </CardTitle>
                   <CardDescription className="flex items-center gap-2">
@@ -205,7 +212,9 @@ function RoomsPage() {
         ) : (
           <Card>
             <CardContent className="py-12 text-center">
-              <p className="text-gray-500">現在マッチング中のルームはありません</p>
+              <p className="text-gray-500">
+                現在マッチング中のルームはありません
+              </p>
               <p className="text-sm text-gray-400 mt-2">
                 新しくルームを作成してみましょう
               </p>

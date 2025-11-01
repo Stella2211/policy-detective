@@ -57,7 +57,7 @@ import {
 } from "./routes/rooms"
 import { jwtAuth } from "./middleware/jwtAuth"
 
-type Bindings = CloudflareBindings
+type Bindings = Cloudflare.Env
 
 // GameRoom Durable Objectをエクスポート
 export { GameRoom } from "./durable-objects/GameRoom"

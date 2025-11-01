@@ -1,17 +1,15 @@
 import { describe, it, expect, beforeEach } from "vitest"
-import { SELF } from "cloudflare:test"
+import { env } from "cloudflare:test"
 import { drizzle } from "drizzle-orm/d1"
+import { eq } from "drizzle-orm"
 import * as schema from "../db/schema"
+import { testClient } from "../test-helpers"
 
 describe("Rooms API", () => {
   let db: ReturnType<typeof drizzle<typeof schema>>
 
   beforeEach(async () => {
-    // Get D1 database instance from test environment
-    const env = await SELF.fetch("http://localhost").then(
-      (res) => res as unknown as { env: { policy_detective_db: D1Database } },
-    )
-    db = drizzle(env.env.policy_detective_db, { schema })
+    db = drizzle(env.policy_detective_db, { schema })
 
     // Clean up tables before each test
     await db.delete(schema.roomCards)
@@ -21,7 +19,7 @@ describe("Rooms API", () => {
 
   describe("GET /rooms", () => {
     it("should return empty array when no rooms exist", async () => {
-      const response = await SELF.fetch("http://localhost/rooms")
+      const response = await testClient.rooms.$get()
       expect(response.status).toBe(200)
 
       const rooms = await response.json()
@@ -47,7 +45,7 @@ describe("Rooms API", () => {
         },
       ])
 
-      const response = await SELF.fetch("http://localhost/rooms")
+      const response = await testClient.rooms.$get()
       expect(response.status).toBe(200)
 
       const rooms = await response.json()
@@ -79,21 +77,14 @@ describe("Rooms API", () => {
         maxPlayers: 3,
       }
 
-      const response = await SELF.fetch("http://localhost/rooms", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(newRoom),
+      const response = await testClient.rooms.$post({
+        json: newRoom,
       })
 
       expect(response.status).toBe(201)
 
       const room = await response.json()
-      expect(room).toHaveProperty("id")
-      expect(room).toHaveProperty("name")
-      expect(room).toHaveProperty("isPublic")
-      expect(typeof room.id).toBe("string")
-      expect(typeof room.name).toBe("string")
-      expect(typeof room.isPublic).toBe("boolean")
+      expect(room.id).toBeDefined()
       expect(room.name).toBe(newRoom.name)
       expect(room.isPublic).toBe(true)
 
@@ -101,7 +92,7 @@ describe("Rooms API", () => {
       const roomCards = await db
         .select()
         .from(schema.roomCards)
-        .where(schema.roomCards.roomId === room.id)
+        .where(eq(schema.roomCards.roomId, room.id))
       expect(roomCards).toHaveLength(11)
     })
 
@@ -115,18 +106,13 @@ describe("Rooms API", () => {
         maxPlayers: 2,
       }
 
-      const response = await SELF.fetch("http://localhost/rooms", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(newRoom),
+      const response = await testClient.rooms.$post({
+        json: newRoom,
       })
 
       expect(response.status).toBe(201)
 
       const room = await response.json()
-      expect(room).toHaveProperty("isPublic")
-      expect(room).toHaveProperty("password")
-      expect(typeof room.isPublic).toBe("boolean")
       expect(room.isPublic).toBe(false)
       expect(room.password).toBe(newRoom.password)
     })
@@ -135,20 +121,16 @@ describe("Rooms API", () => {
       // Setup with only 5 cards (less than required 11)
       await setupTestCards(5)
 
-      const response = await SELF.fetch("http://localhost/rooms", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
+      const response = await testClient.rooms.$post({
+        json: {
           name: "Test Room",
           isPublic: true,
           maxPlayers: 3,
-        }),
+        },
       })
 
       expect(response.status).toBe(400)
       const error = await response.json()
-      expect(error).toHaveProperty("error")
-      expect(typeof error.error).toBe("string")
       expect(error.error).toContain("11枚未満")
     })
   })
@@ -185,27 +167,22 @@ describe("Rooms API", () => {
         })),
       )
 
-      const response = await SELF.fetch(
-        `http://localhost/rooms/${roomId}`,
-      )
+      const response = await testClient.rooms[":id"].$get({
+        param: { id: roomId },
+      })
       expect(response.status).toBe(200)
 
       const room = await response.json()
-      expect(room).toHaveProperty("id")
-      expect(room).toHaveProperty("name")
-      expect(room).toHaveProperty("cards")
-      expect(typeof room.id).toBe("string")
-      expect(typeof room.name).toBe("string")
-      expect(Array.isArray(room.cards)).toBe(true)
       expect(room.id).toBe(roomId)
       expect(room.name).toBe("Test Room")
+      expect(Array.isArray(room.cards)).toBe(true)
       expect(room.cards).toHaveLength(11)
     })
 
     it("should return 404 for non-existent room", async () => {
-      const response = await SELF.fetch(
-        "http://localhost/rooms/non-existent-id",
-      )
+      const response = await testClient.rooms[":id"].$get({
+        param: { id: "non-existent-id" },
+      })
       expect(response.status).toBe(404)
     })
   })
@@ -221,24 +198,15 @@ describe("Rooms API", () => {
         maxPlayers: 3,
       })
 
-      const response = await SELF.fetch(
-        `http://localhost/rooms/${roomId}/join`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ displayName: "Player 1" }),
-        },
-      )
+      const response = await testClient.rooms[":id"].join.$post({
+        param: { id: roomId },
+        json: { displayName: "Player 1" },
+      })
 
       expect(response.status).toBe(201)
 
       const session = await response.json()
-      expect(session).toHaveProperty("id")
-      expect(session).toHaveProperty("roomId")
-      expect(session).toHaveProperty("displayName")
-      expect(typeof session.id).toBe("string")
-      expect(typeof session.roomId).toBe("string")
-      expect(typeof session.displayName).toBe("string")
+      expect(session.id).toBeDefined()
       expect(session.roomId).toBe(roomId)
       expect(session.displayName).toBe("Player 1")
     })
@@ -254,17 +222,13 @@ describe("Rooms API", () => {
         maxPlayers: 3,
       })
 
-      const response = await SELF.fetch(
-        `http://localhost/rooms/${roomId}/join`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            displayName: "Player 1",
-            password: "secret",
-          }),
+      const response = await testClient.rooms[":id"].join.$post({
+        param: { id: roomId },
+        json: {
+          displayName: "Player 1",
+          password: "secret",
         },
-      )
+      })
 
       expect(response.status).toBe(201)
     })
@@ -280,22 +244,16 @@ describe("Rooms API", () => {
         maxPlayers: 3,
       })
 
-      const response = await SELF.fetch(
-        `http://localhost/rooms/${roomId}/join`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            displayName: "Player 1",
-            password: "wrong",
-          }),
+      const response = await testClient.rooms[":id"].join.$post({
+        param: { id: roomId },
+        json: {
+          displayName: "Player 1",
+          password: "wrong",
         },
-      )
+      })
 
       expect(response.status).toBe(403)
       const error = await response.json()
-      expect(error).toHaveProperty("error")
-      expect(typeof error.error).toBe("string")
       expect(error.error).toBe("Invalid password")
     })
   })
@@ -310,28 +268,20 @@ describe("Rooms API", () => {
         maxPlayers: 3,
       })
 
-      const response = await SELF.fetch(
-        `http://localhost/rooms/${roomId}`,
-        {
-          method: "DELETE",
-        },
-      )
+      const response = await testClient.rooms[":id"].$delete({
+        param: { id: roomId },
+      })
 
       expect(response.status).toBe(200)
 
       const result = await response.json()
-      expect(result).toHaveProperty("message")
-      expect(typeof result.message).toBe("string")
       expect(result.message).toBe("Room deleted successfully")
     })
 
     it("should return 404 for non-existent room", async () => {
-      const response = await SELF.fetch(
-        "http://localhost/rooms/non-existent-id",
-        {
-          method: "DELETE",
-        },
-      )
+      const response = await testClient.rooms[":id"].$delete({
+        param: { id: "non-existent-id" },
+      })
 
       expect(response.status).toBe(404)
     })

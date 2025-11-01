@@ -1,7 +1,7 @@
 import type { Context } from "hono"
 import * as schema from "../../db/schema"
 
-type Bindings = CloudflareBindings
+type Bindings = Cloudflare.Env
 
 /**
  * 画像URLのベースURLを取得

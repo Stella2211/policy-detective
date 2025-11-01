@@ -5,7 +5,7 @@ import { drizzle } from "drizzle-orm/d1"
 import * as schema from "../../db/schema"
 import { createLogSchema, getLogsQuerySchema } from "../../schemas/admin"
 
-type Bindings = CloudflareBindings
+type Bindings = Cloudflare.Env
 
 /**
  * GET /admin/logs - 管理ログ一覧を取得

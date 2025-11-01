@@ -3,7 +3,6 @@ import { Users, MessageCircleQuestion, Trophy, Sparkles } from "lucide-react"
 import { Button } from "../components/ui/button"
 import {
   Card,
-  CardContent,
   CardDescription,
   CardHeader,
   CardTitle,
@@ -90,7 +89,9 @@ function HomePage() {
           <CardHeader>
             <div className="flex items-center gap-3 mb-2">
               <Users className="w-8 h-8 text-blue-600" />
-              <CardTitle className="text-gray-900 text-2xl">プレイ人数</CardTitle>
+              <CardTitle className="text-gray-900 text-2xl">
+                プレイ人数
+              </CardTitle>
             </div>
             <CardDescription className="text-gray-700 text-lg">
               <div className="space-y-2">

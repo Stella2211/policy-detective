@@ -35,11 +35,7 @@ describe("CreateRoomDialog", () => {
   const renderComponent = (props = {}) => {
     return render(
       <QueryClientProvider client={queryClient}>
-        <CreateRoomDialog
-          open={true}
-          onOpenChange={vi.fn()}
-          {...props}
-        />
+        <CreateRoomDialog open={true} onOpenChange={vi.fn()} {...props} />
       </QueryClientProvider>,
     )
   }
@@ -49,7 +45,9 @@ describe("CreateRoomDialog", () => {
 
     expect(screen.getByText("新しいルームを作成")).toBeInTheDocument()
     expect(screen.getByLabelText("ルーム名")).toBeInTheDocument()
-    expect(screen.getByLabelText("最大プレイヤー数（探偵役）")).toBeInTheDocument()
+    expect(
+      screen.getByLabelText("最大プレイヤー数（探偵役）"),
+    ).toBeInTheDocument()
     expect(screen.getByLabelText("公開ルーム")).toBeInTheDocument()
   })
 

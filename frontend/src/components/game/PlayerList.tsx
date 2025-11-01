@@ -15,18 +15,6 @@ const roleIcons = {
   spectator: Eye,
 }
 
-const roleLabels = {
-  politician: "政治家",
-  detective: "探偵",
-  spectator: "観戦者",
-}
-
-const roleColors = {
-  politician: "bg-purple-100 text-purple-700 border-purple-300",
-  detective: "bg-blue-100 text-blue-700 border-blue-300",
-  spectator: "bg-gray-100 text-gray-700 border-gray-300",
-}
-
 export function PlayerList({ players, myPlayerId }: PlayerListProps) {
   // 役割ごとにグループ化
   const politician = players.find((p) => p.role === "politician")
@@ -81,7 +69,10 @@ export function PlayerList({ players, myPlayerId }: PlayerListProps) {
         <div className="flex items-center gap-2">
           <Users className="w-5 h-5 text-blue-600" />
           <CardTitle className="text-gray-900 text-xl">プレイヤー</CardTitle>
-          <Badge variant="outline" className="bg-gray-100 text-gray-700 border-gray-300">
+          <Badge
+            variant="outline"
+            className="bg-gray-100 text-gray-700 border-gray-300"
+          >
             {players.length}
           </Badge>
         </div>

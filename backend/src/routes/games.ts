@@ -5,7 +5,7 @@ import { drizzle } from "drizzle-orm/d1"
 import * as schema from "../db/schema"
 import { createGameSchema, updateGameSchema, gameIdParamSchema } from "../schemas/games"
 
-type Bindings = CloudflareBindings
+type Bindings = Cloudflare.Env
 
 /**
  * GET /games - ゲーム一覧を取得

@@ -5,7 +5,7 @@ import { drizzle } from "drizzle-orm/d1"
 import * as schema from "../db/schema"
 import { createRoomSchema, joinRoomSchema, roomIdParamSchema } from "../schemas/rooms"
 
-type Bindings = CloudflareBindings
+type Bindings = Cloudflare.Env
 
 /**
  * GET /rooms - マッチング中のルーム一覧を取得

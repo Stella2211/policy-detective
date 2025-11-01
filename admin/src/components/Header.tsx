@@ -1,7 +1,14 @@
 import { Link } from "@tanstack/react-router"
 
 import { useState } from "react"
-import { Home, Menu, CreditCard, BarChart3, FileText, X, Gamepad2 } from "lucide-react"
+import {
+  Menu,
+  CreditCard,
+  BarChart3,
+  FileText,
+  X,
+  Gamepad2,
+} from "lucide-react"
 
 export default function Header() {
   const [isOpen, setIsOpen] = useState(false)

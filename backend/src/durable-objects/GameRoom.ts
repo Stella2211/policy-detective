@@ -34,7 +34,7 @@ export class GameRoom extends DurableObject {
   private gameState: GameState | null
   private roomId: string
 
-  constructor(ctx: DurableObjectState, env: CloudflareBindings) {
+  constructor(ctx: DurableObjectState, env: Cloudflare.Env) {
     super(ctx, env)
     this.sessions = new Map()
     this.gameState = null
@@ -64,16 +64,24 @@ export class GameRoom extends DurableObject {
 
     // 一時的なプレイヤーIDを生成（接続時）
     const tempPlayerId = crypto.randomUUID()
-    console.log(`[WS-CONNECT] New WebSocket connection: tempPlayerId=${tempPlayerId}`)
+    console.log(
+      `[WS-CONNECT] New WebSocket connection: tempPlayerId=${tempPlayerId}`,
+    )
 
     // メッセージハンドラーを設定
     server.addEventListener("message", async (event: MessageEvent) => {
       try {
         const message = JSON.parse(event.data as string) as ClientMessage
-        console.log(`[WS-MESSAGE] Received message from ${tempPlayerId}:`, message.type)
+        console.log(
+          `[WS-MESSAGE] Received message from ${tempPlayerId}:`,
+          message.type,
+        )
         await this.handleMessage(tempPlayerId, message, server)
       } catch (error) {
-        console.error(`[WS-ERROR] Failed to process message from ${tempPlayerId}:`, error)
+        console.error(
+          `[WS-ERROR] Failed to process message from ${tempPlayerId}:`,
+          error,
+        )
         this.sendError(
           server,
           `Failed to process message: ${error instanceof Error ? error.message : "Unknown error"}`,
@@ -89,7 +97,9 @@ export class GameRoom extends DurableObject {
 
     // エラー時の処理
     server.addEventListener("error", () => {
-      console.log(`[WS-ERROR-EVENT] WebSocket error: tempPlayerId=${tempPlayerId}`)
+      console.log(
+        `[WS-ERROR-EVENT] WebSocket error: tempPlayerId=${tempPlayerId}`,
+      )
       this.handleDisconnect(tempPlayerId)
     })
 
@@ -141,7 +151,9 @@ export class GameRoom extends DurableObject {
     message: JoinMessage,
     socket: WebSocket,
   ): Promise<void> {
-    console.log(`[JOIN] Player joining - playerId=${playerId}, userId=${message.userId}, displayName=${message.displayName}`)
+    console.log(
+      `[JOIN] Player joining - playerId=${playerId}, userId=${message.userId}, displayName=${message.displayName}`,
+    )
     console.log(`[JOIN] Current sessions count: ${this.sessions.size}`)
 
     // userIdの形式を検証
@@ -160,7 +172,9 @@ export class GameRoom extends DurableObject {
       if (session.userId === message.userId) {
         existingSession = session
         existingPlayerId = id
-        console.log(`[JOIN] Found existing session for userId=${message.userId}, existingPlayerId=${existingPlayerId}`)
+        console.log(
+          `[JOIN] Found existing session for userId=${message.userId}, existingPlayerId=${existingPlayerId}`,
+        )
         break
       }
     }
@@ -170,7 +184,9 @@ export class GameRoom extends DurableObject {
       console.log(`[JOIN] Handling reconnection for userId=${message.userId}`)
       // 古い接続を切断
       try {
-        console.log(`[JOIN] Closing old socket for existingPlayerId=${existingPlayerId}`)
+        console.log(
+          `[JOIN] Closing old socket for existingPlayerId=${existingPlayerId}`,
+        )
         existingSession.socket.close()
       } catch (e) {
         console.error(`[JOIN-ERROR] Failed to close old socket:`, e)
@@ -234,7 +250,9 @@ export class GameRoom extends DurableObject {
     }
 
     // 新規参加の場合
-    console.log(`[JOIN] Handling new join for displayName=${message.displayName}, userId=${message.userId}`)
+    console.log(
+      `[JOIN] Handling new join for displayName=${message.displayName}, userId=${message.userId}`,
+    )
     // 同じ表示名の古い接続を削除（userIdが異なる場合）
     const toRemove: string[] = []
     for (const [existingId, existingSession] of this.sessions) {
@@ -242,7 +260,9 @@ export class GameRoom extends DurableObject {
         existingSession.info.displayName === message.displayName &&
         existingSession.userId !== message.userId
       ) {
-        console.log(`[JOIN] Found duplicate displayName, closing old session: existingId=${existingId}, displayName=${existingSession.info.displayName}`)
+        console.log(
+          `[JOIN] Found duplicate displayName, closing old session: existingId=${existingId}, displayName=${existingSession.info.displayName}`,
+        )
         // 古い接続を切断
         try {
           existingSession.socket.close()
@@ -284,7 +304,9 @@ export class GameRoom extends DurableObject {
       info: playerInfo,
       userId: message.userId,
     })
-    console.log(`[JOIN] Session added for playerId=${playerId}, total sessions: ${this.sessions.size}`)
+    console.log(
+      `[JOIN] Session added for playerId=${playerId}, total sessions: ${this.sessions.size}`,
+    )
 
     // ゲーム状態を初期化または更新
     if (!this.gameState) {
@@ -311,13 +333,17 @@ export class GameRoom extends DurableObject {
     // 役割を自動割り当て
     console.log(`[JOIN] Assigning roles...`)
     this.assignRoles()
-    console.log(`[JOIN] Roles assigned - detectives: ${this.gameState.detectivePlayerIds.length}, spectators: ${this.gameState.spectatorPlayerIds.length}`)
+    console.log(
+      `[JOIN] Roles assigned - detectives: ${this.gameState.detectivePlayerIds.length}, spectators: ${this.gameState.spectatorPlayerIds.length}`,
+    )
 
     // DBにセッション情報を保存
     await this.saveSessionToDB(playerId, playerInfo, message.userId)
 
     // 参加したプレイヤーに現在の状態を送信
-    console.log(`[JOIN] Sending role_assigned to playerId=${playerId}, role=${playerInfo.role}`)
+    console.log(
+      `[JOIN] Sending role_assigned to playerId=${playerId}, role=${playerInfo.role}`,
+    )
     this.sendToPlayer(playerId, {
       type: "role_assigned",
       role: playerInfo.role,
@@ -336,7 +362,9 @@ export class GameRoom extends DurableObject {
       },
       playerId,
     )
-    console.log(`[JOIN] Player successfully joined: displayName=${playerInfo.displayName}, role=${playerInfo.role}`)
+    console.log(
+      `[JOIN] Player successfully joined: displayName=${playerInfo.displayName}, role=${playerInfo.role}`,
+    )
   }
 
   /**
@@ -369,7 +397,7 @@ export class GameRoom extends DurableObject {
     })
 
     // 政治家以外にカード選択待ちメッセージを送信
-    for (const [id, s] of this.sessions) {
+    for (const [id] of this.sessions) {
       if (id !== playerId) {
         this.sendToPlayer(id, {
           type: "waiting_card_selection",
@@ -555,11 +583,15 @@ export class GameRoom extends DurableObject {
       return
     }
 
-    console.log(`[DISCONNECT] Disconnecting user: displayName=${session.info.displayName}, userId=${session.userId}, role=${session.info.role}`)
+    console.log(
+      `[DISCONNECT] Disconnecting user: displayName=${session.info.displayName}, userId=${session.userId}, role=${session.info.role}`,
+    )
 
     // セッションから削除
     this.sessions.delete(playerId)
-    console.log(`[DISCONNECT] Session deleted. Remaining sessions: ${this.sessions.size}`)
+    console.log(
+      `[DISCONNECT] Session deleted. Remaining sessions: ${this.sessions.size}`,
+    )
 
     // ゲーム状態から削除
     if (this.gameState) {
@@ -603,7 +635,10 @@ export class GameRoom extends DurableObject {
       if (!session) continue
 
       // ホストプレイヤー（政治家）はスキップ
-      if (session.info.isHost || playerId === this.gameState.politicianPlayerId) {
+      if (
+        session.info.isHost ||
+        playerId === this.gameState.politicianPlayerId
+      ) {
         continue
       }
 

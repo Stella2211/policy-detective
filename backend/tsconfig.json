@@ -1,4 +1,10 @@
 {
+  "include": [
+    "src/**/*",
+    "worker-configuration.d.ts",
+    "cloudflare-test-env.d.ts"
+  ],
+  "exclude": ["node_modules"],
   "compilerOptions": {
     "composite": true,
     "target": "ESNext",
@@ -9,6 +15,13 @@
     "lib": ["ESNext"],
     "jsx": "react-jsx",
     "jsxImportSource": "hono/jsx",
-    "types": ["./worker-configuration.d.ts"]
+    "types": [
+      "@cloudflare/vitest-pool-workers",
+      "./worker-configuration.d.ts",
+      "./cloudflare-test-env.d.ts"
+    ],
+    "declaration": true,
+    "emitDeclarationOnly": true,
+    "outDir": "./dist"
   }
 }
