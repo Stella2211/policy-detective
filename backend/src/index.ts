@@ -8,6 +8,7 @@ import {
   getLogs,
   getStats,
 } from "./routes/admin"
+import { cleanupAuthCodes, requestAuthCode, verifyAuthCode, verifyToken } from "./routes/auth"
 import { createCard, deleteCard, getCards, updateCard } from "./routes/cards"
 import {
   createGame,
@@ -54,6 +55,10 @@ const routes = app
   .get("/games/:id", getGame)
   .put("/games/:id", updateGame)
   .get("/games/:id/questions", getGameQuestions)
+  .post("/admin/auth/request-code", requestAuthCode)
+  .post("/admin/auth/verify-code", verifyAuthCode)
+  .post("/admin/auth/verify-token", verifyToken)
+  .post("/admin/auth/cleanup-codes", cleanupAuthCodes)
   .get("/admin/stats", getStats)
   .get("/admin/logs", getLogs)
   .post("/admin/logs", createLog)

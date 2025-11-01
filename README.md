@@ -29,10 +29,10 @@
   - ⚡ [TanStack Start](https://tanstack.com/router) - フロントエンドと同じスタック
   - ⚛️ React 19
   - 🎨 Tailwind CSS v4 + [shadcn/ui](https://ui.shadcn.com/)
+  - 🔐 Discord Webhook認証（実装済み）
   - カード情報管理（追加、編集、削除）
   - 統計情報の表示
   - アクセスログの確認
-  - Discord Webhook認証（予定）
 
 - **バックエンド**
   - 🔥 [Hono](https://hono.dev/) - 軽量で高速なWebフレームワーク
@@ -91,6 +91,28 @@ bunx wrangler r2 bucket create policy-detective-card-images
 # バケット名は images/wrangler.jsonc で設定済み
 ```
 
+### 4. Discord Webhook URLとJWT Secretの設定（管理画面を使う場合）
+
+```bash
+# backend/.dev.vars ファイルを作成して以下の環境変数を設定
+# DISCORD_WEBHOOK_URL=https://discord.com/api/webhooks/YOUR_WEBHOOK_ID/YOUR_WEBHOOK_TOKEN
+# JWT_SECRET=your-secure-random-string-here
+
+# 本番環境では以下のコマンドでシークレットとして設定
+cd backend
+bunx wrangler secret put DISCORD_WEBHOOK_URL
+bunx wrangler secret put JWT_SECRET
+```
+
+Discord Webhook URLの取得方法:
+1. Discordサーバーの設定 → 連携サービス → ウェブフック
+2. 「新しいウェブフック」をクリック
+3. ウェブフックURLをコピー
+
+JWT_SECRETの生成方法:
+```bash
+# ランダムな文字列を生成（例）
+openssl rand -base64 32
 ### 4. 環境変数の設定
 
 管理画面を使用する場合、APIキーの設定が必要です。
@@ -188,6 +210,7 @@ Drizzle ORMとCloudflare D1を使用してデータを管理します。
 - **questions**: 質問・回答履歴（質問内容、回答、質問者）
 - **playerSessions**: プレイヤーセッション（接続状態、役割）
 - **adminLogs**: 管理画面アクセスログ
+- **authCodes**: 管理画面認証コード（Discord Webhook経由、8桁英数字、15分有効期限）
 
 詳細は`backend/src/db/schema.ts`を参照してください。
 
@@ -236,6 +259,10 @@ Hono RPCを使用すると、バックエンドのAPIをフロントエンドか
 - `PUT /games/:id` - ゲーム更新（結果記録）
 - `GET /games/:id/questions` - ゲームの質問・回答一覧取得
 
+**管理画面**
+- `POST /admin/auth/request-code` - 認証コード要求（Discord Webhookへ送信、8桁英数字、15分有効）
+- `POST /admin/auth/verify-code` - 認証コード検証（成功時にJWTトークンを返す）
+- `POST /admin/auth/verify-token` - JWTトークン検証
 **管理画面（認証必須）**
 
 すべての管理画面APIは`X-Admin-API-Key`ヘッダーによる認証が必要です。
@@ -428,9 +455,9 @@ bun run build
 - [x] 統計情報の表示（API実装済み）
 - [x] 画像ホスティングサーバーの実装（Cloudflare R2実装済み）
 - [x] 管理画面の画像アップロード機能（ドラッグ&ドロップ対応）
+- [x] Discord Webhook認証（実装済み）
 - [ ] WebSocket通信（Cloudflare Durable Objects）
 - [ ] リアルタイム質問・回答機能
-- [ ] Discord Webhook認証
 - [ ] フロントエンドのゲーム画面実装
 - [ ] モバイル対応
 

@@ -46,7 +46,18 @@
       "tag": "v1",
       "new_sqlite_classes": ["GameRoom"]
     }
-  ]
+  ],
+  /**
+   * Environment Variables
+   * https://developers.cloudflare.com/workers/wrangler/configuration/#environment-variables
+   *
+   * Secrets (set using wrangler secret put):
+   * - DISCORD_WEBHOOK_URL: Discord webhook URL for auth codes
+   * - JWT_SECRET: Secret key for JWT token signing
+   */
+  "vars": {
+    "ENVIRONMENT": "development"
+  }
   /**
    * Smart Placement
    * Docs: https://developers.cloudflare.com/workers/configuration/smart-placement/#smart-placement

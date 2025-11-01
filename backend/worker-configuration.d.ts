@@ -9,6 +9,9 @@ declare namespace Cloudflare {
     policy_detective_db: D1Database
     ASSETS: Fetcher
     GAME_ROOM: DurableObjectNamespace
+    DISCORD_WEBHOOK_URL: string
+    JWT_SECRET: string
+    ENVIRONMENT: string
     ADMIN_API_KEY: string
   }
 }
