@@ -1,6 +1,12 @@
 import { Users, UserCheck, Play } from "lucide-react"
 import { Button } from "../ui/button"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../ui/card"
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "../ui/card"
 import type { PlayerInfo } from "../../types/websocket"
 
 interface MatchingScreenProps {
@@ -9,7 +15,11 @@ interface MatchingScreenProps {
   onStartGame: () => void
 }
 
-export function MatchingScreen({ players, isHost, onStartGame }: MatchingScreenProps) {
+export function MatchingScreen({
+  players,
+  isHost,
+  onStartGame,
+}: MatchingScreenProps) {
   const politician = players.find((p) => p.role === "politician")
   const detectives = players.filter((p) => p.role === "detective")
   const spectators = players.filter((p) => p.role === "spectator")
@@ -34,7 +44,9 @@ export function MatchingScreen({ players, isHost, onStartGame }: MatchingScreenP
           <div className="space-y-4">
             {/* 政治家 */}
             <div>
-              <h3 className="text-sm font-semibold text-gray-700 mb-2">政治家（ホスト）</h3>
+              <h3 className="text-sm font-semibold text-gray-700 mb-2">
+                政治家（ホスト）
+              </h3>
               {politician ? (
                 <div className="flex items-center gap-2 p-3 bg-blue-50 rounded-lg">
                   <UserCheck className="w-5 h-5 text-blue-600" />
@@ -63,12 +75,16 @@ export function MatchingScreen({ players, isHost, onStartGame }: MatchingScreenP
                       className="flex items-center gap-2 p-3 bg-green-50 rounded-lg"
                     >
                       <UserCheck className="w-5 h-5 text-green-600" />
-                      <span className="font-medium">{detective.displayName}</span>
+                      <span className="font-medium">
+                        {detective.displayName}
+                      </span>
                     </div>
                   ))}
                 </div>
               ) : (
-                <p className="text-gray-500 text-sm">探偵役の参加を待っています...</p>
+                <p className="text-gray-500 text-sm">
+                  探偵役の参加を待っています...
+                </p>
               )}
             </div>
 
@@ -85,7 +101,9 @@ export function MatchingScreen({ players, isHost, onStartGame }: MatchingScreenP
                       className="flex items-center gap-2 p-3 bg-gray-50 rounded-lg"
                     >
                       <Users className="w-5 h-5 text-gray-600" />
-                      <span className="font-medium">{spectator.displayName}</span>
+                      <span className="font-medium">
+                        {spectator.displayName}
+                      </span>
                     </div>
                   ))}
                 </div>

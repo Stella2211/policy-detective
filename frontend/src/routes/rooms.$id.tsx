@@ -13,7 +13,6 @@ import {
 } from "../components/ui/card"
 import { Input } from "../components/ui/input"
 import { Label } from "../components/ui/label"
-import { Badge } from "../components/ui/badge"
 import { GamePlay } from "../components/game/GamePlay"
 import { MatchingScreen } from "../components/game/MatchingScreen"
 import { CardSelectionScreen } from "../components/game/CardSelectionScreen"
@@ -234,7 +233,8 @@ function RoomDetailPage() {
     )
   }
 
-  const isHost = players.find((p) => p.displayName === joinedDisplayName)?.isHost || false
+  const isHost =
+    players.find((p) => p.displayName === joinedDisplayName)?.isHost || false
 
   return (
     <div className="min-h-screen bg-white">
@@ -252,7 +252,12 @@ function RoomDetailPage() {
           </Link>
           <h1 className="text-3xl font-bold text-gray-900">{room.name}</h1>
           <p className="text-gray-600 mt-1">
-            役割: {myRole === "politician" ? "政治家" : myRole === "detective" ? "探偵" : "観戦者"}
+            役割:{" "}
+            {myRole === "politician"
+              ? "政治家"
+              : myRole === "detective"
+                ? "探偵"
+                : "観戦者"}
           </p>
         </div>
 
@@ -285,6 +290,7 @@ function RoomDetailPage() {
             myRole={myRole}
             players={players}
             gameState={gameState}
+            selectCard={selectCard}
             askQuestion={askQuestion}
             answerQuestion={answerQuestion}
             guessCard={guessCard}
@@ -300,7 +306,9 @@ function RoomDetailPage() {
             <CardContent>
               <div className="text-center py-8">
                 <p className="text-2xl font-bold mb-4">
-                  {gameState.result === "detective_win" ? "探偵の勝利！" : "政治家の勝利！"}
+                  {gameState.result === "detective_win"
+                    ? "探偵の勝利！"
+                    : "政治家の勝利！"}
                 </p>
                 <p className="text-gray-600 mb-6">
                   {gameState.result === "detective_win"
@@ -309,9 +317,15 @@ function RoomDetailPage() {
                 </p>
                 {gameState.selectedCardId && room.cards && (
                   <div className="mb-4">
-                    <p className="text-sm text-gray-500 mb-2">選ばれたカード:</p>
+                    <p className="text-sm text-gray-500 mb-2">
+                      選ばれたカード:
+                    </p>
                     <p className="text-lg font-semibold">
-                      {room.cards.find((c) => c.id === gameState.selectedCardId)?.title}
+                      {
+                        room.cards.find(
+                          (c) => c.id === gameState.selectedCardId,
+                        )?.title
+                      }
                     </p>
                   </div>
                 )}
@@ -327,7 +341,10 @@ function RoomDetailPage() {
       </div>
 
       {/* 切断ダイアログ */}
-      <Dialog open={showDisconnectDialog} onOpenChange={setShowDisconnectDialog}>
+      <Dialog
+        open={showDisconnectDialog}
+        onOpenChange={setShowDisconnectDialog}
+      >
         <DialogContent>
           <DialogHeader>
             <DialogTitle>接続が切断されました</DialogTitle>

@@ -22,7 +22,7 @@ export interface CardGridProps {
   onCardClick?: (cardId: number) => void
   isClickable?: boolean
   myRole?: "politician" | "detective" | "spectator" | null
-  gameStatus?: "waiting" | "card_selection" | "questioning" | "finished"
+  gameStatus?: "matching" | "card_selecting" | "questioning" | "finished"
 }
 
 export function CardGrid({
@@ -47,7 +47,7 @@ export function CardGrid({
         const isGuessed = guessedCardId === card.id
         const showClickable =
           isClickable &&
-          ((myRole === "politician" && gameStatus === "card_selection") ||
+          ((myRole === "politician" && gameStatus === "card_selecting") ||
             (myRole === "detective" && gameStatus === "questioning"))
 
         return (

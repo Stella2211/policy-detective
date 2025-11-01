@@ -25,7 +25,7 @@ describe("QuestionDialog", () => {
         question={mockQuestion}
         onAnswer={mockOnAnswer}
         onClose={mockOnClose}
-      />
+      />,
     )
 
     await waitFor(() => {
@@ -33,7 +33,9 @@ describe("QuestionDialog", () => {
     })
 
     expect(screen.getByText(mockQuestion.questionText)).toBeInTheDocument()
-    expect(screen.getByText(`${mockQuestion.askerDisplayName}さんからの質問`)).toBeInTheDocument()
+    expect(
+      screen.getByText(`${mockQuestion.askerDisplayName}さんからの質問`),
+    ).toBeInTheDocument()
   })
 
   it("質問がnullの場合、何もレンダリングしない", () => {
@@ -42,7 +44,7 @@ describe("QuestionDialog", () => {
         question={null}
         onAnswer={mockOnAnswer}
         onClose={mockOnClose}
-      />
+      />,
     )
 
     expect(container.firstChild).toBeNull()
@@ -60,7 +62,7 @@ describe("QuestionDialog", () => {
         question={answeredQuestion}
         onAnswer={mockOnAnswer}
         onClose={mockOnClose}
-      />
+      />,
     )
 
     expect(screen.queryByText("新しい質問が届きました")).not.toBeInTheDocument()
@@ -72,7 +74,7 @@ describe("QuestionDialog", () => {
         question={mockQuestion}
         onAnswer={mockOnAnswer}
         onClose={mockOnClose}
-      />
+      />,
     )
 
     await waitFor(() => {
@@ -92,7 +94,7 @@ describe("QuestionDialog", () => {
         question={mockQuestion}
         onAnswer={mockOnAnswer}
         onClose={mockOnClose}
-      />
+      />,
     )
 
     await waitFor(() => {
@@ -112,7 +114,7 @@ describe("QuestionDialog", () => {
         question={mockQuestion}
         onAnswer={mockOnAnswer}
         onClose={mockOnClose}
-      />
+      />,
     )
 
     await waitFor(() => {
@@ -132,7 +134,7 @@ describe("QuestionDialog", () => {
         question={mockQuestion}
         onAnswer={mockOnAnswer}
         onClose={mockOnClose}
-      />
+      />,
     )
 
     await waitFor(() => {
@@ -152,7 +154,7 @@ describe("QuestionDialog", () => {
         question={mockQuestion}
         onAnswer={mockOnAnswer}
         onClose={mockOnClose}
-      />
+      />,
     )
 
     await waitFor(() => {
@@ -168,7 +170,7 @@ describe("QuestionDialog", () => {
         question={mockQuestion}
         onAnswer={mockOnAnswer}
         onClose={mockOnClose}
-      />
+      />,
     )
 
     await waitFor(() => {

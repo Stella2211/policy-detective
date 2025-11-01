@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { client } from "../lib/client"
+import { authenticatedFetch, client } from "../lib/client"
 import { useState } from "react"
 import {
   Card,
@@ -36,8 +36,8 @@ type CardData = {
   imageKey: string | null
   imageUrl: string | null
   isActive: boolean
-  createdAt: Date
-  updatedAt: Date
+  createdAt: string
+  updatedAt: string
 }
 
 function CardsPage() {
@@ -56,14 +56,18 @@ function CardsPage() {
     async queryFn() {
       const res = await client.cards.$get()
       if (!res.ok) throw new Error("Failed to fetch cards")
-      return (await res.json()) as CardData[]
+      return await res.json()
     },
   })
 
   const createMutation = useMutation({
     async mutationFn(data: typeof formData) {
-      const res = await client.admin.cards.$post({
-        json: data,
+      const res = await authenticatedFetch("/admin/cards", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(data),
       })
       if (!res.ok) throw new Error("Failed to create card")
       return await res.json()
@@ -82,9 +86,13 @@ function CardsPage() {
 
   const updateMutation = useMutation({
     async mutationFn(data: { id: number } & typeof formData) {
-      const res = await client.admin.cards[":id"].$put({
-        param: { id: data.id.toString() },
-        json: data,
+      const { id, ...updateData } = data
+      const res = await authenticatedFetch(`/admin/cards/${id}`, {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(updateData),
       })
       if (!res.ok) throw new Error("Failed to update card")
       return await res.json()
@@ -103,8 +111,8 @@ function CardsPage() {
 
   const deleteMutation = useMutation({
     async mutationFn(id: number) {
-      const res = await client.admin.cards[":id"].$delete({
-        param: { id: id.toString() },
+      const res = await authenticatedFetch(`/admin/cards/${id}`, {
+        method: "DELETE",
       })
       if (!res.ok) throw new Error("Failed to delete card")
       return await res.json()
@@ -208,7 +216,6 @@ function CardsPage() {
                   <div className="space-y-2">
                     <Label>画像（オプション）</Label>
                     <ImageUpload
-                      imageKey={formData.imageKey}
                       imageUrl={
                         formData.imageKey
                           ? `${import.meta.env.MODE === "production" ? "https://images.policy-detective.starry-night.dev" : "http://localhost:3002"}/${formData.imageKey}`
@@ -359,7 +366,6 @@ function CardsPage() {
                             <div className="space-y-2">
                               <Label>画像（オプション）</Label>
                               <ImageUpload
-                                imageKey={formData.imageKey}
                                 imageUrl={
                                   formData.imageKey
                                     ? `${import.meta.env.MODE === "production" ? "https://images.policy-detective.starry-night.dev" : "http://localhost:3002"}/${formData.imageKey}`

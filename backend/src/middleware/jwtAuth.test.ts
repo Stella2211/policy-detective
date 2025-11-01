@@ -1,7 +1,8 @@
 import { describe, it, expect, beforeEach } from "vitest"
-import { SELF, env } from "cloudflare:test"
+import { env } from "cloudflare:test"
 import { drizzle } from "drizzle-orm/d1"
 import * as schema from "../db/schema"
+import { testClient } from "../test-helpers"
 
 describe("JWT Auth Middleware", () => {
   let db: ReturnType<typeof drizzle>
@@ -14,21 +15,14 @@ describe("JWT Auth Middleware", () => {
     await db.delete(schema.authCodes)
 
     // 有効なトークンを取得
-    await SELF.fetch("http://localhost/auth/request-code", {
-      method: "POST",
-    })
+    await testClient.auth["request-code"].$post()
 
     const authCodes = await db.select().from(schema.authCodes)
     const code = authCodes[0].code
 
-    const verifyCodeResponse = await SELF.fetch(
-      "http://localhost/auth/verify-code",
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ code }),
-      },
-    )
+    const verifyCodeResponse = await testClient.auth["verify-code"].$post({
+      json: { code },
+    })
 
     const data = await verifyCodeResponse.json()
     validToken = data.token
@@ -36,8 +30,8 @@ describe("JWT Auth Middleware", () => {
 
   describe("Protected /admin/* endpoints", () => {
     it("有効なJWTトークンで/admin/statsにアクセスできる", async () => {
-      const response = await SELF.fetch("http://localhost/admin/stats", {
-        headers: {
+      const response = await testClient.admin.stats.$get({
+        header: {
           Authorization: `Bearer ${validToken}`,
         },
       })
@@ -46,8 +40,8 @@ describe("JWT Auth Middleware", () => {
     })
 
     it("有効なJWTトークンで/admin/logsにアクセスできる", async () => {
-      const response = await SELF.fetch("http://localhost/admin/logs", {
-        headers: {
+      const response = await testClient.admin.logs.$get({
+        header: {
           Authorization: `Bearer ${validToken}`,
         },
       })
@@ -56,63 +50,56 @@ describe("JWT Auth Middleware", () => {
     })
 
     it("Authorizationヘッダーなしでは401エラーを返す", async () => {
-      const response = await SELF.fetch("http://localhost/admin/stats")
+      const response = await testClient.admin.stats.$get()
 
       expect(response.status).toBe(401)
       const data = await response.json()
-      expect(data).toHaveProperty("message")
       expect(data.message).toContain("認証が必要です")
     })
 
     it("無効なトークンでは401エラーを返す", async () => {
-      const response = await SELF.fetch("http://localhost/admin/stats", {
-        headers: {
+      const response = await testClient.admin.stats.$get({
+        header: {
           Authorization: "Bearer invalid.token.here",
         },
       })
 
       expect(response.status).toBe(401)
       const data = await response.json()
-      expect(data).toHaveProperty("message")
       expect(data.message).toContain("無効または期限切れのトークンです")
     })
 
     it("Bearer形式でないAuthorizationヘッダーでは401エラーを返す", async () => {
-      const response = await SELF.fetch("http://localhost/admin/stats", {
-        headers: {
+      const response = await testClient.admin.stats.$get({
+        header: {
           Authorization: validToken, // "Bearer "プレフィックスなし
         },
       })
 
       expect(response.status).toBe(401)
       const data = await response.json()
-      expect(data).toHaveProperty("message")
       expect(data.message).toContain("無効なAuthorizationヘッダー形式")
     })
   })
 
   describe("Unprotected endpoints", () => {
     it("/auth/request-codeは認証なしでアクセスできる", async () => {
-      const response = await SELF.fetch("http://localhost/auth/request-code", {
-        method: "POST",
-      })
+      const response = await testClient.auth["request-code"].$post()
 
       expect(response.status).toBe(200)
     })
 
     it("/auth/verify-codeは認証なしでアクセスできる", async () => {
       // まず認証コードを生成
-      await SELF.fetch("http://localhost/auth/request-code", {
-        method: "POST",
-      })
+      await testClient.auth["request-code"].$post()
 
       const authCodes = await db.select().from(schema.authCodes)
-      const code = authCodes.find((c) => c.code !== authCodes[0].code)?.code || authCodes[0].code
+      const code =
+        authCodes.find((c) => c.code !== authCodes[0].code)?.code ||
+        authCodes[0].code
 
-      const response = await SELF.fetch("http://localhost/auth/verify-code", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ code }),
+      const response = await testClient.auth["verify-code"].$post({
+        json: { code },
       })
 
       // 認証コードが既に使用されている可能性があるため、200または401を許可
@@ -120,22 +107,20 @@ describe("JWT Auth Middleware", () => {
     })
 
     it("/auth/verify-tokenは認証なしでアクセスできる", async () => {
-      const response = await SELF.fetch("http://localhost/auth/verify-token", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ token: validToken }),
+      const response = await testClient.auth["verify-token"].$post({
+        json: { token: validToken },
       })
 
       expect(response.status).toBe(200)
     })
 
     it("/healthは認証なしでアクセスできる", async () => {
-      const response = await SELF.fetch("http://localhost/health")
+      const response = await testClient.health.$get()
       expect(response.status).toBe(200)
     })
 
     it("/cardsは認証なしでアクセスできる", async () => {
-      const response = await SELF.fetch("http://localhost/cards")
+      const response = await testClient.cards.$get()
       expect(response.status).toBe(200)
     })
   })

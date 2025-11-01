@@ -2,14 +2,30 @@ import type { Context } from "hono"
 import { HTTPException } from "hono/http-exception"
 import { eq } from "drizzle-orm"
 import { drizzle } from "drizzle-orm/d1"
+import { z } from "zod"
 import * as schema from "../db/schema"
 
-type Bindings = CloudflareBindings
+type Bindings = Cloudflare.Env
+
+// Zodバリデーションスキーマ
+const createCardSchema = z.object({
+  title: z.string().min(1),
+  description: z.string().min(1),
+  imageKey: z.string().nullable().optional(),
+  isActive: z.boolean().optional().default(true),
+})
+
+const updateCardSchema = z.object({
+  title: z.string().min(1),
+  description: z.string().min(1),
+  imageKey: z.string().nullable().optional(),
+  isActive: z.boolean().optional(),
+})
 
 // imagesサービスのベースURL（開発環境とプロダクション環境で切り替え）
-const getImagesBaseUrl = (c: Context<{ Bindings: Bindings }>) => {
+const getImagesBaseUrl = (env: Bindings) => {
   // プロダクション環境の判定
-  const isProduction = c.env.ENVIRONMENT === "production"
+  const isProduction = env.ENVIRONMENT === "production"
   return isProduction
     ? "https://images.policy-detective.starry-night.dev"
     : "http://localhost:3002"
@@ -34,7 +50,7 @@ const addImageUrl = (
 export const getCards = async (c: Context<{ Bindings: Bindings }>) => {
   const db = drizzle(c.env.policy_detective_db, { schema })
   const cards = await db.select().from(schema.cards)
-  const baseUrl = getImagesBaseUrl(c)
+  const baseUrl = getImagesBaseUrl(c.env)
 
   return c.json(cards.map((card) => addImageUrl(card, baseUrl)))
 }
@@ -44,18 +60,21 @@ export const getCards = async (c: Context<{ Bindings: Bindings }>) => {
  */
 export const createCard = async (c: Context<{ Bindings: Bindings }>) => {
   const db = drizzle(c.env.policy_detective_db, { schema })
-  const body = await c.req.json()
+  const rawBody = await c.req.json()
+
+  // バリデーション
+  const body = createCardSchema.parse(rawBody)
 
   const result = await db
     .insert(schema.cards)
     .values({
       title: body.title,
       description: body.description,
-      imageKey: body.imageKey || null,
+      imageKey: body.imageKey ?? null,
     })
     .returning()
 
-  const baseUrl = getImagesBaseUrl(c)
+  const baseUrl = getImagesBaseUrl(c.env)
   return c.json(addImageUrl(result[0], baseUrl), 201)
 }
 
@@ -65,7 +84,10 @@ export const createCard = async (c: Context<{ Bindings: Bindings }>) => {
 export const updateCard = async (c: Context<{ Bindings: Bindings }>) => {
   const db = drizzle(c.env.policy_detective_db, { schema })
   const id = Number(c.req.param("id"))
-  const body = await c.req.json()
+  const rawBody = await c.req.json()
+
+  // バリデーション
+  const body = updateCardSchema.parse(rawBody)
 
   const result = await db
     .update(schema.cards)
@@ -83,7 +105,7 @@ export const updateCard = async (c: Context<{ Bindings: Bindings }>) => {
     throw new HTTPException(404, { message: "Card not found" })
   }
 
-  const baseUrl = getImagesBaseUrl(c)
+  const baseUrl = getImagesBaseUrl(c.env)
   return c.json(addImageUrl(result[0], baseUrl))
 }
 

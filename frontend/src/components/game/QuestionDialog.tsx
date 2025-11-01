@@ -18,10 +18,26 @@ export interface QuestionDialogProps {
 }
 
 const answerOptions = [
-  { value: "yes" as const, label: "はい", color: "bg-green-600 hover:bg-green-700" },
-  { value: "probably_yes" as const, label: "多分そう", color: "bg-blue-600 hover:bg-blue-700" },
-  { value: "probably_no" as const, label: "多分違う", color: "bg-orange-600 hover:bg-orange-700" },
-  { value: "no" as const, label: "いいえ", color: "bg-red-600 hover:bg-red-700" },
+  {
+    value: "yes" as const,
+    label: "はい",
+    color: "bg-green-600 hover:bg-green-700",
+  },
+  {
+    value: "probably_yes" as const,
+    label: "多分そう",
+    color: "bg-blue-600 hover:bg-blue-700",
+  },
+  {
+    value: "probably_no" as const,
+    label: "多分違う",
+    color: "bg-orange-600 hover:bg-orange-700",
+  },
+  {
+    value: "no" as const,
+    label: "いいえ",
+    color: "bg-red-600 hover:bg-red-700",
+  },
 ] as const
 
 export function QuestionDialog({
@@ -78,7 +94,11 @@ export function QuestionDialog({
 
         <div className="my-6">
           <div className="bg-gray-50 rounded-lg p-6 border border-gray-200">
-            <p className="text-gray-900 text-lg leading-relaxed" role="alert" aria-live="polite">
+            <p
+              className="text-gray-900 text-lg leading-relaxed"
+              role="alert"
+              aria-live="polite"
+            >
               {question.questionText}
             </p>
           </div>

@@ -19,7 +19,12 @@ import {
 import { Card, CardContent, CardHeader, CardTitle } from "../ui/card"
 import { Badge } from "../ui/badge"
 import { Crown, Search } from "lucide-react"
-import type { QuestionInfo, PlayerInfo, GameState, PlayerRole } from "../../types/websocket"
+import type {
+  QuestionInfo,
+  PlayerInfo,
+  GameState,
+  PlayerRole,
+} from "../../types/websocket"
 
 export interface GamePlayProps {
   roomId: string
@@ -33,16 +38,20 @@ export interface GamePlayProps {
   myRole: PlayerRole | null
   players: PlayerInfo[]
   gameState: GameState | null
+  selectCard: (cardId: number) => void
   askQuestion: (questionText: string) => void
-  answerQuestion: (questionId: string, answer: "yes" | "probably_yes" | "probably_no" | "no") => void
+  answerQuestion: (
+    questionId: string,
+    answer: "yes" | "probably_yes" | "probably_no" | "no",
+  ) => void
   guessCard: (cardId: number) => void
   disconnect: () => void
 }
 
 export function GamePlay({
-  roomId,
+  roomId: _roomId,
   roomName,
-  displayName,
+  displayName: _displayName,
   cards,
   isConnected,
   connectionError,
@@ -50,27 +59,30 @@ export function GamePlay({
   myRole,
   players,
   gameState,
+  selectCard,
   askQuestion,
   answerQuestion,
   guessCard,
   disconnect,
 }: GamePlayProps) {
   const navigate = useNavigate()
-  const [showDisconnectDialog, setShowDisconnectDialog] = useState(false)
+  const [_showDisconnectDialog, _setShowDisconnectDialog] = useState(false)
   const [showGuessDialog, setShowGuessDialog] = useState(false)
   const [showCardSelectDialog, setShowCardSelectDialog] = useState(false)
   const [selectedCardForAction, setSelectedCardForAction] = useState<
     number | null
   >(null)
   const [showGameResult, setShowGameResult] = useState(false)
-  const [currentQuestion, setCurrentQuestion] = useState<QuestionInfo | null>(null)
+  const [currentQuestion, setCurrentQuestion] = useState<QuestionInfo | null>(
+    null,
+  )
   const shownQuestionIds = useRef<Set<string>>(new Set())
   const resultDismissed = useRef(false)
 
   const handleCardClick = (cardId: number) => {
     if (!gameState || !myRole) return
 
-    if (myRole === "politician" && gameState.status === "card_selection") {
+    if (myRole === "politician" && gameState.status === "card_selecting") {
       // 政治家がカードを選択（確認ダイアログを表示）
       setSelectedCardForAction(cardId)
       setShowCardSelectDialog(true)
@@ -127,7 +139,11 @@ export function GamePlay({
 
   // ゲームステータスが finished になったらリザルトを表示
   useEffect(() => {
-    if (gameState?.status === "finished" && !showGameResult && !resultDismissed.current) {
+    if (
+      gameState?.status === "finished" &&
+      !showGameResult &&
+      !resultDismissed.current
+    ) {
       setShowGameResult(true)
     }
   }, [gameState?.status, showGameResult])
@@ -137,7 +153,7 @@ export function GamePlay({
     if (myRole === "politician" && gameState?.questions) {
       // まだ表示していない未回答の質問を探す
       const newUnansweredQuestion = gameState.questions.find(
-        (q) => !q.answer && !shownQuestionIds.current.has(q.id)
+        (q) => !q.answer && !shownQuestionIds.current.has(q.id),
       )
 
       if (newUnansweredQuestion) {
@@ -161,9 +177,9 @@ export function GamePlay({
     }
 
     switch (gameState.status) {
-      case "waiting":
+      case "matching":
         return "プレイヤーを待っています..."
-      case "card_selection":
+      case "card_selecting":
         if (myRole === "politician") {
           return "カードを選択してください"
         }
@@ -184,9 +200,9 @@ export function GamePlay({
     if (!gameState) return "bg-gray-100 text-gray-700 border-gray-300"
 
     switch (gameState.status) {
-      case "waiting":
+      case "matching":
         return "bg-yellow-100 text-yellow-700 border-yellow-300"
-      case "card_selection":
+      case "card_selecting":
         return "bg-blue-100 text-blue-700 border-blue-300"
       case "questioning":
         return "bg-blue-100 text-blue-700 border-blue-300"
@@ -291,7 +307,7 @@ export function GamePlay({
                         onCardClick={handleCardClick}
                         isClickable={
                           (myRole === "politician" &&
-                            gameState?.status === "card_selection") ||
+                            gameState?.status === "card_selecting") ||
                           (myRole === "detective" &&
                             gameState?.status === "questioning")
                         }
@@ -313,7 +329,7 @@ export function GamePlay({
       </div>
 
       {/* 切断ダイアログ */}
-      <AlertDialog open={showDisconnectDialog}>
+      <AlertDialog open={_showDisconnectDialog}>
         <AlertDialogContent className="bg-white border-gray-200">
           <AlertDialogHeader>
             <AlertDialogTitle className="text-gray-900">

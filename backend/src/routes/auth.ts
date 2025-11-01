@@ -5,7 +5,7 @@ import { eq, and, gt, lt } from "drizzle-orm"
 import { sign, verify } from "hono/jwt"
 import * as schema from "../db/schema"
 
-type Bindings = CloudflareBindings
+type Bindings = Cloudflare.Env
 
 /**
  * 8桁のランダムな認証コード（英大文字+数字）を生成
@@ -110,8 +110,8 @@ export const verifyAuthCode = async (c: Context<{ Bindings: Bindings }>) => {
       and(
         eq(schema.authCodes.code, code),
         eq(schema.authCodes.isUsed, false),
-        gt(schema.authCodes.expiresAt, now)
-      )
+        gt(schema.authCodes.expiresAt, now),
+      ),
     )
     .limit(1)
 
@@ -150,14 +150,14 @@ export const verifyAuthCode = async (c: Context<{ Bindings: Bindings }>) => {
     {
       sub: "admin",
       iat: Math.floor(Date.now() / 1000),
-      exp: Math.floor(Date.now() / 1000) + (7 * 24 * 60 * 60), // 7日
+      exp: Math.floor(Date.now() / 1000) + 7 * 24 * 60 * 60, // 7日
     },
-    jwtSecret
+    jwtSecret,
   )
 
   return c.json({
     message: "認証に成功しました",
-    token
+    token,
   })
 }
 
@@ -211,6 +211,6 @@ export const cleanupAuthCodes = async (c: Context<{ Bindings: Bindings }>) => {
 
   return c.json({
     message: `${result.length}件の期限切れ認証コードを削除しました`,
-    deletedCount: result.length
+    deletedCount: result.length,
   })
 }

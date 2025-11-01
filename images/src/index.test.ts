@@ -172,13 +172,10 @@ describe("Images Service", () => {
         new File([imageBlob], "test.jpg", { type: "image/jpeg" }),
       )
 
-      const uploadResponse = await SELF.fetch(
-        "http://localhost/upload",
-        {
-          method: "POST",
-          body: formData,
-        },
-      )
+      const uploadResponse = await SELF.fetch("http://localhost/upload", {
+        method: "POST",
+        body: formData,
+      })
 
       const uploadData = await uploadResponse.json()
       expect(uploadData).toHaveProperty("key")
@@ -186,9 +183,7 @@ describe("Images Service", () => {
       const imageKey = uploadData.key
 
       // Then retrieve it
-      const getResponse = await SELF.fetch(
-        `http://localhost/${imageKey}`,
-      )
+      const getResponse = await SELF.fetch(`http://localhost/${imageKey}`)
 
       expect(getResponse.status).toBe(200)
       expect(getResponse.headers.get("content-type")).toBe("image/jpeg")

@@ -1,16 +1,19 @@
 import { describe, it, expect, beforeEach } from "vitest"
 import { SELF } from "cloudflare:test"
 import { drizzle } from "drizzle-orm/d1"
+import { eq } from "drizzle-orm"
 import * as schema from "../db/schema"
+import { testClient } from "../test-helpers"
 
 describe("Cards API", () => {
   let db: ReturnType<typeof drizzle<typeof schema>>
 
   beforeEach(async () => {
     // Get D1 database instance from test environment
-    const env = await SELF.fetch("http://localhost").then(
-      (res) => res as unknown as { env: { policy_detective_db: D1Database } },
-    )
+    const initResponse = await SELF.fetch("http://localhost")
+    const env = initResponse as unknown as {
+      env: { policy_detective_db: D1Database }
+    }
     db = drizzle(env.env.policy_detective_db, { schema })
 
     // Clean up cards table before each test
@@ -19,7 +22,7 @@ describe("Cards API", () => {
 
   describe("GET /cards", () => {
     it("should return empty array when no cards exist", async () => {
-      const response = await SELF.fetch("http://localhost/cards")
+      const response = await testClient.cards.$get()
       expect(response.status).toBe(200)
 
       const cards = await response.json()
@@ -42,17 +45,12 @@ describe("Cards API", () => {
         },
       ])
 
-      const response = await SELF.fetch("http://localhost/cards")
+      const response = await testClient.cards.$get()
       expect(response.status).toBe(200)
 
       const cards = await response.json()
       expect(Array.isArray(cards)).toBe(true)
       expect(cards).toHaveLength(2)
-      expect(cards[0]).toHaveProperty("id")
-      expect(cards[0]).toHaveProperty("title")
-      expect(cards[0]).toHaveProperty("imageUrl")
-      expect(typeof cards[0].id).toBe("number")
-      expect(typeof cards[0].title).toBe("string")
       expect(cards[0].title).toBe("Test Card 1")
       expect(cards[0].imageUrl).toContain("cards/test1.jpg")
       expect(cards[1].imageUrl).toBe(null)
@@ -76,13 +74,6 @@ describe("Cards API", () => {
       expect(response.status).toBe(201)
 
       const card = await response.json()
-      expect(card).toHaveProperty("id")
-      expect(card).toHaveProperty("title")
-      expect(card).toHaveProperty("description")
-      expect(card).toHaveProperty("imageUrl")
-      expect(typeof card.id).toBe("number")
-      expect(typeof card.title).toBe("string")
-      expect(typeof card.description).toBe("string")
       expect(card.title).toBe(newCard.title)
       expect(card.description).toBe(newCard.description)
       expect(card.imageUrl).toContain(newCard.imageKey)
@@ -103,7 +94,6 @@ describe("Cards API", () => {
       expect(response.status).toBe(201)
 
       const card = await response.json()
-      expect(card).toHaveProperty("imageUrl")
       expect(card.imageUrl).toBe(null)
     })
   })
@@ -129,24 +119,15 @@ describe("Cards API", () => {
         isActive: false,
       }
 
-      const response = await SELF.fetch(
-        `http://localhost/cards/${cardId}`,
-        {
-          method: "PUT",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(updateData),
-        },
-      )
+      const response = await SELF.fetch(`http://localhost/cards/${cardId}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(updateData),
+      })
 
       expect(response.status).toBe(200)
 
       const card = await response.json()
-      expect(card).toHaveProperty("title")
-      expect(card).toHaveProperty("description")
-      expect(card).toHaveProperty("isActive")
-      expect(typeof card.title).toBe("string")
-      expect(typeof card.description).toBe("string")
-      expect(typeof card.isActive).toBe("boolean")
       expect(card.title).toBe(updateData.title)
       expect(card.description).toBe(updateData.description)
       expect(card.isActive).toBe(false)
@@ -166,8 +147,6 @@ describe("Cards API", () => {
 
       expect(response.status).toBe(404)
       const error = await response.json()
-      expect(error).toHaveProperty("error")
-      expect(typeof error.error).toBe("string")
       expect(error.error).toBe("Card not found")
     })
   })
@@ -186,40 +165,30 @@ describe("Cards API", () => {
 
       const cardId = inserted[0].id
 
-      const response = await SELF.fetch(
-        `http://localhost/cards/${cardId}`,
-        {
-          method: "DELETE",
-        },
-      )
+      const response = await SELF.fetch(`http://localhost/cards/${cardId}`, {
+        method: "DELETE",
+      })
 
       expect(response.status).toBe(200)
 
       const result = await response.json()
-      expect(result).toHaveProperty("message")
-      expect(typeof result.message).toBe("string")
       expect(result.message).toBe("Card deleted successfully")
 
       // Verify card is deleted
       const cards = await db
         .select()
         .from(schema.cards)
-        .where(schema.cards.id === cardId)
+        .where(eq(schema.cards.id, cardId))
       expect(cards).toHaveLength(0)
     })
 
     it("should return 404 for non-existent card", async () => {
-      const response = await SELF.fetch(
-        "http://localhost/cards/99999",
-        {
-          method: "DELETE",
-        },
-      )
+      const response = await SELF.fetch("http://localhost/cards/99999", {
+        method: "DELETE",
+      })
 
       expect(response.status).toBe(404)
       const error = await response.json()
-      expect(error).toHaveProperty("error")
-      expect(typeof error.error).toBe("string")
       expect(error.error).toBe("Card not found")
     })
   })

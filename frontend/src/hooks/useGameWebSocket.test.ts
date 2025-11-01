@@ -53,8 +53,6 @@ class MockWebSocket {
 }
 
 describe("useGameWebSocket", () => {
-  let mockWebSocket: MockWebSocket
-
   beforeEach(() => {
     // Replace global WebSocket with mock
     global.WebSocket = MockWebSocket as unknown as typeof WebSocket
@@ -128,22 +126,24 @@ describe("useGameWebSocket", () => {
           id: "player-1",
           displayName: "Test Player",
           role: "detective",
+          isHost: false,
           isConnected: true,
         },
         {
           id: "player-2",
           displayName: "Player 2",
           role: "politician",
+          isHost: true,
           isConnected: true,
         },
       ],
       gameState: {
-        status: "waiting",
+        gameId: "game-1",
+        status: "matching",
+        detectivePlayerIds: [],
+        spectatorPlayerIds: [],
         questionsCount: 0,
         questions: [],
-        selectedCardId: null,
-        result: null,
-        guessedCardId: null,
       },
     })
 
@@ -170,17 +170,17 @@ describe("useGameWebSocket", () => {
     ws.simulateMessage({
       type: "game_started",
       gameState: {
-        status: "selecting_card",
+        gameId: "game-1",
+        status: "card_selecting",
+        detectivePlayerIds: [],
+        spectatorPlayerIds: [],
         questionsCount: 0,
         questions: [],
-        selectedCardId: null,
-        result: null,
-        guessedCardId: null,
       },
     })
 
     await waitFor(() => {
-      expect(result.current.gameState?.status).toBe("selecting_card")
+      expect(result.current.gameState?.status).toBe("card_selecting")
     })
   })
 
@@ -201,12 +201,13 @@ describe("useGameWebSocket", () => {
     ws.simulateMessage({
       type: "game_started",
       gameState: {
+        gameId: "game-1",
         status: "questioning",
+        detectivePlayerIds: [],
+        spectatorPlayerIds: [],
         questionsCount: 0,
         questions: [],
         selectedCardId: 1,
-        result: null,
-        guessedCardId: null,
       },
     })
 
@@ -218,8 +219,7 @@ describe("useGameWebSocket", () => {
         questionNumber: 1,
         questionText: "Is this related to economy?",
         askerPlayerId: "player-1",
-        answer: null,
-        createdAt: new Date().toISOString(),
+        askerDisplayName: "Test Player",
       },
     })
 
@@ -307,9 +307,7 @@ describe("useGameWebSocket", () => {
     })
 
     await waitFor(() => {
-      expect(result.current.connectionError).toBe(
-        "Connection error occurred",
-      )
+      expect(result.current.connectionError).toBe("Connection error occurred")
     })
   })
 

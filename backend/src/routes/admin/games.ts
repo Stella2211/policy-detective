@@ -5,7 +5,7 @@ import { drizzle } from "drizzle-orm/d1"
 import * as schema from "../../db/schema"
 import { addImageUrl, getImagesBaseUrl } from "./utils"
 
-type Bindings = CloudflareBindings
+type Bindings = Cloudflare.Env
 
 /**
  * GET /admin/games - ゲーム一覧を取得

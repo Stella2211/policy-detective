@@ -107,7 +107,9 @@ export function GameResult({
                   ) : (
                     <XCircle className="w-5 h-5 text-red-600" />
                   )}
-                  <h3 className="text-gray-900 font-semibold">推理したカード</h3>
+                  <h3 className="text-gray-900 font-semibold">
+                    推理したカード
+                  </h3>
                 </div>
                 <Card
                   className={
@@ -145,7 +147,9 @@ export function GameResult({
             <div>
               <div className="flex items-center gap-2 mb-3">
                 <AlertCircle className="w-5 h-5 text-blue-600" />
-                <h3 className="text-gray-900 font-semibold">質問・回答の履歴</h3>
+                <h3 className="text-gray-900 font-semibold">
+                  質問・回答の履歴
+                </h3>
               </div>
               <div className="space-y-3">
                 {questions.map((q) => (
