@@ -1,5 +1,6 @@
 import type { Context } from "hono"
 import { zValidator } from "@hono/zod-validator"
+import { HTTPException } from "hono/http-exception"
 import { drizzle } from "drizzle-orm/d1"
 import { eq, and, gt, lt } from "drizzle-orm"
 import { sign, verify } from "hono/jwt"
@@ -59,7 +60,7 @@ export const requestAuthCode = async (c: Context<{ Bindings: Bindings }>) => {
   // Discord Webhook URLを環境変数から取得
   const webhookUrl = c.env.DISCORD_WEBHOOK_URL
   if (!webhookUrl) {
-    return c.json({ error: "Discord Webhook URLが設定されていません" }, 500)
+    throw new HTTPException(500, { message: "Discord Webhook URLが設定されていません" })
   }
 
   // 8桁の認証コードを生成
@@ -79,13 +80,10 @@ export const requestAuthCode = async (c: Context<{ Bindings: Bindings }>) => {
     // Discord Webhookに送信
     await sendAuthCodeToDiscord(webhookUrl, code)
 
-    return c.json({
-      success: true,
-      message: "認証コードをDiscordに送信しました",
-    })
+    return c.json({ message: "認証コードをDiscordに送信しました" })
   } catch (error) {
     console.error("Failed to send auth code:", error)
-    return c.json({ error: "認証コードの送信に失敗しました" }, 500)
+    throw new HTTPException(500, { message: "認証コードの送信に失敗しました" })
   }
 }
 
@@ -115,7 +113,7 @@ export const verifyAuthCode = async (c: Context<{ Bindings: Bindings }>) => {
     .limit(1)
 
   if (authCodeRecords.length === 0) {
-    return c.json({ error: "無効または期限切れの認証コードです" }, 401)
+    throw new HTTPException(401, { message: "無効または期限切れの認証コードです" })
   }
 
   const authCodeRecord = authCodeRecords[0]
@@ -141,7 +139,7 @@ export const verifyAuthCode = async (c: Context<{ Bindings: Bindings }>) => {
   const jwtSecret = c.env.JWT_SECRET
   if (!jwtSecret) {
     console.error("JWT_SECRET not configured")
-    return c.json({ error: "サーバー設定エラー" }, 500)
+    throw new HTTPException(500, { message: "サーバー設定エラー" })
   }
 
   // JWTトークンを生成（7日間の有効期限）
@@ -155,7 +153,6 @@ export const verifyAuthCode = async (c: Context<{ Bindings: Bindings }>) => {
   )
 
   return c.json({
-    success: true,
     message: "認証に成功しました",
     token,
   })
@@ -172,22 +169,21 @@ export const verifyToken = async (c: Context<{ Bindings: Bindings }>) => {
   const jwtSecret = c.env.JWT_SECRET
   if (!jwtSecret) {
     console.error("JWT_SECRET not configured")
-    return c.json({ error: "サーバー設定エラー" }, 500)
+    throw new HTTPException(500, { message: "サーバー設定エラー" })
   }
 
   try {
     const payload = await verify(token, jwtSecret)
 
     if (payload.sub !== "admin") {
-      return c.json({ error: "無効なトークンです" }, 401)
+      throw new HTTPException(401, { message: "無効なトークンです" })
     }
 
     return c.json({
-      success: true,
-      valid: true,
+      valid: true
     })
   } catch (error) {
-    return c.json({ error: "無効なトークンです" }, 401)
+    throw new HTTPException(401, { message: "無効なトークンです" })
   }
 }
 
@@ -207,7 +203,6 @@ export const cleanupAuthCodes = async (c: Context<{ Bindings: Bindings }>) => {
     .returning()
 
   return c.json({
-    success: true,
     message: `${result.length}件の期限切れ認証コードを削除しました`,
     deletedCount: result.length,
   })

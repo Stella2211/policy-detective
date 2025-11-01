@@ -74,12 +74,8 @@ export function ImageUpload({
       })
 
       if (!response.ok) {
-        const errorData: unknown = await response.json().catch(() => ({}))
-        const errorMessage =
-          isErrorResponse(errorData) && errorData.error
-            ? errorData.error
-            : "アップロードに失敗しました"
-        throw new Error(errorMessage)
+        const errorData = await response.json().catch(() => ({}))
+        throw new Error(errorData.message || "アップロードに失敗しました")
       }
 
       const data: unknown = await response.json()

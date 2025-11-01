@@ -1,5 +1,6 @@
 import { Hono } from "hono"
 import { zValidator } from "@hono/zod-validator"
+import { HTTPException } from "hono/http-exception"
 import { cors } from "hono/cors"
 import { nanoid } from "nanoid"
 import { imageKeyParamSchema, validateUploadFile } from "./schemas/upload"
@@ -26,7 +27,7 @@ const routes = app
       const file = formData.get("file")
 
       if (!file || !(file instanceof File)) {
-        return c.json({ error: "ファイルが見つかりません" }, 400)
+        throw new HTTPException(400, { message: "ファイルが見つかりません" })
       }
 
       // ファイルバリデーション（サイズと形式チェック）
@@ -53,7 +54,10 @@ const routes = app
       return c.json({ key }, 201)
     } catch (error) {
       console.error("Upload error:", error)
-      return c.json({ error: "アップロードに失敗しました" }, 500)
+      if (error instanceof HTTPException) {
+        throw error
+      }
+      throw new HTTPException(500, { message: "アップロードに失敗しました" })
     }
   })
   /**
@@ -66,7 +70,7 @@ const routes = app
       const object = await c.env.CARD_IMAGES.get(key)
 
       if (!object) {
-        return c.json({ error: "画像が見つかりません" }, 404)
+        throw new HTTPException(404, { message: "画像が見つかりません" })
       }
 
       const headers = new Headers()
@@ -79,7 +83,10 @@ const routes = app
       })
     } catch (error) {
       console.error("Fetch error:", error)
-      return c.json({ error: "画像の取得に失敗しました" }, 500)
+      if (error instanceof HTTPException) {
+        throw error
+      }
+      throw new HTTPException(500, { message: "画像の取得に失敗しました" })
     }
   })
 

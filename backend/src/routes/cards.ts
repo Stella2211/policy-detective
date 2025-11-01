@@ -1,5 +1,6 @@
 import type { Context } from "hono"
 import { zValidator } from "@hono/zod-validator"
+import { HTTPException } from "hono/http-exception"
 import { eq } from "drizzle-orm"
 import { drizzle } from "drizzle-orm/d1"
 import { z } from "zod"
@@ -100,7 +101,7 @@ export const updateCard = async (c: Context<{ Bindings: Bindings }>) => {
     .returning()
 
   if (result.length === 0) {
-    return c.json({ error: "Card not found" }, 404)
+    throw new HTTPException(404, { message: "Card not found" })
   }
 
   const baseUrl = getImagesBaseUrl(c.env)
@@ -121,7 +122,7 @@ export const deleteCard = async (c: Context<{ Bindings: Bindings }>) => {
     .returning()
 
   if (result.length === 0) {
-    return c.json({ error: "Card not found" }, 404)
+    throw new HTTPException(404, { message: "Card not found" })
   }
 
   return c.json({ message: "Card deleted successfully" })
