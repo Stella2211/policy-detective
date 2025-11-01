@@ -55,6 +55,9 @@
   - 🔧 TypeScript - 完全な型サポート
   - 🎯 Biome - 高速なフォーマッター/リンター
   - 🚀 GitHub Actions - CI/CD
+  - ✅ [Vitest](https://vitest.dev/) - 高速なユニットテストフレームワーク
+  - 🧪 [@cloudflare/vitest-pool-workers](https://developers.cloudflare.com/workers/testing/vitest-integration/) - Cloudflare Workers用テスト環境
+  - 🎭 [@testing-library/react](https://testing-library.com/react) - Reactコンポーネントテスト
 
 ## 📋 前提条件
 
@@ -88,7 +91,23 @@ bunx wrangler r2 bucket create policy-detective-card-images
 # バケット名は images/wrangler.jsonc で設定済み
 ```
 
-### 4. 開発サーバーを起動
+### 4. 環境変数の設定
+
+管理画面を使用する場合、APIキーの設定が必要です。
+
+```bash
+# バックエンドの環境変数設定
+cd backend
+cp .env.example .env
+# .env ファイルを開き、ADMIN_API_KEYに安全なランダム文字列を設定
+
+# 管理画面の環境変数設定
+cd ../admin
+cp .env.example .env
+# .env ファイルを開き、バックエンドと同じAPIキーを設定
+```
+
+### 5. 開発サーバーを起動
 
 ```bash
 bun run dev
@@ -129,11 +148,14 @@ bun run dev
 │   │   │   ├── rooms.ts   # ルーム関連API
 │   │   │   ├── games.ts   # ゲーム関連API
 │   │   │   └── admin.ts   # 管理画面用API（統計、ログ、カード管理）
+│   │   ├── middleware/    # ミドルウェア
+│   │   │   └── adminAuth.ts # 管理者API認証
 │   │   └── db/
 │   │       └── schema.ts  # Drizzleスキーマ定義
 │   ├── drizzle/           # マイグレーションファイル
 │   ├── drizzle.config.ts  # Drizzle設定
 │   ├── wrangler.jsonc     # Cloudflare Workers設定
+│   ├── .env.example       # 環境変数サンプル
 │   └── package.json
 │
 ├── images/                # 画像ホスティングサーバー
@@ -214,10 +236,15 @@ Hono RPCを使用すると、バックエンドのAPIをフロントエンドか
 - `PUT /games/:id` - ゲーム更新（結果記録）
 - `GET /games/:id/questions` - ゲームの質問・回答一覧取得
 
-**管理画面**
+**管理画面（認証必須）**
+
+すべての管理画面APIは`X-Admin-API-Key`ヘッダーによる認証が必要です。
+
 - `GET /admin/stats` - 統計情報取得
 - `GET /admin/logs` - 管理ログ一覧取得
 - `POST /admin/logs` - 管理ログ記録
+- `GET /admin/games` - ゲーム一覧取得
+- `GET /admin/games/:id` - ゲーム詳細取得
 - `POST /admin/cards` - カード作成
 - `PUT /admin/cards/:id` - カード更新
 - `DELETE /admin/cards/:id` - カード削除
@@ -233,11 +260,80 @@ Hono RPCを使用すると、バックエンドのAPIをフロントエンドか
 
 詳細は`backend/README.md`を参照してください。
 
+## ✅ テスト
+
+このプロジェクトでは、**Vitest v3.0.5**を使用した包括的なテストを実装しています。Vitestは、Viteネイティブで高速な実行、Jest互換のAPI、TypeScript/ESM対応など、モダンな機能を提供します。
+
+### テストの概要
+
+#### バックエンド（Cloudflare Workers環境）
+- **テストツール**: Vitest + @cloudflare/vitest-pool-workers
+- **対象**: API エンドポイント、データベース操作
+- **特徴**: Cloudflare Workers環境を完全にエミュレート
+- **テストファイル**:
+  - `backend/src/routes/cards.test.ts` - カードAPI（CRUD操作）
+  - `backend/src/routes/rooms.test.ts` - ルームAPI（作成、参加、カード割り当て）
+
+#### フロントエンド
+- **テストツール**: Vitest + @testing-library/react + jsdom
+- **対象**: カスタムフック、Reactコンポーネント、ユーティリティ関数
+- **特徴**: React 19対応、型安全なテスト
+- **テストファイル**:
+  - `frontend/src/hooks/useGameWebSocket.test.ts` - WebSocket通信フック
+  - `frontend/src/components/CreateRoomDialog.test.tsx` - ルーム作成ダイアログ
+  - `frontend/src/lib/utils.test.ts` - ユーティリティ関数
+
+#### 管理画面
+- **テストツール**: Vitest + @testing-library/react + jsdom
+- **対象**: 管理画面コンポーネント、API呼び出し
+- **セットアップ**: フロントエンドと同様の構成
+
+#### 画像サービス（Cloudflare Workers + R2）
+- **テストツール**: Vitest + @cloudflare/vitest-pool-workers
+- **対象**: 画像アップロード、取得、バリデーション
+- **テストファイル**:
+  - `images/src/index.test.ts` - 画像API（アップロード、取得、エラーハンドリング）
+
+### テストの実行
+
+```bash
+# 全サービスのテストを実行
+bun run test
+
+# 特定のサービスのみテスト
+bun run test:backend    # バックエンドのみ
+bun run test:frontend   # フロントエンドのみ
+bun run test:admin      # 管理画面のみ
+bun run test:images     # 画像サービスのみ
+
+# watchモードで実行（ファイル変更時に自動再実行）
+bun run test:watch
+
+# カバレッジ付きで実行（フロントエンド/管理画面のみ）
+cd frontend && bun run test:coverage
+cd admin && bun run test:coverage
+```
+
+### テストの特徴
+
+- **型安全性**: すべてのテストでTypeScriptの型チェックが有効
+- **高速実行**: Vitestの並列実行により、数秒でテスト完了
+- **モックなし**: Cloudflare Workers環境を完全にエミュレートし、実際のD1/R2を使用
+- **カバレッジ**: v8カバレッジプロバイダーで詳細な測定が可能
+
+詳細は各サービスの`vitest.config.ts`を参照してください。
+
 ## 📝 利用可能なスクリプト
 
 ### ルートディレクトリ
 
 - `bun run dev` - フロントエンドとバックエンドを同時起動
+- `bun run test` - 全サービスのテストを実行
+- `bun run test:watch` - 全サービスのテストをwatchモードで実行
+- `bun run test:backend` - バックエンドのテストのみ実行
+- `bun run test:frontend` - フロントエンドのテストのみ実行
+- `bun run test:admin` - 管理画面のテストのみ実行
+- `bun run test:images` - 画像サービスのテストのみ実行
 - `bun run check` - TypeScriptの型チェック
 - `bun run format` - コードフォーマット（Biome）
 
@@ -247,17 +343,35 @@ Hono RPCを使用すると、バックエンドのAPIをフロントエンドか
 - `bun run build` - プロダクションビルド
 - `bun run serve` - ビルドしたアプリのプレビュー
 - `bun run test` - テスト実行
-- `bun run format` - コードフォーマット（Biome）
+- `bun run test:watch` - テストをwatchモードで実行
+- `bun run test:coverage` - カバレッジ付きでテスト実行
+
+### 管理画面（`admin/`）
+
+- `bun run dev` - 開発サーバー起動（ポート3001）
+- `bun run build` - プロダクションビルド
+- `bun run test` - テスト実行
+- `bun run test:watch` - テストをwatchモードで実行
+- `bun run test:coverage` - カバレッジ付きでテスト実行
 
 ### バックエンド（`backend/`）
 
 - `bun run dev` - Wrangler開発サーバー起動
 - `bun run deploy` - Cloudflare Workersへデプロイ
+- `bun run test` - テスト実行（Cloudflare Workers環境）
+- `bun run test:watch` - テストをwatchモードで実行
 - `bun run cf-typegen` - Cloudflareバインディングの型生成
 - `bun run db:generate` - マイグレーション生成
 - `bun run db:migrate:local` - ローカルDBにマイグレーション適用
 - `bun run db:migrate:prod` - 本番DBにマイグレーション適用
 - `bun run db:studio` - Drizzle Studioでデータベースを確認
+
+### 画像サーバー（`images/`）
+
+- `bun run dev` - Wrangler開発サーバー起動（ポート3002）
+- `bun run deploy` - Cloudflare Workersへデプロイ
+- `bun run test` - テスト実行（Cloudflare Workers環境）
+- `bun run test:watch` - テストをwatchモードで実行
 
 ## 🚀 デプロイ
 
@@ -270,19 +384,31 @@ cd backend
 bunx wrangler login
 ```
 
-2. D1データベースのマイグレーションを本番環境に適用
+2. 環境変数（Secrets）を設定
+
+```bash
+# 管理者APIキーを設定
+bunx wrangler secret put ADMIN_API_KEY
+# プロンプトで安全なランダム文字列を入力
+```
+
+3. D1データベースのマイグレーションを本番環境に適用
 
 ```bash
 bun run db:migrate:prod
 ```
 
-3. デプロイ実行
+4. デプロイ実行
 
 ```bash
 bun run deploy
 ```
 
 本番環境: `api.policy-detective.starry-night.dev`
+
+### 管理画面
+
+管理画面のデプロイ時は、環境変数`VITE_ADMIN_API_KEY`にバックエンドと同じAPIキーを設定してください。
 
 ### フロントエンド
 

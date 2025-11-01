@@ -24,6 +24,7 @@ import {
   getRooms,
   joinRoom,
 } from "./routes/rooms"
+import { adminAuth } from "./middleware/adminAuth"
 
 type Bindings = CloudflareBindings
 
@@ -32,9 +33,12 @@ export { GameRoom } from "./durable-objects/GameRoom"
 
 const app = new Hono<{ Bindings: Bindings }>()
 
-// ミドルウェア
+// グローバルミドルウェア
 app.use("*", logger())
 app.use("*", cors())
+
+// 管理者エンドポイント用の認証ミドルウェア
+app.use("/admin/*", adminAuth)
 
 const routes = app
   .get("/", getRoot)
