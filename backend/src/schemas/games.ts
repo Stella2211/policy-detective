@@ -23,8 +23,16 @@ export const updateGameSchema = z.object({
 })
 
 /**
- * ゲームIDのパラメータバリデーション
+ * ゲームIDのパラメータバリデーション（UUID形式）
  */
 export const gameIdParamSchema = z.object({
+  id: z.string().uuid("有効なゲームIDである必要があります"),
+})
+
+/**
+ * 管理者用ゲームIDのパラメータバリデーション（UUID形式）
+ * /admin/games/:id エンドポイント用
+ */
+export const adminGameIdParamSchema = z.object({
   id: z.string().uuid("有効なゲームIDである必要があります"),
 })

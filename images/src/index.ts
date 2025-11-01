@@ -30,10 +30,11 @@ const routes = app
       }
 
       // ファイルバリデーション（サイズと形式チェック）
+      // validateUploadFile は常に Error をスローするため、型ガードは不要
       try {
         validateUploadFile(file)
       } catch (error) {
-        return c.json({ error: error instanceof Error ? error.message : "無効なファイルです" }, 400)
+        return c.json({ error: (error as Error).message }, 400)
       }
 
       // ファイル拡張子を取得

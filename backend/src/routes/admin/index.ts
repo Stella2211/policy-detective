@@ -4,5 +4,5 @@
  */
 
 export { getStats } from "./stats"
-export { getLogs, createLog } from "./logs"
-export { getAdminGames, getAdminGameDetail } from "./games"
+export { getLogs, getLogsValidator, createLog, createLogValidator } from "./logs"
+export { getAdminGames, getAdminGameDetail, getAdminGameDetailValidator } from "./games"

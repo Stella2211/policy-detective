@@ -5,6 +5,7 @@ import {
   createLog,
   createLogValidator,
   getAdminGameDetail,
+  getAdminGameDetailValidator,
   getAdminGames,
   getLogs,
   getLogsValidator,
@@ -96,7 +97,7 @@ const routes = app
   .get("/admin/logs", getLogsValidator, getLogs)
   .post("/admin/logs", createLogValidator, createLog)
   .get("/admin/games", getAdminGames)
-  .get("/admin/games/:id", getAdminGameDetail)
+  .get("/admin/games/:id", getAdminGameDetailValidator, getAdminGameDetail)
   .post("/admin/cards", createCardValidator, createCard)
   .put("/admin/cards/:id", updateCardParamValidator, updateCardBodyValidator, updateCard)
   .delete("/admin/cards/:id", deleteCardValidator, deleteCard)

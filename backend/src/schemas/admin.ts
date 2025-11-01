@@ -5,7 +5,7 @@ import { z } from "zod"
  */
 export const createLogSchema = z.object({
   action: z.string().min(1, "アクションは必須です").max(100, "アクションは100文字以内で入力してください"),
-  details: z.any().optional(), // JSON形式の詳細情報（任意の構造）
+  details: z.record(z.unknown()).optional(), // JSON形式の詳細情報（任意の構造）
 })
 
 /**
