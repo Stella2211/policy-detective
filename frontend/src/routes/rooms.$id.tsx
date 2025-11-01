@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router"
-import { useQuery, useMutation } from "@tanstack/react-query"
+import { useQuery } from "@tanstack/react-query"
 import { useState } from "react"
 import { ArrowLeft, Users, Lock, Loader2 } from "lucide-react"
 import { client } from "../lib/client"
@@ -15,6 +15,16 @@ import { Input } from "../components/ui/input"
 import { Label } from "../components/ui/label"
 import { Badge } from "../components/ui/badge"
 import { GamePlay } from "../components/game/GamePlay"
+import { MatchingScreen } from "../components/game/MatchingScreen"
+import { CardSelectionScreen } from "../components/game/CardSelectionScreen"
+import { useGameWebSocket } from "../hooks/useGameWebSocket"
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "../components/ui/dialog"
 
 export const Route = createFileRoute("/rooms/$id")({
   component: RoomDetailPage,
@@ -26,6 +36,7 @@ function RoomDetailPage() {
   const [password, setPassword] = useState("")
   const [hasJoined, setHasJoined] = useState(false)
   const [joinedDisplayName, setJoinedDisplayName] = useState("")
+  const [showDisconnectDialog, setShowDisconnectDialog] = useState(false)
 
   const {
     data: room,
@@ -44,22 +55,24 @@ function RoomDetailPage() {
     },
   })
 
-  const joinRoomMutation = useMutation({
-    async mutationFn(data: { displayName: string; password?: string }) {
-      const res = await client.rooms[":id"].join.$post({
-        param: { id },
-        json: data,
-      })
-      if (!res.ok) {
-        const error = await res.text()
-        throw new Error(error || "参加に失敗しました")
-      }
-      return await res.json()
-    },
-    onSuccess: (data) => {
-      // 参加成功時にゲームプレイ画面に切り替え
-      setJoinedDisplayName(displayName.trim())
-      setHasJoined(true)
+  // WebSocket接続
+  const {
+    isConnected,
+    connectionError,
+    myRole,
+    players,
+    gameState,
+    startMatchingEnd,
+    selectCard,
+    askQuestion,
+    answerQuestion,
+    guessCard,
+    disconnect,
+  } = useGameWebSocket({
+    roomId: id,
+    displayName: joinedDisplayName,
+    onClose: () => {
+      setShowDisconnectDialog(true)
     },
   })
 
@@ -70,10 +83,9 @@ function RoomDetailPage() {
       return
     }
 
-    joinRoomMutation.mutate({
-      displayName: displayName.trim(),
-      password: room?.isPublic ? undefined : password,
-    })
+    // TODO: パスワード検証が必要な場合はAPIで確認
+    setJoinedDisplayName(displayName.trim())
+    setHasJoined(true)
   }
 
   if (isLoading) {
@@ -112,71 +124,46 @@ function RoomDetailPage() {
     )
   }
 
-  // 参加済みの場合はゲームプレイ画面を表示
-  if (hasJoined && room.cards) {
+  // まだ参加していない場合は参加フォームを表示
+  if (!hasJoined) {
     return (
-      <GamePlay
-        roomId={id}
-        roomName={room.name}
-        displayName={joinedDisplayName}
-        cards={room.cards}
-      />
-    )
-  }
+      <div className="min-h-screen bg-gradient-to-b from-gray-50 via-white to-gray-50">
+        <div className="max-w-3xl mx-auto px-6 py-12">
+          <Link to="/rooms">
+            <Button
+              variant="ghost"
+              className="mb-6 text-gray-600 hover:text-gray-900"
+            >
+              <ArrowLeft className="w-4 h-4 mr-2" />
+              ルーム一覧に戻る
+            </Button>
+          </Link>
 
-  return (
-    <div className="min-h-screen bg-gradient-to-b from-gray-50 via-white to-gray-50">
-      <div className="max-w-3xl mx-auto px-6 py-12">
-        <Link to="/rooms">
-          <Button
-            variant="ghost"
-            className="mb-6 text-gray-600 hover:text-gray-900"
-          >
-            <ArrowLeft className="w-4 h-4 mr-2" />
-            ルーム一覧に戻る
-          </Button>
-        </Link>
-
-        <div className="space-y-6">
-          <Card className="bg-white border-gray-200 shadow-md">
-            <CardHeader>
-              <div className="flex items-start justify-between">
-                <div>
-                  <CardTitle className="text-gray-900 text-3xl mb-2">
-                    {room.name}
-                  </CardTitle>
-                  <CardDescription className="text-gray-600 flex items-center gap-4">
-                    <div className="flex items-center gap-2">
-                      <Users className="w-4 h-4" />
-                      <span>最大 {room.maxPlayers} 人</span>
-                    </div>
-                    {!room.isPublic && (
-                      <div className="flex items-center gap-2 text-yellow-600">
-                        <Lock className="w-4 h-4" />
-                        <span>パスワード保護</span>
+          <div className="space-y-6">
+            <Card className="bg-white border-gray-200 shadow-md">
+              <CardHeader>
+                <div className="flex items-start justify-between">
+                  <div>
+                    <CardTitle className="text-gray-900 text-3xl mb-2">
+                      {room.name}
+                    </CardTitle>
+                    <CardDescription className="text-gray-600 flex items-center gap-4">
+                      <div className="flex items-center gap-2">
+                        <Users className="w-4 h-4" />
+                        <span>最大 {room.maxPlayers} 人</span>
                       </div>
-                    )}
-                  </CardDescription>
+                      {!room.isPublic && (
+                        <div className="flex items-center gap-2 text-yellow-600">
+                          <Lock className="w-4 h-4" />
+                          <span>パスワード保護</span>
+                        </div>
+                      )}
+                    </CardDescription>
+                  </div>
                 </div>
-                <Badge
-                  variant={room.status === "waiting" ? "default" : "secondary"}
-                  className={
-                    room.status === "waiting"
-                      ? "bg-green-100 text-green-700 border-green-300"
-                      : room.status === "playing"
-                        ? "bg-blue-100 text-blue-700 border-blue-300"
-                        : "bg-gray-100 text-gray-700 border-gray-300"
-                  }
-                >
-                  {room.status === "waiting" && "待機中"}
-                  {room.status === "playing" && "プレイ中"}
-                  {room.status === "finished" && "終了"}
-                </Badge>
-              </div>
-            </CardHeader>
-          </Card>
+              </CardHeader>
+            </Card>
 
-          {room.status === "waiting" && (
             <Card className="bg-white border-gray-200 shadow-md">
               <CardHeader>
                 <CardTitle className="text-gray-900 text-xl">
@@ -215,55 +202,147 @@ function RoomDetailPage() {
                     </div>
                   )}
 
-                  {joinRoomMutation.isError && (
-                    <p className="text-sm text-red-600">
-                      {joinRoomMutation.error?.message ||
-                        "エラーが発生しました"}
-                    </p>
-                  )}
-
                   <Button
                     type="submit"
                     className="w-full bg-blue-600 hover:bg-blue-700"
-                    disabled={joinRoomMutation.isPending}
                   >
-                    {joinRoomMutation.isPending ? (
-                      <>
-                        <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                        参加中...
-                      </>
-                    ) : (
-                      "参加する"
-                    )}
+                    参加する
                   </Button>
                 </form>
               </CardContent>
             </Card>
-          )}
-
-          {room.status === "playing" && (
-            <Card className="bg-white border-gray-200 shadow-md">
-              <CardContent className="pt-6">
-                <p className="text-center text-gray-600">
-                  このルームは現在プレイ中です。
-                  <br />
-                  ゲームが終了するまでお待ちください。
-                </p>
-              </CardContent>
-            </Card>
-          )}
-
-          {room.status === "finished" && (
-            <Card className="bg-white border-gray-200 shadow-md">
-              <CardContent className="pt-6">
-                <p className="text-center text-gray-600">
-                  このルームは終了しました。
-                </p>
-              </CardContent>
-            </Card>
-          )}
+          </div>
         </div>
       </div>
+    )
+  }
+
+  // WebSocket接続中の場合、ゲーム状態に応じて画面を切り替え
+  if (!isConnected || !gameState) {
+    return (
+      <div className="min-h-screen bg-gradient-to-b from-gray-50 via-white to-gray-50 flex items-center justify-center">
+        <Card>
+          <CardContent className="pt-6 text-center">
+            <Loader2 className="w-12 h-12 mx-auto mb-4 animate-spin text-blue-600" />
+            <p className="text-gray-600">接続中...</p>
+            {connectionError && (
+              <p className="text-red-600 text-sm mt-2">{connectionError}</p>
+            )}
+          </CardContent>
+        </Card>
+      </div>
+    )
+  }
+
+  const isHost = players.find((p) => p.displayName === joinedDisplayName)?.isHost || false
+
+  return (
+    <div className="min-h-screen bg-white">
+      <div className="max-w-7xl mx-auto px-4 py-8">
+        {/* ヘッダー */}
+        <div className="mb-6">
+          <Link to="/rooms">
+            <Button
+              variant="ghost"
+              className="mb-4 text-gray-600 hover:text-gray-900"
+            >
+              <ArrowLeft className="w-4 h-4 mr-2" />
+              ルーム一覧に戻る
+            </Button>
+          </Link>
+          <h1 className="text-3xl font-bold text-gray-900">{room.name}</h1>
+          <p className="text-gray-600 mt-1">
+            役割: {myRole === "politician" ? "政治家" : myRole === "detective" ? "探偵" : "観戦者"}
+          </p>
+        </div>
+
+        {/* ゲーム状態に応じた画面切り替え */}
+        {gameState.status === "matching" && (
+          <MatchingScreen
+            players={players}
+            isHost={isHost}
+            onStartGame={startMatchingEnd}
+          />
+        )}
+
+        {gameState.status === "card_selecting" && room.cards && (
+          <CardSelectionScreen
+            cards={room.cards}
+            isPolitician={myRole === "politician"}
+            onSelectCard={selectCard}
+          />
+        )}
+
+        {gameState.status === "questioning" && room.cards && (
+          <GamePlay
+            roomId={id}
+            roomName={room.name}
+            displayName={joinedDisplayName}
+            cards={room.cards}
+            isConnected={isConnected}
+            connectionError={connectionError}
+            myPlayerId={null}
+            myRole={myRole}
+            players={players}
+            gameState={gameState}
+            askQuestion={askQuestion}
+            answerQuestion={answerQuestion}
+            guessCard={guessCard}
+            disconnect={disconnect}
+          />
+        )}
+
+        {gameState.status === "finished" && (
+          <Card>
+            <CardHeader>
+              <CardTitle>ゲーム終了</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="text-center py-8">
+                <p className="text-2xl font-bold mb-4">
+                  {gameState.result === "detective_win" ? "探偵の勝利！" : "政治家の勝利！"}
+                </p>
+                <p className="text-gray-600 mb-6">
+                  {gameState.result === "detective_win"
+                    ? "探偵役がカードを正しく推理しました！"
+                    : "探偵役は正解できませんでした。"}
+                </p>
+                {gameState.selectedCardId && room.cards && (
+                  <div className="mb-4">
+                    <p className="text-sm text-gray-500 mb-2">選ばれたカード:</p>
+                    <p className="text-lg font-semibold">
+                      {room.cards.find((c) => c.id === gameState.selectedCardId)?.title}
+                    </p>
+                  </div>
+                )}
+                <Link to="/rooms">
+                  <Button className="bg-blue-600 hover:bg-blue-700">
+                    ルーム一覧に戻る
+                  </Button>
+                </Link>
+              </div>
+            </CardContent>
+          </Card>
+        )}
+      </div>
+
+      {/* 切断ダイアログ */}
+      <Dialog open={showDisconnectDialog} onOpenChange={setShowDisconnectDialog}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>接続が切断されました</DialogTitle>
+            <DialogDescription>
+              サーバーとの接続が切断されました。ページをリロードしてください。
+            </DialogDescription>
+          </DialogHeader>
+          <Button
+            onClick={() => window.location.reload()}
+            className="w-full bg-blue-600 hover:bg-blue-700"
+          >
+            リロード
+          </Button>
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }

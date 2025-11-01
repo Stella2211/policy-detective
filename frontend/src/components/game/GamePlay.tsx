@@ -1,6 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from "react"
 import { useNavigate } from "@tanstack/react-router"
-import { useGameWebSocket } from "../../hooks/useGameWebSocket"
 import { CardGrid, type CardData } from "./CardGrid"
 import { QuestionChat } from "./QuestionChat"
 import { QuestionDialog } from "./QuestionDialog"
@@ -20,13 +19,24 @@ import {
 import { Card, CardContent, CardHeader, CardTitle } from "../ui/card"
 import { Badge } from "../ui/badge"
 import { Crown, Search } from "lucide-react"
-import type { QuestionInfo } from "../../types/websocket"
+import type { QuestionInfo, PlayerInfo, GameState, PlayerRole } from "../../types/websocket"
 
 export interface GamePlayProps {
   roomId: string
   roomName: string
   displayName: string
   cards: CardData[]
+  // WebSocket状態とアクションを親から受け取る
+  isConnected: boolean
+  connectionError: string | null
+  myPlayerId: string | null
+  myRole: PlayerRole | null
+  players: PlayerInfo[]
+  gameState: GameState | null
+  askQuestion: (questionText: string) => void
+  answerQuestion: (questionId: string, answer: "yes" | "probably_yes" | "probably_no" | "no") => void
+  guessCard: (cardId: number) => void
+  disconnect: () => void
 }
 
 export function GamePlay({
@@ -34,6 +44,16 @@ export function GamePlay({
   roomName,
   displayName,
   cards,
+  isConnected,
+  connectionError,
+  myPlayerId,
+  myRole,
+  players,
+  gameState,
+  askQuestion,
+  answerQuestion,
+  guessCard,
+  disconnect,
 }: GamePlayProps) {
   const navigate = useNavigate()
   const [showDisconnectDialog, setShowDisconnectDialog] = useState(false)
@@ -46,28 +66,6 @@ export function GamePlay({
   const [currentQuestion, setCurrentQuestion] = useState<QuestionInfo | null>(null)
   const shownQuestionIds = useRef<Set<string>>(new Set())
   const resultDismissed = useRef(false)
-
-  const handleWebSocketClose = useCallback(() => {
-    setShowDisconnectDialog(true)
-  }, [])
-
-  const {
-    isConnected,
-    connectionError,
-    myPlayerId,
-    myRole,
-    players,
-    gameState,
-    selectCard,
-    askQuestion,
-    answerQuestion,
-    guessCard,
-    disconnect,
-  } = useGameWebSocket({
-    roomId,
-    displayName,
-    onClose: handleWebSocketClose,
-  })
 
   const handleCardClick = (cardId: number) => {
     if (!gameState || !myRole) return

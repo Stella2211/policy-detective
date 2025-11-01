@@ -35,7 +35,8 @@ export const getGame = async (c: Context<{ Bindings: Bindings }>) => {
 }
 
 /**
- * POST /games - ゲームを作成
+ * POST /games - ゲームを作成（カード選択）
+ * 政治家がカードを選択した際に呼ばれ、ゲームを開始する
  */
 export const createGame = async (c: Context<{ Bindings: Bindings }>) => {
   const db = drizzle(c.env.policy_detective_db, { schema })
@@ -44,6 +45,7 @@ export const createGame = async (c: Context<{ Bindings: Bindings }>) => {
   // UUIDの生成
   const gameId = crypto.randomUUID()
 
+  // ゲームを作成
   const result = await db
     .insert(schema.games)
     .values({
@@ -54,6 +56,12 @@ export const createGame = async (c: Context<{ Bindings: Bindings }>) => {
       detectivePlayerIds: JSON.stringify(body.detectivePlayerIds),
     })
     .returning()
+
+  // 部屋のステータスを playing に更新
+  await db
+    .update(schema.rooms)
+    .set({ status: "playing" })
+    .where(eq(schema.rooms.id, body.roomId))
 
   return c.json(result[0], 201)
 }
@@ -66,6 +74,7 @@ export const updateGame = async (c: Context<{ Bindings: Bindings }>) => {
   const id = c.req.param("id")
   const body = await c.req.json()
 
+  // ゲームを更新
   const result = await db
     .update(schema.games)
     .set({
@@ -80,6 +89,12 @@ export const updateGame = async (c: Context<{ Bindings: Bindings }>) => {
   if (result.length === 0) {
     return c.json({ error: "Game not found" }, 404)
   }
+
+  // 部屋のステータスを finished に更新
+  await db
+    .update(schema.rooms)
+    .set({ status: "finished", closedAt: new Date() })
+    .where(eq(schema.rooms.id, result[0].roomId))
 
   return c.json(result[0])
 }

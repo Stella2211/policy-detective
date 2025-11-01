@@ -36,6 +36,13 @@
       "when": 1761940000000,
       "tag": "0004_update_auth_codes_for_jwt",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "6",
+      "when": 1761977981175,
+      "tag": "0005_next_shadowcat",
+      "breakpoints": true
     }
   ]
 }

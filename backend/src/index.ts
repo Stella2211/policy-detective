@@ -24,6 +24,7 @@ import {
   getRoom,
   getRooms,
   joinRoom,
+  startGame,
 } from "./routes/rooms"
 import { jwtAuth } from "./middleware/jwtAuth"
 
@@ -49,6 +50,7 @@ const routes = app
   .post("/rooms", createRoom)
   .get("/rooms/:id", getRoom)
   .post("/rooms/:id/join", joinRoom)
+  .post("/rooms/:id/start-game", startGame)
   .delete("/rooms/:id", deleteRoom)
   .get("/games", getGames)
   .post("/games", createGame)

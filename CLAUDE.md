@@ -6,6 +6,11 @@
 
 このプロジェクトは、カードゲーム「政策探偵」のオンライン版です。TanStack Start、Hono、Cloudflare D1、Drizzle ORMを使用したフルスタックWebアプリケーションです。プレイヤーが「探偵」と「政治家」に分かれ、政治家役が決めたカードを探偵役が3回の質問で当てるゲームをオンラインで実現します。
 
+**実装状況**:
+- ✅ **完全なゲームフロー実装済み** - ルーム作成 → マッチング → カード選択 → 質問・回答 → 推理 → 結果表示
+- ✅ **WebSocketによるリアルタイム通信** - Cloudflare Durable Objectsを使用
+- ✅ **マルチプレイヤー対応** - 政治家1人、探偵最大3人、観戦者無制限
+
 **カードの仕様**:
 - カードプールには約40枚の政策カードが存在
 - 各ゲームでは部屋作成時にランダムに11枚を重複なしで選択
@@ -882,11 +887,18 @@ export function GamePlay({ roomId, roomName, displayName, cards }: GamePlayProps
     askQuestion,
     answerQuestion,
     guessCard,
+    disconnect,  // WebSocket切断用の関数
   } = useGameWebSocket({
     roomId,
     displayName,
     onClose: () => setShowDisconnectDialog(true),
   })
+
+  // ルーム一覧に戻る際にWebSocket接続を明示的に切断
+  const handleReturnToRoomList = useCallback(() => {
+    disconnect()
+    navigate({ to: "/rooms" })
+  }, [disconnect, navigate])
 
   // レスポンシブレイアウト
   // PC: 左側に質問・回答、右側にカード一覧
@@ -903,6 +915,8 @@ export function GamePlay({ roomId, roomName, displayName, cards }: GamePlayProps
   )
 }
 ```
+
+**重要**: `disconnect`関数は必ずGamePlayコンポーネントのpropsとして渡す必要があります（`frontend/src/routes/rooms.$id.tsx:292`）。これを忘れると、ルーム一覧に戻る際にエラーが発生します。
 
 #### テスト方法
 
@@ -925,6 +939,9 @@ export function GamePlay({ roomId, roomName, displayName, cards }: GamePlayProps
 - **型安全性**: WebSocketメッセージの型定義を共有し、フロント・バック間で型安全な通信を実現
 - **役割管理**: 政治家1人、探偵最大3人、観戦者無制限という役割を自動割り当て
 - **状態管理**: Durable Object内でゲーム状態を保持し、接続中のすべてのプレイヤーにブロードキャスト
+- **ゲーム状態フロー**: `matching` → `card_selecting` → `questioning` → `finished`
+  - **重要**: カード選択後の状態は`"questioning"`であり、`"playing"`ではない（`backend/src/durable-objects/GameRoom.ts:405`）
+  - この状態でのみ探偵が質問入力可能（`frontend/src/components/game/QuestionChat.tsx:76`で`gameStatus === "questioning"`をチェック）
 - **エラーハンドリング**: 権限チェックとエラー通知で不正な操作を防止
 
 **フロントエンド（ゲームプレイUI）**:
@@ -1055,7 +1072,9 @@ export function GamePlay({ roomId, roomName, displayName, cards }: GamePlayProps
 ### rooms（ゲームルーム）
 - プレイヤーが集まるゲームルーム
 - 公開/パスワード保護の設定
-- フィールド: id, name, isPublic, password, maxPlayers, status, createdAt, closedAt
+- 部屋作成者（政治家）の管理
+- ゲームの段階的な状態管理（matching, card_selecting, playing, finished）
+- フィールド: id, name, hostPlayerId, isPublic, password, maxPlayers, status, createdAt, closedAt
 
 ### roomCards（部屋カード中間テーブル）
 - 各部屋で使用する11枚のカードを管理
@@ -1075,7 +1094,8 @@ export function GamePlay({ roomId, roomName, displayName, cards }: GamePlayProps
 ### playerSessions（プレイヤーセッション）
 - WebSocket接続中のプレイヤー情報
 - 役割（politician, detective, spectator）を管理
-- フィールド: id, roomId, displayName, role, isConnected, connectedAt, disconnectedAt
+- ホスト（部屋作成者）フラグ
+- フィールド: id, roomId, userId, displayName, role, isHost, isConnected, connectedAt, disconnectedAt
 
 ### adminLogs（管理ログ）
 - 管理画面のアクセスログ

@@ -10,10 +10,13 @@
   - 各ゲームでは部屋作成時にランダムに11枚を重複なしで選択
   - 選択されたカードはDBに保存され、そのゲームで使用される
 - **ゲームの流れ**:
-  1. 政治家役がカードを1枚選ぶ
-  2. 探偵役が3回の質問を通じて、選ばれたカードを推理する
-  3. 探偵役は選ばれたカードを当てる（3回しなくても良い）
-  4. 正解すれば探偵役の勝ち、不正解なら政治家役の勝ち
+  1. 部屋作成者（ホスト）が部屋を作成　→　ホストが自動的に政治家役となる
+  2. マッチング：政治家は探偵の参加を待つ（部屋一覧に公開される）
+  3. 探偵が一人以上参加したら、政治家がマッチング終了ボタンを押して次へ
+  4. 政治家役がカードを1枚選ぶ
+  5. 探偵役が3回の質問を通じて、選ばれたカードを推理する
+  6. 探偵役は選ばれたカードを当てる（3回しなくても良い）
+  7. 正解すれば探偵役の勝ち、不正解なら政治家役の勝ち
 - **回答形式**: 「はい」「多分そう」「多分違う」「いいえ」の4段階
 
 ## 🚀 技術スタック
@@ -23,7 +26,7 @@
   - ⚛️ React 19
   - 🎨 Tailwind CSS v4 + [shadcn/ui](https://ui.shadcn.com/)
   - 📦 [TanStack Query](https://tanstack.com/query) - データフェッチング
-  - 🔌 WebSocket（予定） - リアルタイム通信
+  - 🔌 WebSocket（実装済み） - リアルタイム通信
 
 - **管理画面（admin/）**
   - ⚡ [TanStack Start](https://tanstack.com/router) - フロントエンドと同じスタック
@@ -40,7 +43,7 @@
   - 🗄️ [Cloudflare D1](https://developers.cloudflare.com/d1/) - SQLiteベースのサーバーレスDB
   - 🔄 [Drizzle ORM](https://orm.drizzle.team/) - TypeScript型安全なORM
   - 🔗 [Hono RPC](https://hono.dev/docs/guides/rpc) - 型安全なAPI通信
-  - 🔌 Durable Objects（予定） - WebSocket通信
+  - 🔌 Durable Objects（実装済み） - WebSocket通信
 
 - **画像ホスティング（images/）**（実装済み）
   - 🔥 [Hono](https://hono.dev/) - 軽量なAPIサーバー
@@ -204,11 +207,14 @@ Drizzle ORMとCloudflare D1を使用してデータを管理します。
 - **cards**: 政策カード情報（タイトル、説明、画像キー、有効/無効）
   - `imageKey`: R2のファイルキー（例: `cards/abc123.jpg`）
   - `imageUrl`: 非推奨、移行期間中のみ保持
-- **rooms**: ゲームルーム（公開/非公開、パスワード）
+- **rooms**: ゲームルーム（公開/非公開、パスワード、ホストプレイヤーID、部屋状態）
+  - `hostPlayerId`: 部屋作成者（政治家）のユーザーID
+  - `status`: 部屋の状態（matching, card_selecting, playing, finished）
 - **roomCards**: 部屋カード中間テーブル（各部屋で使用する11枚のカードを管理）
 - **games**: ゲーム記録（選択カード、勝敗、質問履歴）
 - **questions**: 質問・回答履歴（質問内容、回答、質問者）
-- **playerSessions**: プレイヤーセッション（接続状態、役割）
+- **playerSessions**: プレイヤーセッション（接続状態、役割、ホストフラグ）
+  - `isHost`: ホスト（部屋作成者）フラグ
 - **adminLogs**: 管理画面アクセスログ
 - **authCodes**: 管理画面認証コード（Discord Webhook経由、8桁英数字、15分有効期限）
 
@@ -246,10 +252,11 @@ Hono RPCを使用すると、バックエンドのAPIをフロントエンドか
 - `GET /cards` - カード一覧取得
 
 **ルーム**
-- `GET /rooms` - ルーム一覧取得
-- `POST /rooms` - ルーム作成
+- `GET /rooms` - マッチング中のルーム一覧取得
+- `POST /rooms` - ルーム作成（作成者が自動的に政治家として設定される）
 - `GET /rooms/:id` - ルーム詳細取得
 - `POST /rooms/:id/join` - ルームに参加
+- `POST /rooms/:id/start-game` - マッチング終了（カード選択段階に移行）
 - `DELETE /rooms/:id` - ルーム削除
 
 **ゲーム**
@@ -456,10 +463,14 @@ bun run build
 - [x] 画像ホスティングサーバーの実装（Cloudflare R2実装済み）
 - [x] 管理画面の画像アップロード機能（ドラッグ&ドロップ対応）
 - [x] Discord Webhook認証（実装済み）
-- [ ] WebSocket通信（Cloudflare Durable Objects）
-- [ ] リアルタイム質問・回答機能
-- [ ] フロントエンドのゲーム画面実装
-- [ ] モバイル対応
+- [x] WebSocket通信（Cloudflare Durable Objects実装済み）
+- [x] リアルタイム質問・回答機能（実装済み）
+- [x] マッチング→カード選択→ゲームプレイの段階的フロー（実装済み）
+- [x] フロントエンドのマッチング画面実装（実装済み）
+- [x] フロントエンドのカード選択画面実装（実装済み）
+- [x] 完全なゲームフロー（ルーム作成→マッチング→カード選択→質問・回答→推理→結果表示）
+- [ ] モバイル対応の改善
+- [ ] ゲームリプレイ機能
 
 ## 📚 参考リソース
 

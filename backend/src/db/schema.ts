@@ -27,10 +27,11 @@ export const cards = sqliteTable("cards", {
 export const rooms = sqliteTable("rooms", {
   id: text("id").primaryKey(), // UUID
   name: text("name").notNull(), // ルーム名
+  hostPlayerId: text("host_player_id"), // ホスト（政治家）プレイヤーのユーザーID
   isPublic: integer("is_public", { mode: "boolean" }).notNull().default(true), // 公開/非公開
   password: text("password"), // パスワード（非公開の場合）
   maxPlayers: integer("max_players").notNull().default(3), // 最大プレイヤー数（探偵役）
-  status: text("status").notNull().default("waiting"), // waiting, playing, finished
+  status: text("status").notNull().default("matching"), // matching, card_selecting, playing, finished
   createdAt: integer("created_at", { mode: "timestamp" })
     .notNull()
     .default(sql`(unixepoch())`),
@@ -106,6 +107,7 @@ export const playerSessions = sqliteTable("player_sessions", {
   userId: text("user_id"), // ユーザーの永続的なID（localStorage保存）
   displayName: text("display_name").notNull(), // 表示名
   role: text("role"), // politician, detective, spectator
+  isHost: integer("is_host", { mode: "boolean" }).notNull().default(false), // ホスト（部屋作成者）フラグ
   isConnected: integer("is_connected", { mode: "boolean" })
     .notNull()
     .default(true),

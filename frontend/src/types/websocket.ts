@@ -15,6 +15,9 @@ export type MessageType =
   | "player_joined" // 他のプレイヤーが参加した通知
   | "player_left" // 他のプレイヤーが退出した通知
   | "role_assigned" // 役割が割り当てられた通知
+  | "start_matching_end" // マッチング終了リクエスト（政治家のみ）
+  | "matching_ended" // マッチング終了通知
+  | "waiting_card_selection" // カード選択待ち通知
   | "game_started" // ゲーム開始通知
   | "card_selected" // 政治家がカードを選択
   | "question" // 探偵が質問を送信
@@ -31,6 +34,7 @@ export interface PlayerInfo {
   id: string
   displayName: string
   role: PlayerRole
+  isHost: boolean // ホスト（部屋作成者、政治家）フラグ
   isConnected: boolean
 }
 
@@ -52,7 +56,7 @@ export interface QuestionInfo {
  */
 export interface GameState {
   gameId: string
-  status: "waiting" | "card_selection" | "questioning" | "finished"
+  status: "matching" | "card_selecting" | "questioning" | "finished"
   politicianPlayerId?: string
   detectivePlayerIds: string[]
   spectatorPlayerIds: string[]
@@ -113,11 +117,19 @@ export interface GuessMessage {
 }
 
 /**
+ * マッチング終了リクエストメッセージ
+ */
+export interface StartMatchingEndMessage {
+  type: "start_matching_end"
+}
+
+/**
  * クライアントから送信されるメッセージ
  */
 export type ClientMessage =
   | JoinMessage
   | LeaveMessage
+  | StartMatchingEndMessage
   | CardSelectedMessage
   | QuestionMessage
   | AnswerMessage
@@ -208,12 +220,29 @@ export interface PlayersUpdateNotification {
 }
 
 /**
+ * マッチング終了通知
+ */
+export interface MatchingEndedNotification {
+  type: "matching_ended"
+}
+
+/**
+ * カード選択待ち通知
+ */
+export interface WaitingCardSelectionNotification {
+  type: "waiting_card_selection"
+  message: string
+}
+
+/**
  * サーバーからクライアントに送信されるメッセージ
  */
 export type ServerMessage =
   | PlayerJoinedNotification
   | PlayerLeftNotification
   | RoleAssignedNotification
+  | MatchingEndedNotification
+  | WaitingCardSelectionNotification
   | GameStartedNotification
   | CardSelectedNotification
   | QuestionNotification

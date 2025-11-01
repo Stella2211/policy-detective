@@ -6,11 +6,15 @@ import * as schema from "../db/schema"
 type Bindings = CloudflareBindings
 
 /**
- * GET /rooms - ルーム一覧を取得
+ * GET /rooms - マッチング中のルーム一覧を取得
  */
 export const getRooms = async (c: Context<{ Bindings: Bindings }>) => {
   const db = drizzle(c.env.policy_detective_db, { schema })
-  const rooms = await db.select().from(schema.rooms)
+  // マッチング中のルームのみを返す
+  const rooms = await db
+    .select()
+    .from(schema.rooms)
+    .where(eq(schema.rooms.status, "matching"))
   return c.json(rooms)
 }
 
@@ -87,9 +91,11 @@ export const createRoom = async (c: Context<{ Bindings: Bindings }>) => {
     .values({
       id: roomId,
       name: body.name,
+      hostPlayerId: body.hostPlayerId, // ホスト（政治家）のユーザーID
       isPublic: body.isPublic ?? true,
       password: body.password || null,
       maxPlayers: body.maxPlayers || 3,
+      status: "matching", // 初期状態はマッチング中
     })
     .returning()
 
@@ -143,6 +149,34 @@ export const joinRoom = async (c: Context<{ Bindings: Bindings }>) => {
     .returning()
 
   return c.json(result[0], 201)
+}
+
+/**
+ * POST /rooms/:id/start-game - マッチングを終了してカード選択段階に移行
+ */
+export const startGame = async (c: Context<{ Bindings: Bindings }>) => {
+  const db = drizzle(c.env.policy_detective_db, { schema })
+  const id = c.req.param("id")
+
+  // ルームの存在確認
+  const room = await db
+    .select()
+    .from(schema.rooms)
+    .where(eq(schema.rooms.id, id))
+    .limit(1)
+
+  if (room.length === 0) {
+    return c.json({ error: "Room not found" }, 404)
+  }
+
+  // ステータスを card_selecting に更新
+  const result = await db
+    .update(schema.rooms)
+    .set({ status: "card_selecting" })
+    .where(eq(schema.rooms.id, id))
+    .returning()
+
+  return c.json(result[0])
 }
 
 /**
