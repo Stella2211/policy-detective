@@ -45,6 +45,7 @@ export function GamePlay({
   const [showGameResult, setShowGameResult] = useState(false)
   const [currentQuestion, setCurrentQuestion] = useState<QuestionInfo | null>(null)
   const shownQuestionIds = useRef<Set<string>>(new Set())
+  const resultDismissed = useRef(false)
 
   const handleWebSocketClose = useCallback(() => {
     setShowDisconnectDialog(true)
@@ -111,6 +112,7 @@ export function GamePlay({
   // ゲーム終了時にリザルトを表示
   const handleCloseResult = () => {
     setShowGameResult(false)
+    resultDismissed.current = true
   }
 
   // ルーム一覧に戻る
@@ -127,7 +129,7 @@ export function GamePlay({
 
   // ゲームステータスが finished になったらリザルトを表示
   useEffect(() => {
-    if (gameState?.status === "finished" && !showGameResult) {
+    if (gameState?.status === "finished" && !showGameResult && !resultDismissed.current) {
       setShowGameResult(true)
     }
   }, [gameState?.status, showGameResult])
