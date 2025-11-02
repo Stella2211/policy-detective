@@ -1,6 +1,47 @@
 import { describe, it, expect, beforeEach } from "vitest"
 import { SELF } from "cloudflare:test"
 
+// Response type definitions
+interface ServiceInfoResponse {
+  message: string
+}
+
+interface UploadSuccessResponse {
+  key: string
+}
+
+interface ErrorResponse {
+  message: string
+}
+
+// Type guard functions
+function isServiceInfoResponse(data: unknown): data is ServiceInfoResponse {
+  return (
+    typeof data === "object" &&
+    data !== null &&
+    "message" in data &&
+    typeof (data as ServiceInfoResponse).message === "string"
+  )
+}
+
+function isUploadSuccessResponse(data: unknown): data is UploadSuccessResponse {
+  return (
+    typeof data === "object" &&
+    data !== null &&
+    "key" in data &&
+    typeof (data as UploadSuccessResponse).key === "string"
+  )
+}
+
+function isErrorResponse(data: unknown): data is ErrorResponse {
+  return (
+    typeof data === "object" &&
+    data !== null &&
+    "message" in data &&
+    typeof (data as ErrorResponse).message === "string"
+  )
+}
+
 describe("Images Service", () => {
   describe("GET /", () => {
     it("should return service information", async () => {
@@ -8,9 +49,12 @@ describe("Images Service", () => {
       expect(response.status).toBe(200)
 
       const data = await response.json()
-      expect(data).toHaveProperty("message")
-      expect(typeof data.message).toBe("string")
-      expect(data.message).toBe("Policy Detective Images Service")
+      expect(isServiceInfoResponse(data)).toBe(true)
+      if (isServiceInfoResponse(data)) {
+        expect(data).toHaveProperty("message")
+        expect(typeof data.message).toBe("string")
+        expect(data.message).toBe("Policy Detective Images Service")
+      }
     })
   })
 
@@ -34,10 +78,13 @@ describe("Images Service", () => {
       expect(response.status).toBe(201)
 
       const data = await response.json()
-      expect(data).toHaveProperty("key")
-      expect(typeof data.key).toBe("string")
-      expect(data.key).toBeDefined()
-      expect(data.key).toMatch(/^cards\/[\w-]+\.jpg$/)
+      expect(isUploadSuccessResponse(data)).toBe(true)
+      if (isUploadSuccessResponse(data)) {
+        expect(data).toHaveProperty("key")
+        expect(typeof data.key).toBe("string")
+        expect(data.key).toBeDefined()
+        expect(data.key).toMatch(/^cards\/[\w-]+\.jpg$/)
+      }
     })
 
     it("should accept PNG files", async () => {
@@ -58,9 +105,12 @@ describe("Images Service", () => {
       expect(response.status).toBe(201)
 
       const data = await response.json()
-      expect(data).toHaveProperty("key")
-      expect(typeof data.key).toBe("string")
-      expect(data.key).toMatch(/^cards\/[\w-]+\.png$/)
+      expect(isUploadSuccessResponse(data)).toBe(true)
+      if (isUploadSuccessResponse(data)) {
+        expect(data).toHaveProperty("key")
+        expect(typeof data.key).toBe("string")
+        expect(data.key).toMatch(/^cards\/[\w-]+\.png$/)
+      }
     })
 
     it("should accept WebP files", async () => {
@@ -81,9 +131,12 @@ describe("Images Service", () => {
       expect(response.status).toBe(201)
 
       const data = await response.json()
-      expect(data).toHaveProperty("key")
-      expect(typeof data.key).toBe("string")
-      expect(data.key).toMatch(/^cards\/[\w-]+\.webp$/)
+      expect(isUploadSuccessResponse(data)).toBe(true)
+      if (isUploadSuccessResponse(data)) {
+        expect(data).toHaveProperty("key")
+        expect(typeof data.key).toBe("string")
+        expect(data.key).toMatch(/^cards\/[\w-]+\.webp$/)
+      }
     })
 
     it("should reject files without file field", async () => {
@@ -97,9 +150,12 @@ describe("Images Service", () => {
       expect(response.status).toBe(400)
 
       const data = await response.json()
-      expect(data).toHaveProperty("message")
-      expect(typeof data.message).toBe("string")
-      expect(data.message).toBe("ファイルが見つかりません")
+      expect(isErrorResponse(data)).toBe(true)
+      if (isErrorResponse(data)) {
+        expect(data).toHaveProperty("message")
+        expect(typeof data.message).toBe("string")
+        expect(data.message).toBe("ファイルが見つかりません")
+      }
     })
 
     it("should reject unsupported file types", async () => {
@@ -118,9 +174,12 @@ describe("Images Service", () => {
       expect(response.status).toBe(400)
 
       const data = await response.json()
-      expect(data).toHaveProperty("message")
-      expect(typeof data.message).toBe("string")
-      expect(data.message).toBe("サポートされていないファイル形式です")
+      expect(isErrorResponse(data)).toBe(true)
+      if (isErrorResponse(data)) {
+        expect(data).toHaveProperty("message")
+        expect(typeof data.message).toBe("string")
+        expect(data.message).toBe("サポートされていないファイル形式です")
+      }
     })
 
     it("should reject files larger than 5MB", async () => {
@@ -142,9 +201,12 @@ describe("Images Service", () => {
       expect(response.status).toBe(400)
 
       const data = await response.json()
-      expect(data).toHaveProperty("message")
-      expect(typeof data.message).toBe("string")
-      expect(data.message).toBe("ファイルサイズが大きすぎます（最大5MB）")
+      expect(isErrorResponse(data)).toBe(true)
+      if (isErrorResponse(data)) {
+        expect(data).toHaveProperty("message")
+        expect(typeof data.message).toBe("string")
+        expect(data.message).toBe("ファイルサイズが大きすぎます（最大5MB）")
+      }
     })
   })
 
@@ -156,9 +218,12 @@ describe("Images Service", () => {
       expect(response.status).toBe(404)
 
       const data = await response.json()
-      expect(data).toHaveProperty("message")
-      expect(typeof data.message).toBe("string")
-      expect(data.message).toBe("画像が見つかりません")
+      expect(isErrorResponse(data)).toBe(true)
+      if (isErrorResponse(data)) {
+        expect(data).toHaveProperty("message")
+        expect(typeof data.message).toBe("string")
+        expect(data.message).toBe("画像が見つかりません")
+      }
     })
 
     it("should retrieve uploaded image", async () => {
@@ -178,6 +243,11 @@ describe("Images Service", () => {
       })
 
       const uploadData = await uploadResponse.json()
+      expect(isUploadSuccessResponse(uploadData)).toBe(true)
+      if (!isUploadSuccessResponse(uploadData)) {
+        throw new Error("Upload failed: response does not have key property")
+      }
+
       expect(uploadData).toHaveProperty("key")
       expect(typeof uploadData.key).toBe("string")
       const imageKey = uploadData.key

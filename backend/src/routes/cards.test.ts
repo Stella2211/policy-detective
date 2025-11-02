@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from "vitest"
-import { SELF } from "cloudflare:test"
+import { env } from "cloudflare:test"
 import { drizzle } from "drizzle-orm/d1"
 import { eq } from "drizzle-orm"
 import * as schema from "../db/schema"
@@ -9,12 +9,7 @@ describe("Cards API", () => {
   let db: ReturnType<typeof drizzle<typeof schema>>
 
   beforeEach(async () => {
-    // Get D1 database instance from test environment
-    const initResponse = await SELF.fetch("http://localhost")
-    const env = initResponse as unknown as {
-      env: { policy_detective_db: D1Database }
-    }
-    db = drizzle(env.env.policy_detective_db, { schema })
+    db = drizzle(env.policy_detective_db, { schema })
 
     // Clean up cards table before each test
     await db.delete(schema.cards)
@@ -57,7 +52,7 @@ describe("Cards API", () => {
     })
   })
 
-  describe("POST /cards", () => {
+  describe("POST /admin/cards", () => {
     it("should create a new card", async () => {
       const newCard = {
         title: "New Card",
@@ -65,10 +60,8 @@ describe("Cards API", () => {
         imageKey: "cards/new.jpg",
       }
 
-      const response = await SELF.fetch("http://localhost/cards", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(newCard),
+      const response = await testClient.admin.cards.$post({
+        json: newCard,
       })
 
       expect(response.status).toBe(201)
@@ -85,10 +78,8 @@ describe("Cards API", () => {
         description: "No image",
       }
 
-      const response = await SELF.fetch("http://localhost/cards", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(newCard),
+      const response = await testClient.admin.cards.$post({
+        json: newCard,
       })
 
       expect(response.status).toBe(201)
@@ -99,86 +90,74 @@ describe("Cards API", () => {
 
     describe("Validation", () => {
       it("should reject empty title", async () => {
-        const response = await SELF.fetch("http://localhost/cards", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ title: "", description: "test" }),
+        const response = await testClient.admin.cards.$post({
+          json: { title: "", description: "test" },
         })
 
         expect(response.status).toBe(400)
-        const error = await response.json()
+        const error = (await response.json()) as unknown as { error: unknown }
         expect(error.error).toBeDefined()
       })
 
       it("should reject title exceeding 200 characters", async () => {
-        const response = await SELF.fetch("http://localhost/cards", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
+        const response = await testClient.admin.cards.$post({
+          json: {
             title: "a".repeat(201),
             description: "test",
-          }),
+          },
         })
 
         expect(response.status).toBe(400)
-        const error = await response.json()
+        const error = (await response.json()) as unknown as { error: unknown }
         expect(error.error).toBeDefined()
       })
 
       it("should reject empty description", async () => {
-        const response = await SELF.fetch("http://localhost/cards", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ title: "test", description: "" }),
+        const response = await testClient.admin.cards.$post({
+          json: { title: "test", description: "" },
         })
 
         expect(response.status).toBe(400)
-        const error = await response.json()
+        const error = (await response.json()) as unknown as { error: unknown }
         expect(error.error).toBeDefined()
       })
 
       it("should reject description exceeding 1000 characters", async () => {
-        const response = await SELF.fetch("http://localhost/cards", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
+        const response = await testClient.admin.cards.$post({
+          json: {
             title: "test",
             description: "a".repeat(1001),
-          }),
+          },
         })
 
         expect(response.status).toBe(400)
-        const error = await response.json()
+        const error = (await response.json()) as unknown as { error: unknown }
         expect(error.error).toBeDefined()
       })
 
       it("should reject missing title", async () => {
-        const response = await SELF.fetch("http://localhost/cards", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ description: "test" }),
+        const response = await testClient.admin.cards.$post({
+          json: { description: "test" } as { title: string; description: string },
         })
 
         expect(response.status).toBe(400)
-        const error = await response.json()
+        const error = (await response.json()) as unknown as { error: unknown }
         expect(error.error).toBeDefined()
       })
 
       it("should reject missing description", async () => {
-        const response = await SELF.fetch("http://localhost/cards", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ title: "test" }),
+        const response = await testClient.admin.cards.$post({
+          json: { title: "test" } as { title: string; description: string },
         })
 
         expect(response.status).toBe(400)
-        const error = await response.json()
+        const error = (await response.json()) as unknown as { error: unknown }
         expect(error.error).toBeDefined()
       })
     })
   })
 
-  describe("PUT /cards/:id", () => {
+  describe("PUT /admin/cards/:id", () => {
     it("should update an existing card", async () => {
       // Insert a test card
       const inserted = await db
@@ -199,10 +178,9 @@ describe("Cards API", () => {
         isActive: false,
       }
 
-      const response = await SELF.fetch(`http://localhost/cards/${cardId}`, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(updateData),
+      const response = await testClient.admin.cards[":id"].$put({
+        param: { id: cardId.toString() },
+        json: updateData,
       })
 
       expect(response.status).toBe(200)
@@ -214,37 +192,35 @@ describe("Cards API", () => {
     })
 
     it("should return 404 for non-existent card", async () => {
-      const response = await SELF.fetch("http://localhost/cards/99999", {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
+      const response = await testClient.admin.cards[":id"].$put({
+        param: { id: "99999" },
+        json: {
           title: "Updated",
           description: "Updated",
           imageKey: null,
           isActive: true,
-        }),
+        },
       })
 
       expect(response.status).toBe(404)
-      const error = await response.json()
+      const error = (await response.json()) as unknown as { message: string }
       expect(error.message).toBe("Card not found")
     })
 
     describe("Validation", () => {
       it("should reject invalid card ID (non-numeric)", async () => {
-        const response = await SELF.fetch("http://localhost/cards/abc", {
-          method: "PUT",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
+        const response = await testClient.admin.cards[":id"].$put({
+          param: { id: "abc" },
+          json: {
             title: "Updated",
             description: "Updated",
             imageKey: null,
             isActive: true,
-          }),
+          },
         })
 
         expect(response.status).toBe(400)
-        const error = await response.json()
+        const error = (await response.json()) as unknown as { error: unknown }
         expect(error.error).toBeDefined()
       })
 
@@ -258,25 +234,24 @@ describe("Cards API", () => {
           })
           .returning()
 
-        const response = await SELF.fetch(`http://localhost/cards/${inserted[0].id}`, {
-          method: "PUT",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
+        const response = await testClient.admin.cards[":id"].$put({
+          param: { id: inserted[0].id.toString() },
+          json: {
             title: "",
             description: "Updated",
             imageKey: null,
             isActive: true,
-          }),
+          },
         })
 
         expect(response.status).toBe(400)
-        const error = await response.json()
+        const error = (await response.json()) as unknown as { error: unknown }
         expect(error.error).toBeDefined()
       })
     })
   })
 
-  describe("DELETE /cards/:id", () => {
+  describe("DELETE /admin/cards/:id", () => {
     it("should delete an existing card", async () => {
       // Insert a test card
       const inserted = await db
@@ -290,8 +265,8 @@ describe("Cards API", () => {
 
       const cardId = inserted[0].id
 
-      const response = await SELF.fetch(`http://localhost/cards/${cardId}`, {
-        method: "DELETE",
+      const response = await testClient.admin.cards[":id"].$delete({
+        param: { id: cardId.toString() },
       })
 
       expect(response.status).toBe(200)
@@ -308,23 +283,23 @@ describe("Cards API", () => {
     })
 
     it("should return 404 for non-existent card", async () => {
-      const response = await SELF.fetch("http://localhost/cards/99999", {
-        method: "DELETE",
+      const response = await testClient.admin.cards[":id"].$delete({
+        param: { id: "99999" },
       })
 
       expect(response.status).toBe(404)
-      const error = await response.json()
+      const error = (await response.json()) as { message: string }
       expect(error.message).toBe("Card not found")
     })
 
     describe("Validation", () => {
       it("should reject invalid card ID (non-numeric)", async () => {
-        const response = await SELF.fetch("http://localhost/cards/invalid", {
-          method: "DELETE",
+        const response = await testClient.admin.cards[":id"].$delete({
+          param: { id: "invalid" },
         })
 
         expect(response.status).toBe(400)
-        const error = await response.json()
+        const error = (await response.json()) as unknown as { error: unknown }
         expect(error.error).toBeDefined()
       })
     })

@@ -9,7 +9,6 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as UsersRouteImport } from './routes/users'
 import { Route as LogsRouteImport } from './routes/logs'
 import { Route as GamesRouteImport } from './routes/games'
 import { Route as CardsRouteImport } from './routes/cards'
@@ -23,11 +22,6 @@ import { Route as DemoStartSsrSpaModeRouteImport } from './routes/demo/start.ssr
 import { Route as DemoStartSsrFullSsrRouteImport } from './routes/demo/start.ssr.full-ssr'
 import { Route as DemoStartSsrDataOnlyRouteImport } from './routes/demo/start.ssr.data-only'
 
-const UsersRoute = UsersRouteImport.update({
-  id: '/users',
-  path: '/users',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const LogsRoute = LogsRouteImport.update({
   id: '/logs',
   path: '/logs',
@@ -94,7 +88,6 @@ export interface FileRoutesByFullPath {
   '/cards': typeof CardsRoute
   '/games': typeof GamesRouteWithChildren
   '/logs': typeof LogsRoute
-  '/users': typeof UsersRoute
   '/games/$id': typeof GamesIdRoute
   '/demo/api/names': typeof DemoApiNamesRoute
   '/demo/start/api-request': typeof DemoStartApiRequestRoute
@@ -109,7 +102,6 @@ export interface FileRoutesByTo {
   '/cards': typeof CardsRoute
   '/games': typeof GamesRouteWithChildren
   '/logs': typeof LogsRoute
-  '/users': typeof UsersRoute
   '/games/$id': typeof GamesIdRoute
   '/demo/api/names': typeof DemoApiNamesRoute
   '/demo/start/api-request': typeof DemoStartApiRequestRoute
@@ -125,7 +117,6 @@ export interface FileRoutesById {
   '/cards': typeof CardsRoute
   '/games': typeof GamesRouteWithChildren
   '/logs': typeof LogsRoute
-  '/users': typeof UsersRoute
   '/games/$id': typeof GamesIdRoute
   '/demo/api/names': typeof DemoApiNamesRoute
   '/demo/start/api-request': typeof DemoStartApiRequestRoute
@@ -142,7 +133,6 @@ export interface FileRouteTypes {
     | '/cards'
     | '/games'
     | '/logs'
-    | '/users'
     | '/games/$id'
     | '/demo/api/names'
     | '/demo/start/api-request'
@@ -157,7 +147,6 @@ export interface FileRouteTypes {
     | '/cards'
     | '/games'
     | '/logs'
-    | '/users'
     | '/games/$id'
     | '/demo/api/names'
     | '/demo/start/api-request'
@@ -172,7 +161,6 @@ export interface FileRouteTypes {
     | '/cards'
     | '/games'
     | '/logs'
-    | '/users'
     | '/games/$id'
     | '/demo/api/names'
     | '/demo/start/api-request'
@@ -188,7 +176,6 @@ export interface RootRouteChildren {
   CardsRoute: typeof CardsRoute
   GamesRoute: typeof GamesRouteWithChildren
   LogsRoute: typeof LogsRoute
-  UsersRoute: typeof UsersRoute
   DemoApiNamesRoute: typeof DemoApiNamesRoute
   DemoStartApiRequestRoute: typeof DemoStartApiRequestRoute
   DemoStartServerFuncsRoute: typeof DemoStartServerFuncsRoute
@@ -200,13 +187,6 @@ export interface RootRouteChildren {
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/users': {
-      id: '/users'
-      path: '/users'
-      fullPath: '/users'
-      preLoaderRoute: typeof UsersRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/logs': {
       id: '/logs'
       path: '/logs'
@@ -309,7 +289,6 @@ const rootRouteChildren: RootRouteChildren = {
   CardsRoute: CardsRoute,
   GamesRoute: GamesRouteWithChildren,
   LogsRoute: LogsRoute,
-  UsersRoute: UsersRoute,
   DemoApiNamesRoute: DemoApiNamesRoute,
   DemoStartApiRequestRoute: DemoStartApiRequestRoute,
   DemoStartServerFuncsRoute: DemoStartServerFuncsRoute,

@@ -41,9 +41,13 @@ describe("JWT Auth Middleware", () => {
 
     it("有効なJWTトークンで/admin/logsにアクセスできる", async () => {
       const response = await testClient.admin.logs.$get({
+        query: {},
         header: {
           Authorization: `Bearer ${validToken}`,
         },
+      } as {
+        query: { limit?: string | string[] }
+        header: { Authorization: string }
       })
 
       expect(response.status).toBe(200)
@@ -53,7 +57,7 @@ describe("JWT Auth Middleware", () => {
       const response = await testClient.admin.stats.$get()
 
       expect(response.status).toBe(401)
-      const data = await response.json()
+      const data = (await response.json()) as unknown as { message: string }
       expect(data.message).toContain("認証が必要です")
     })
 
@@ -65,7 +69,7 @@ describe("JWT Auth Middleware", () => {
       })
 
       expect(response.status).toBe(401)
-      const data = await response.json()
+      const data = (await response.json()) as unknown as { message: string }
       expect(data.message).toContain("無効または期限切れのトークンです")
     })
 
@@ -77,7 +81,7 @@ describe("JWT Auth Middleware", () => {
       })
 
       expect(response.status).toBe(401)
-      const data = await response.json()
+      const data = (await response.json()) as unknown as { message: string }
       expect(data.message).toContain("無効なAuthorizationヘッダー形式")
     })
   })

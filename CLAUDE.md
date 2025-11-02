@@ -214,38 +214,74 @@ policy-detective/
 
 2. **バックエンドAPIの実装**
 
+   **Honoの`createFactory`を使用した型安全な実装：**
+
    エンドポイントごとにファイルを分割して実装：
 
    ```typescript
    // backend/src/routes/cards.ts
-   import type { Context } from "hono"
+   import { createFactory } from "hono/factory"
+   import { zValidator } from "@hono/zod-validator"
    import { drizzle } from "drizzle-orm/d1"
    import * as schema from "../db/schema"
+   import { createCardSchema } from "../schemas/cards"
 
-   type Bindings = CloudflareBindings
+   type Bindings = Cloudflare.Env
 
-   export const getCards = async (c: Context<{ Bindings: Bindings }>) => {
+   const factory = createFactory<{ Bindings: Bindings }>()
+
+   /**
+    * GET /cards - カード一覧を取得
+    */
+   export const getCards = factory.createHandlers(async (c) => {
      const db = drizzle(c.env.policy_detective_db, { schema })
      const cards = await db.select().from(schema.cards)
      return c.json(cards)
-   }
+   })
+
+   /**
+    * POST /cards - 新しいカードを作成
+    */
+   export const createCard = factory.createHandlers(
+     zValidator("json", createCardSchema),
+     async (c) => {
+       const db = drizzle(c.env.policy_detective_db, { schema })
+       const body = c.req.valid("json") // 型安全な検証済みデータ
+
+       const result = await db
+         .insert(schema.cards)
+         .values({
+           title: body.title,
+           description: body.description,
+           imageKey: body.imageKey ?? null,
+         })
+         .returning()
+
+       return c.json(result[0], 201)
+     },
+   )
    ```
 
    ```typescript
    // backend/src/index.ts
    import { Hono } from "hono"
-   import { getCards } from "./routes/cards"
+   import { getCards, createCard } from "./routes/cards"
 
-   const app = new Hono<{ Bindings: CloudflareBindings }>()
+   const app = new Hono<{ Bindings: Cloudflare.Env }>()
 
    const routes = app
-     .get('/cards', getCards)
+     .get("/cards", ...getCards)
+     .post("/cards", ...createCard)
      // ... 他のエンドポイント
 
    export type AppType = typeof routes  // 型エクスポート
    ```
 
-   **重要**: `app.route()`は使用せず、`app.get()`や`app.post()`でハンドラー関数を直接チェーンすることで型安全性を保ちます。
+   **重要なポイント**:
+   - `createFactory`を使用することで完全な型推論が可能
+   - `createHandlers`は配列を返すため、スプレッド演算子（`...`）でルートに登録
+   - バリデーターとハンドラーを`createHandlers`に渡すことで型が自動推論される
+   - `c.req.valid("json")`で型安全に検証済みデータにアクセス可能
 
 3. **フロントエンドでの型安全な呼び出し**
    ```typescript
@@ -403,46 +439,54 @@ export const cards = sqliteTable("cards", {
 })
 ```
 
-### API エンドポイントの実装
+### API エンドポイントの実装（createFactoryパターン）
 
 #### ルートハンドラーファイルの作成
-エンドポイントごとにファイルを分割して実装：
+
+`createFactory`を使用した型安全な実装：
 
 ```typescript
 // backend/src/routes/cards.ts
-import type { Context } from "hono"
+import { createFactory } from "hono/factory"
+import { zValidator } from "@hono/zod-validator"
 import { drizzle } from "drizzle-orm/d1"
 import * as schema from "../db/schema"
+import { createCardSchema } from "../schemas/cards"
 
-type Bindings = CloudflareBindings
+type Bindings = Cloudflare.Env
+
+const factory = createFactory<{ Bindings: Bindings }>()
 
 /**
  * GET /cards - カード一覧を取得
  */
-export const getCards = async (c: Context<{ Bindings: Bindings }>) => {
+export const getCards = factory.createHandlers(async (c) => {
   const db = drizzle(c.env.policy_detective_db, { schema })
   const cards = await db.select().from(schema.cards)
   return c.json(cards)
-}
+})
 
 /**
  * POST /cards - 新しいカードを作成
  */
-export const createCard = async (c: Context<{ Bindings: Bindings }>) => {
-  const db = drizzle(c.env.policy_detective_db, { schema })
-  const body = await c.req.json()
+export const createCard = factory.createHandlers(
+  zValidator("json", createCardSchema),
+  async (c) => {
+    const db = drizzle(c.env.policy_detective_db, { schema })
+    const body = c.req.valid("json") // 型安全な検証済みデータ
 
-  const result = await db
-    .insert(schema.cards)
-    .values({
-      title: body.title,
-      description: body.description,
-      imageUrl: body.imageUrl || null,
-    })
-    .returning()
+    const result = await db
+      .insert(schema.cards)
+      .values({
+        title: body.title,
+        description: body.description,
+        imageKey: body.imageKey ?? null,
+      })
+      .returning()
 
-  return c.json(result[0], 201)
-}
+    return c.json(result[0], 201)
+  },
+)
 ```
 
 #### メインファイルでの統合
@@ -453,23 +497,11 @@ import { cors } from "hono/cors"
 import { logger } from "hono/logger"
 import { createLog, getLogs, getStats } from "./routes/admin"
 import { createCard, deleteCard, getCards, updateCard } from "./routes/cards"
-import {
-  createGame,
-  getGame,
-  getGameQuestions,
-  getGames,
-  updateGame,
-} from "./routes/games"
+import { createGame, getGame, getGameQuestions, getGames, updateGame } from "./routes/games"
 import { getHealth, getRoot } from "./routes/general"
-import {
-  createRoom,
-  deleteRoom,
-  getRoom,
-  getRooms,
-  joinRoom,
-} from "./routes/rooms"
+import { createRoom, deleteRoom, getRoom, getRooms, joinRoom } from "./routes/rooms"
 
-type Bindings = CloudflareBindings
+type Bindings = Cloudflare.Env
 
 const app = new Hono<{ Bindings: Bindings }>()
 
@@ -477,36 +509,37 @@ const app = new Hono<{ Bindings: Bindings }>()
 app.use("*", logger())
 app.use("*", cors())
 
-// ルート定義（型安全性を保つため.get/.postでチェーン）
+// ルート定義（createHandlersの結果をスプレッド演算子で展開）
 const routes = app
-  .get("/", getRoot)
-  .get("/health", getHealth)
-  .get("/cards", getCards)
-  .get("/rooms", getRooms)
-  .post("/rooms", createRoom)
-  .get("/rooms/:id", getRoom)
-  .post("/rooms/:id/join", joinRoom)
-  .delete("/rooms/:id", deleteRoom)
-  .get("/games", getGames)
-  .post("/games", createGame)
-  .get("/games/:id", getGame)
-  .put("/games/:id", updateGame)
-  .get("/games/:id/questions", getGameQuestions)
-  .get("/admin/stats", getStats)
-  .get("/admin/logs", getLogs)
-  .post("/admin/logs", createLog)
-  .post("/admin/cards", createCard)
-  .put("/admin/cards/:id", updateCard)
-  .delete("/admin/cards/:id", deleteCard)
+  .get("/", ...getRoot)
+  .get("/health", ...getHealth)
+  .get("/cards", ...getCards)
+  .get("/rooms", ...getRooms)
+  .post("/rooms", ...createRoom)
+  .get("/rooms/:id", ...getRoom)
+  .post("/rooms/:id/join", ...joinRoom)
+  .delete("/rooms/:id", ...deleteRoom)
+  .get("/games", ...getGames)
+  .post("/games", ...createGame)
+  .get("/games/:id", ...getGame)
+  .put("/games/:id", ...updateGame)
+  .get("/games/:id/questions", ...getGameQuestions)
+  .get("/admin/stats", ...getStats)
+  .get("/admin/logs", ...getLogs)
+  .post("/admin/logs", ...createLog)
+  .post("/admin/cards", ...createCard)
+  .put("/admin/cards/:id", ...updateCard)
+  .delete("/admin/cards/:id", ...deleteCard)
 
 export default app
 export type AppType = typeof routes  // フロントエンド用の型エクスポート
 ```
 
 **設計原則**：
-- `app.route()`は使用しない（型安全性が失われる可能性があるため）
+- `createFactory`を使用することで完全な型推論が可能
+- `createHandlers`は配列を返すため、スプレッド演算子（`...`）でルートに登録
+- バリデーターとハンドラーを`createHandlers`に渡すことで型が自動推論される
 - 各ルートハンドラーは個別の関数としてエクスポート
-- `index.ts`では`.get()`、`.post()`などでメソッドチェーンして統合
 - `AppType`をエクスポートしてフロントエンドでの型安全性を確保
 
 ### バリデーション実装パターン（Zod）

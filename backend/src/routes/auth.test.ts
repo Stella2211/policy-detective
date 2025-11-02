@@ -166,7 +166,7 @@ describe("Auth API", () => {
 
     it("トークンが提供されない場合にエラーを返す", async () => {
       const response = await testClient.auth["verify-token"].$post({
-        json: {},
+        json: { token: "" },
       })
 
       expect(response.status).toBe(400)
@@ -194,14 +194,18 @@ describe("Auth API", () => {
       // 有効な認証コードを取得（JWT認証用）
       await testClient.auth["request-code"].$post()
       const authCodes = await db.select().from(schema.authCodes)
-      const validCode = authCodes.find((c) =>
+      const validCodeEntry = authCodes.find((c) =>
         c.code.startsWith("OLDCODE") || c.code.startsWith("NEWCODE")
           ? false
           : true,
-      )?.code
+      )
+
+      if (!validCodeEntry) {
+        throw new Error("Valid code not found")
+      }
 
       const verifyCodeResponse = await testClient.auth["verify-code"].$post({
-        json: { code: validCode },
+        json: { code: validCodeEntry.code },
       })
 
       const { token } = await verifyCodeResponse.json()

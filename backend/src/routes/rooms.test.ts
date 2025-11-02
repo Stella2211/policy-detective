@@ -58,6 +58,7 @@ describe("Rooms API", () => {
       const response = await testClient.rooms.$post({
         json: {
           name: "",
+          hostPlayerId: crypto.randomUUID(),
           isPublic: true,
           maxPlayers: 3,
         },
@@ -70,6 +71,7 @@ describe("Rooms API", () => {
       const response = await testClient.rooms.$post({
         json: {
           name: "a".repeat(101),
+          hostPlayerId: crypto.randomUUID(),
           isPublic: true,
           maxPlayers: 3,
         },
@@ -82,6 +84,7 @@ describe("Rooms API", () => {
       const response = await testClient.rooms.$post({
         json: {
           name: "Test Room",
+          hostPlayerId: crypto.randomUUID(),
           isPublic: true,
           maxPlayers: 0,
         },
@@ -94,6 +97,7 @@ describe("Rooms API", () => {
       const response = await testClient.rooms.$post({
         json: {
           name: "Test Room",
+          hostPlayerId: crypto.randomUUID(),
           isPublic: true,
           maxPlayers: 11,
         },
@@ -106,6 +110,7 @@ describe("Rooms API", () => {
       const response = await testClient.rooms.$post({
         json: {
           name: "Test Room",
+          hostPlayerId: crypto.randomUUID(),
           isPublic: false,
           maxPlayers: 3,
         },
@@ -135,6 +140,7 @@ describe("Rooms API", () => {
 
       const newRoom = {
         name: "New Public Room",
+        hostPlayerId: crypto.randomUUID(),
         isPublic: true,
         maxPlayers: 3,
       }
@@ -163,6 +169,7 @@ describe("Rooms API", () => {
 
       const newRoom = {
         name: "Private Room",
+        hostPlayerId: crypto.randomUUID(),
         isPublic: false,
         password: "secret123",
         maxPlayers: 2,
@@ -186,13 +193,14 @@ describe("Rooms API", () => {
       const response = await testClient.rooms.$post({
         json: {
           name: "Test Room",
+          hostPlayerId: crypto.randomUUID(),
           isPublic: true,
           maxPlayers: 3,
         },
       })
 
       expect(response.status).toBe(400)
-      const error = await response.json()
+      const error = (await response.json()) as unknown as { message: string }
       expect(error.message).toContain("11枚未満")
     })
   })
@@ -366,7 +374,7 @@ describe("Rooms API", () => {
       })
 
       expect(response.status).toBe(403)
-      const error = await response.json()
+      const error = (await response.json()) as unknown as { message: string }
       expect(error.message).toBe("Invalid password")
     })
   })

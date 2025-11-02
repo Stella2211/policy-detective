@@ -14,12 +14,10 @@ export const createGameSchema = z.object({
  * PUT /games/:id - ゲーム更新のバリデーションスキーマ
  */
 export const updateGameSchema = z.object({
-  questionsCount: z.number().int().min(0, "質問数は0以上である必要があります").max(3, "質問数は3以下である必要があります"),
-  result: z.enum(["detective_win", "politician_win"], {
-    errorMap: () => ({ message: "結果は 'detective_win' または 'politician_win' である必要があります" }),
-  }),
-  guessedCardId: z.number().int().positive("推測されたカードIDは正の整数である必要があります").nullable(),
-  finishedAt: z.string().datetime("有効な日時形式である必要があります").optional(),
+  questionsCount: z.number().int().min(0).max(3),
+  result: z.enum(["detective_win", "politician_win"]),
+  guessedCardId: z.number().int().positive().nullable(),
+  finishedAt: z.string().datetime().optional(),
 })
 
 /**

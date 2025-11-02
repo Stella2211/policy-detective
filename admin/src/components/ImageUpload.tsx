@@ -14,10 +14,15 @@ interface UploadResponse {
 
 interface ErrorResponse {
   error?: string
+  message?: string
 }
 
 function isErrorResponse(obj: unknown): obj is ErrorResponse {
-  return typeof obj === "object" && obj !== null && "error" in obj
+  return (
+    typeof obj === "object" &&
+    obj !== null &&
+    ("error" in obj || "message" in obj)
+  )
 }
 
 function isUploadResponse(obj: unknown): obj is UploadResponse {
@@ -74,8 +79,11 @@ export function ImageUpload({
       })
 
       if (!response.ok) {
-        const errorData = await response.json().catch(() => ({}))
-        throw new Error(errorData.message || "アップロードに失敗しました")
+        const errorData: unknown = await response.json().catch(() => ({}))
+        const errorMessage = isErrorResponse(errorData)
+          ? errorData.message || errorData.error || "アップロードに失敗しました"
+          : "アップロードに失敗しました"
+        throw new Error(errorMessage)
       }
 
       const data: unknown = await response.json()

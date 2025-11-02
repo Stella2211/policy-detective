@@ -150,7 +150,7 @@ describe("Games API - Validation", () => {
         param: { id: crypto.randomUUID() },
         json: {
           questionsCount: 1,
-          result: "invalid_result",
+          result: "invalid_result" as "detective_win" | "politician_win",
           guessedCardId: null,
         },
       })

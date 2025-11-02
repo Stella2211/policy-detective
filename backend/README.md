@@ -5,9 +5,14 @@
 ## 技術スタック
 
 - **Hono**: 軽量・高速なWebフレームワーク
+  - `createFactory`を使用した完全な型安全性
+  - RPC形式のクライアントで型推論が可能
 - **Cloudflare D1**: SQLiteベースのサーバーレスデータベース
 - **Cloudflare Durable Objects**: WebSocketによるリアルタイム通信
 - **Drizzle ORM**: TypeScript型安全なORM
+- **Zod + @hono/zod-validator**: 入力値バリデーション
+  - すべての外部入力を型安全に検証
+  - リクエストボディ、パラメータ、クエリ文字列をバリデーション
 - **Wrangler**: Cloudflare Workers開発CLI
 
 ## セットアップ
@@ -363,12 +368,73 @@ bun run deploy
 - Cloudflare D1データベース
 - Cloudflare Workersで実行
 
+## 型安全性とバリデーション
+
+### HonoのcreateFactoryパターン
+
+すべてのルートハンドラーは`createFactory`を使用して定義されており、完全な型推論が可能です：
+
+```typescript
+import { createFactory } from "hono/factory"
+import { zValidator } from "@hono/zod-validator"
+
+type Bindings = Cloudflare.Env
+const factory = createFactory<{ Bindings: Bindings }>()
+
+// バリデーター付きハンドラー
+export const createCard = factory.createHandlers(
+  zValidator("json", createCardSchema),
+  async (c) => {
+    const body = c.req.valid("json") // 型安全な検証済みデータ
+    // ...
+  },
+)
+```
+
+### Zodバリデーション
+
+すべての外部入力はZodスキーマで検証されます：
+
+```typescript
+// schemas/cards.ts
+import { z } from "zod"
+
+export const createCardSchema = z.object({
+  title: z.string().min(1).max(200),
+  description: z.string().min(1).max(1000),
+  imageKey: z.string().nullable().optional(),
+})
+```
+
+バリデーションのベストプラクティス：
+- `z.coerce.number()`でクエリパラメータを数値に変換
+- `z.string().nullable().optional()`でオプショナルな文字列を表現
+- エラーメッセージは日本語でユーザーフレンドリーに
+
+### フロントエンドでの型推論
+
+Hono RPCクライアントを使用することで、フロントエンドでも完全な型推論が可能：
+
+```typescript
+import { hc } from "hono/client"
+import type { AppType } from "../../backend/src/index"
+
+const client = hc<AppType>("http://localhost:8787")
+
+// 型安全なAPI呼び出し
+const response = await client.api.cards.$get()
+const cards = await response.json() // 型が自動推論される
+```
+
 ## スクリプト
 
 | コマンド                   | 説明                               |
 | -------------------------- | ---------------------------------- |
 | `bun run dev`              | 開発サーバー起動                   |
 | `bun run deploy`           | 本番環境にデプロイ                 |
+| `bun run check`            | TypeScript型チェック               |
+| `bun run test`             | テスト実行                         |
+| `bun run test:watch`       | テスト（watchモード）              |
 | `bun run cf-typegen`       | TypeScript型定義生成               |
 | `bun run db:generate`      | マイグレーション生成               |
 | `bun run db:migrate:local` | ローカルDBにマイグレーション適用   |
