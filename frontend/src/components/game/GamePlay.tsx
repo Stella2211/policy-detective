@@ -125,11 +125,11 @@ export function GamePlay({
     resultDismissed.current = true
   }
 
-  // ルーム一覧に戻る
+  // ホームに戻る
   const handleReturnToRoomList = useCallback(() => {
     // WebSocket接続を明示的にクローズ
     disconnect()
-    navigate({ to: "/rooms" })
+    navigate({ to: "/" })
   }, [disconnect, navigate])
 
   // 質問ダイアログを閉じる

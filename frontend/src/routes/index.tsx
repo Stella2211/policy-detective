@@ -1,4 +1,5 @@
-import { Link, createFileRoute } from "@tanstack/react-router"
+import { createFileRoute } from "@tanstack/react-router"
+import { useState } from "react"
 import { Users, MessageCircleQuestion, Trophy, Sparkles } from "lucide-react"
 import { Button } from "../components/ui/button"
 import {
@@ -7,10 +8,13 @@ import {
   CardHeader,
   CardTitle,
 } from "../components/ui/card"
+import { RoleSelectionDialog } from "../components/RoleSelectionDialog"
 
 export const Route = createFileRoute("/")({ component: HomePage })
 
 function HomePage() {
+  const [isDialogOpen, setIsDialogOpen] = useState(false)
+
   return (
     <div className="min-h-screen bg-gradient-to-b from-gray-50 via-white to-gray-50">
       <section className="relative py-20 px-6 text-center overflow-hidden">
@@ -29,17 +33,21 @@ function HomePage() {
             </p>
           </div>
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
-            <Link to="/rooms">
-              <Button
-                size="lg"
-                className="bg-blue-600 hover:bg-blue-700 text-white font-semibold text-lg px-8 py-6"
-              >
-                ルーム一覧を見る
-              </Button>
-            </Link>
+            <Button
+              size="lg"
+              onClick={() => setIsDialogOpen(true)}
+              className="bg-blue-600 hover:bg-blue-700 text-white font-semibold text-lg px-8 py-6"
+            >
+              ゲームを始める
+            </Button>
           </div>
         </div>
       </section>
+
+      <RoleSelectionDialog
+        open={isDialogOpen}
+        onOpenChange={setIsDialogOpen}
+      />
 
       <section className="py-16 px-6 max-w-7xl mx-auto">
         <h2 className="text-3xl font-bold text-gray-900 text-center mb-12">

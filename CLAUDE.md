@@ -7,14 +7,23 @@
 このプロジェクトは、カードゲーム「政策探偵」のオンライン版です。TanStack Start、Hono、Cloudflare D1、Drizzle ORMを使用したフルスタックWebアプリケーションです。プレイヤーが「探偵」と「政治家」に分かれ、政治家役が決めたカードを探偵役が3回の質問で当てるゲームをオンラインで実現します。
 
 **実装状況**:
-- ✅ **完全なゲームフロー実装済み** - ルーム作成 → マッチング → カード選択 → 質問・回答 → 推理 → 結果表示
-- ✅ **WebSocketによるリアルタイム通信** - Cloudflare Durable Objectsを使用
-- ✅ **マルチプレイヤー対応** - 政治家1人、探偵最大3人、観戦者無制限
+- ✅ **完全なゲームフロー実装済み** - 役職選択 → ルーム作成/参加 → マッチング → カード選択 → 質問・回答 → 推理 → 結果表示
+- ✅ **WebSocketによるリアルタイム通信** - Cloudflare Durable Objectsを使用（GameRoom + MatchmakingQueue）
+- ✅ **マルチプレイヤー対応** - 政治家1人、探偵最大3人
+- ✅ **役職選択とマッチングシステム** - トップページからの直感的なゲーム開始フロー
+  - 政治家：部屋作成（パスワード保護オプション付き）
+  - 探偵：ランダムマッチング または パスワード入力で参加
+  - 待機画面：マッチング可能な部屋がない場合、WebSocketで通知を受け取る
 
 **カードの仕様**:
 - カードプールには約40枚の政策カードが存在
 - 各ゲームでは部屋作成時にランダムに11枚を重複なしで選択
 - 選択されたカードはDBに保存され、そのゲームで使用される
+
+**パスワードの仕様**:
+- 8桁英数字の自動生成（混同しやすい文字を除外: 0, O, 1, I, L）
+- 政治家が部屋作成時に「パスワードで保護する」を選択可能
+- パスワードは部屋作成後に政治家に表示され、コピー可能
 
 ## 🏗️ アーキテクチャ
 
@@ -91,7 +100,6 @@
 
 **フロントエンド**:
 - `frontend/src/hooks/useGameWebSocket.test.ts` - WebSocketフック
-- `frontend/src/components/CreateRoomDialog.test.tsx` - ルーム作成ダイアログ
 - `frontend/src/lib/utils.test.ts` - ユーティリティ関数
 
 **画像サービス**:
@@ -105,15 +113,19 @@ policy-detective/
 │   ├── src/
 │   │   ├── routes/          # TanStack Routerのルート定義
 │   │   │   ├── __root.tsx   # ルートレイアウト
-│   │   │   ├── index.tsx    # ホームページ
+│   │   │   ├── index.tsx    # ホームページ（ゲーム開始ボタン）
+│   │   │   ├── waiting.tsx  # マッチング待機画面（WebSocket接続）
 │   │   │   └── rooms.$id.tsx # ゲームルーム詳細・プレイ画面
 │   │   ├── components/      # 再利用可能なコンポーネント
 │   │   │   ├── ui/          # shadcn/uiコンポーネント
+│   │   │   ├── RoleSelectionDialog.tsx  # 役職選択ダイアログ（displayName + 役職 + オプション）
 │   │   │   └── game/        # ゲームプレイ用コンポーネント
 │   │   │       ├── GamePlay.tsx        # メインゲームプレイコンポーネント
 │   │   │       ├── CardGrid.tsx        # カード一覧表示
 │   │   │       ├── QuestionChat.tsx    # 質問・回答チャット
 │   │   │       ├── PlayerList.tsx      # プレイヤーリスト
+│   │   │       ├── MatchingScreen.tsx  # マッチング画面
+│   │   │       ├── CardSelectionScreen.tsx # カード選択画面
 │   │   │       └── ConnectionStatus.tsx # WebSocket接続状態
 │   │   ├── hooks/
 │   │   │   └── useGameWebSocket.ts     # WebSocket接続管理フック
@@ -157,7 +169,10 @@ policy-detective/
 │   │   ├── middleware/      # ミドルウェア
 │   │   │   └── jwtAuth.ts   # JWT認証ミドルウェア（/admin/*エンドポイントを保護）
 │   │   ├── durable-objects/ # Durable Objects実装
-│   │   │   └── GameRoom.ts  # ゲームルーム用WebSocket管理
+│   │   │   ├── GameRoom.ts  # ゲームルーム用WebSocket管理
+│   │   │   └── MatchmakingQueue.ts  # マッチング待機管理（WebSocket通知）
+│   │   ├── utils/
+│   │   │   └── password.ts  # パスワード生成ユーティリティ（8桁英数字）
 │   │   ├── types/
 │   │   │   └── websocket.ts # WebSocketメッセージ型定義
 │   │   └── db/

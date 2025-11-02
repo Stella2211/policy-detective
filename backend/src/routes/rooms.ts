@@ -1,10 +1,11 @@
 import { createFactory } from "hono/factory"
 import { zValidator } from "@hono/zod-validator"
 import { HTTPException } from "hono/http-exception"
-import { eq } from "drizzle-orm"
+import { and, eq } from "drizzle-orm"
 import { drizzle } from "drizzle-orm/d1"
 import * as schema from "../db/schema"
-import { createRoomSchema, joinRoomSchema, roomIdParamSchema } from "../schemas/rooms"
+import { createRoomSchema, joinRoomByPasswordSchema, randomMatchSchema, roomIdParamSchema } from "../schemas/rooms"
+import { generateRoomPassword } from "../utils/password"
 
 type Bindings = Cloudflare.Env
 
@@ -62,7 +63,7 @@ export const getRoom = factory.createHandlers(
 )
 
 /**
- * POST /rooms - ルームを作成
+ * POST /rooms - ルームを作成（政治家用）
  */
 export const createRoom = factory.createHandlers(
   zValidator("json", createRoomSchema),
@@ -94,15 +95,22 @@ export const createRoom = factory.createHandlers(
     // UUIDの生成
     const roomId = crypto.randomUUID()
 
+    // パスワードの生成（必要な場合）
+    const password = body.withPassword ? generateRoomPassword() : null
+    const isPublic = !body.withPassword
+
+    // 部屋名を自動生成（UUIDの最初の8桁を使用）
+    const roomName = `ルーム-${roomId.slice(0, 8)}`
+
     // ルームを作成
-    const result = await db
+    const room = await db
       .insert(schema.rooms)
       .values({
         id: roomId,
-        name: body.name,
+        name: roomName,
         hostPlayerId: body.hostPlayerId, // ホスト（政治家）のユーザーID
-        isPublic: body.isPublic ?? true,
-        password: body.password || null,
+        isPublic: isPublic,
+        password: password,
         maxPlayers: body.maxPlayers || 3,
         status: "matching", // 初期状態はマッチング中
       })
@@ -116,52 +124,183 @@ export const createRoom = factory.createHandlers(
       })),
     )
 
-    return c.json(result[0], 201)
+    // ホスト（政治家）のプレイヤーセッションを作成
+    const sessionId = crypto.randomUUID()
+    await db.insert(schema.playerSessions).values({
+      id: sessionId,
+      roomId: roomId,
+      userId: body.hostPlayerId,
+      displayName: body.displayName,
+      role: "politician", // ホストは常に政治家
+      isHost: true,
+    })
+
+    // 公開部屋の場合、待機中の探偵に通知
+    if (isPublic) {
+      try {
+        const queueId = c.env.MATCHMAKING_QUEUE.idFromName("global")
+        const queueStub = c.env.MATCHMAKING_QUEUE.get(queueId)
+        await queueStub.fetch("https://matchmaking-queue/notify-room", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            roomId: roomId,
+            roomName: roomName,
+          }),
+        })
+      } catch (error) {
+        // 通知失敗は無視（待機中の探偵がいない場合など）
+        console.warn("Failed to notify matchmaking queue:", error)
+      }
+    }
+
+    return c.json(
+      {
+        ...room[0],
+        password: password, // パスワードがある場合はレスポンスに含める
+        sessionId: sessionId, // セッションIDも返す
+      },
+      201,
+    )
   },
 )
 
 /**
- * POST /rooms/:id/join - ルームに参加
+ * POST /rooms/random-match - ランダムマッチング（探偵用）
  */
-export const joinRoom = factory.createHandlers(
-  zValidator("param", roomIdParamSchema),
-  zValidator("json", joinRoomSchema),
+export const randomMatch = factory.createHandlers(
+  zValidator("json", randomMatchSchema),
   async (c) => {
     const db = drizzle(c.env.policy_detective_db, { schema })
-    const { id } = c.req.valid("param")
     const body = c.req.valid("json")
 
-    // ルームの存在確認
-    const room = await db
+    // matching状態の公開ルームを検索
+    const availableRooms = await db
       .select()
       .from(schema.rooms)
-      .where(eq(schema.rooms.id, id))
-      .limit(1)
+      .where(and(eq(schema.rooms.status, "matching"), eq(schema.rooms.isPublic, true)))
 
-    if (room.length === 0) {
-      throw new HTTPException(404, { message: "Room not found" })
+    if (availableRooms.length === 0) {
+      throw new HTTPException(404, { message: "利用可能なルームがありません" })
     }
 
-    // パスワードチェック（非公開ルームの場合）
-    if (!room[0].isPublic && room[0].password !== body.password) {
-      throw new HTTPException(403, { message: "Invalid password" })
+    // 各ルームの現在のプレイヤー数を取得
+    const roomsWithPlayerCount = await Promise.all(
+      availableRooms.map(async (room) => {
+        const players = await db
+          .select()
+          .from(schema.playerSessions)
+          .where(eq(schema.playerSessions.roomId, room.id))
+
+        return {
+          room,
+          playerCount: players.length,
+        }
+      }),
+    )
+
+    // 満員でないルームをフィルタリング
+    const joinableRooms = roomsWithPlayerCount.filter(
+      ({ room, playerCount }) => playerCount < room.maxPlayers,
+    )
+
+    if (joinableRooms.length === 0) {
+      throw new HTTPException(404, { message: "すべてのルームが満員です" })
+    }
+
+    // プレイヤー数が最も少ないルームを選択
+    const targetRoom = joinableRooms.reduce((min, current) =>
+      current.playerCount < min.playerCount ? current : min,
+    )
+
+    // セッションIDの生成
+    const sessionId = crypto.randomUUID()
+
+    // プレイヤーセッションを作成（探偵として）
+    const session = await db
+      .insert(schema.playerSessions)
+      .values({
+        id: sessionId,
+        roomId: targetRoom.room.id,
+        userId: body.userId,
+        displayName: body.displayName,
+        role: "detective", // 探偵として参加
+        isHost: false,
+      })
+      .returning()
+
+    return c.json(
+      {
+        ...session[0],
+        roomId: targetRoom.room.id,
+        roomName: targetRoom.room.name,
+      },
+      201,
+    )
+  },
+)
+
+/**
+ * POST /rooms/join-by-password - パスワードでルームに参加（探偵用）
+ */
+export const joinRoomByPassword = factory.createHandlers(
+  zValidator("json", joinRoomByPasswordSchema),
+  async (c) => {
+    const db = drizzle(c.env.policy_detective_db, { schema })
+    const body = c.req.valid("json")
+
+    // パスワードでルームを検索
+    const rooms = await db
+      .select()
+      .from(schema.rooms)
+      .where(eq(schema.rooms.password, body.password))
+      .limit(1)
+
+    if (rooms.length === 0) {
+      throw new HTTPException(404, { message: "パスワードが正しくありません" })
+    }
+
+    const room = rooms[0]
+
+    // ルームの状態確認（matching状態のみ参加可能）
+    if (room.status !== "matching") {
+      throw new HTTPException(400, { message: "このルームは参加できません" })
+    }
+
+    // 現在のプレイヤー数を確認
+    const currentPlayers = await db
+      .select()
+      .from(schema.playerSessions)
+      .where(eq(schema.playerSessions.roomId, room.id))
+
+    if (currentPlayers.length >= room.maxPlayers) {
+      throw new HTTPException(400, { message: "ルームが満員です" })
     }
 
     // セッションIDの生成
     const sessionId = crypto.randomUUID()
 
-    // プレイヤーセッションを作成
-    const result = await db
+    // プレイヤーセッションを作成（探偵として）
+    const session = await db
       .insert(schema.playerSessions)
       .values({
         id: sessionId,
-        roomId: id,
+        roomId: room.id,
+        userId: crypto.randomUUID(), // 一時的なユーザーID（後でWebSocket接続時に更新）
         displayName: body.displayName,
-        role: null, // 役割は後で割り当て
+        role: "detective", // 探偵として参加
+        isHost: false,
       })
       .returning()
 
-    return c.json(result[0], 201)
+    return c.json(
+      {
+        ...session[0],
+        roomId: room.id,
+        roomName: room.name,
+      },
+      201,
+    )
   },
 )
 

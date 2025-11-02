@@ -1,7 +1,7 @@
 import { Link } from "@tanstack/react-router"
 
 import { useState } from "react"
-import { Home, Menu, Users, X } from "lucide-react"
+import { Home, Menu, X } from "lucide-react"
 
 export default function Header() {
   const [isOpen, setIsOpen] = useState(false)
@@ -51,19 +51,6 @@ export default function Header() {
           >
             <Home size={20} />
             <span className="font-medium">ホーム</span>
-          </Link>
-
-          <Link
-            to="/rooms"
-            onClick={() => setIsOpen(false)}
-            className="flex items-center gap-3 p-3 rounded-lg hover:bg-gray-100 transition-colors mb-2"
-            activeProps={{
-              className:
-                "flex items-center gap-3 p-3 rounded-lg bg-blue-600 text-white hover:bg-blue-700 transition-colors mb-2",
-            }}
-          >
-            <Users size={20} />
-            <span className="font-medium">ルーム一覧</span>
           </Link>
         </nav>
       </aside>

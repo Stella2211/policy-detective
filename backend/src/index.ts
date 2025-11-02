@@ -28,15 +28,17 @@ import {
   deleteRoom,
   getRoom,
   getRooms,
-  joinRoom,
+  joinRoomByPassword,
+  randomMatch,
   startGame,
 } from "./routes/rooms"
 import { jwtAuth } from "./middleware/jwtAuth"
 
 type Bindings = Cloudflare.Env
 
-// GameRoom Durable Objectをエクスポート
+// Durable Objectsをエクスポート
 export { GameRoom } from "./durable-objects/GameRoom"
+export { MatchmakingQueue } from "./durable-objects/MatchmakingQueue"
 
 const app = new Hono<{ Bindings: Bindings }>()
 
@@ -53,8 +55,9 @@ const routes = app
   .get("/cards", ...getCards)
   .get("/rooms", ...getRooms)
   .post("/rooms", ...createRoom)
+  .post("/rooms/random-match", ...randomMatch)
+  .post("/rooms/join-by-password", ...joinRoomByPassword)
   .get("/rooms/:id", ...getRoom)
-  .post("/rooms/:id/join", ...joinRoom)
   .post("/rooms/:id/start-game", ...startGame)
   .delete("/rooms/:id", ...deleteRoom)
   .get("/games", ...getGames)
@@ -89,6 +92,20 @@ const routes = app
     // Durable Objectのインスタンスを取得（ルームIDごとに異なるインスタンス）
     const id = c.env.GAME_ROOM.idFromName(roomId)
     const stub = c.env.GAME_ROOM.get(id)
+
+    // Durable Objectにリクエストを転送
+    return stub.fetch(c.req.raw)
+  })
+  .get("/ws/matchmaking/queue", async (c) => {
+    // WebSocket接続のチェック
+    const upgradeHeader = c.req.header("Upgrade")
+    if (!upgradeHeader || upgradeHeader !== "websocket") {
+      return c.text("Expected Upgrade: websocket", 426)
+    }
+
+    // グローバルなMatchmakingQueue Durable Objectインスタンスを取得
+    const id = c.env.MATCHMAKING_QUEUE.idFromName("global")
+    const stub = c.env.MATCHMAKING_QUEUE.get(id)
 
     // Durable Objectにリクエストを転送
     return stub.fetch(c.req.raw)
