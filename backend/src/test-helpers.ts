@@ -15,6 +15,57 @@ export const testClient = hc<AppType>("http://localhost", {
 })
 
 /**
+ * 認証付きAPIクライアントを作成
+ * @param token JWTトークン
+ */
+export function createAuthClient(token: string) {
+  return hc<AppType>("http://localhost:8787", {
+    fetch: (input: RequestInfo | URL, init?: RequestInit) => {
+      const headers = new Headers(init?.headers)
+      headers.set("Authorization", `Bearer ${token}`)
+      return SELF.fetch(input, { ...init, headers })
+    },
+  })
+}
+
+/**
+ * テスト用の有効なJWTトークンを取得
+ */
+export async function getValidTestToken(): Promise<string> {
+  // 認証コードをリクエスト
+  const requestResponse = await testClient.auth["request-code"].$post()
+  if (requestResponse.status !== 200) {
+    throw new Error("Failed to request auth code")
+  }
+
+  // DBから認証コードを取得（テスト環境でのみ可能）
+  const { env } = await import("cloudflare:test")
+  const { drizzle } = await import("drizzle-orm/d1")
+  const schema = await import("./db/schema")
+
+  const db = drizzle(env.policy_detective_db, { schema })
+  const authCodes = await db.select().from(schema.authCodes)
+
+  if (authCodes.length === 0) {
+    throw new Error("No auth code found")
+  }
+
+  const code = authCodes[0].code
+
+  // 認証コードを検証してトークンを取得
+  const verifyResponse = await testClient.auth["verify-code"].$post({
+    json: { code },
+  })
+
+  if (verifyResponse.status !== 200) {
+    throw new Error("Failed to verify auth code")
+  }
+
+  const data = await verifyResponse.json()
+  return data.token
+}
+
+/**
  * カードレスポンス型
  */
 export type CardResponse = typeof schema.cards.$inferSelect & {

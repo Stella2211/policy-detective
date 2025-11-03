@@ -1,4 +1,5 @@
 import { z } from "zod"
+import { HTTPException } from "hono/http-exception"
 
 /**
  * GET /:key - 画像取得のパラメータバリデーション
@@ -21,7 +22,7 @@ export const validateUploadFile = (file: unknown): file is File => {
   // ファイルサイズチェック (5MB制限)
   const maxSize = 5 * 1024 * 1024
   if (file.size > maxSize) {
-    throw new Error("ファイルサイズが大きすぎます（最大5MB）")
+    throw new HTTPException(400, { message: "ファイルサイズが大きすぎます（最大5MB）" })
   }
 
   // 画像形式チェック
@@ -32,7 +33,7 @@ export const validateUploadFile = (file: unknown): file is File => {
     "image/gif",
   ]
   if (!allowedTypes.includes(file.type)) {
-    throw new Error("サポートされていないファイル形式です。JPEG、PNG、WEBP、GIFのみ対応しています")
+    throw new HTTPException(400, { message: "サポートされていないファイル形式です。JPEG、PNG、WEBP、GIFのみ対応しています" })
   }
 
   return true

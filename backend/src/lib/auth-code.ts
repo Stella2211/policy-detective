@@ -27,6 +27,15 @@ export async function sendAuthCodeToDiscord(
   webhookUrl: string,
   code: string,
 ): Promise<void> {
+  // テスト環境の場合は実際にWebhookを呼び出さない
+  if (
+    webhookUrl === "https://discord.com/api/webhooks/test/test" ||
+    webhookUrl.includes("/test/")
+  ) {
+    console.log(`[TEST] Auth code generated: ${code}`)
+    return
+  }
+
   const message = {
     content: `🔐 **管理画面ログイン認証コード**\n\n認証コード: \`${code}\`\n\nこのコードを管理画面で入力してください。`,
     username: "政策探偵 管理システム",

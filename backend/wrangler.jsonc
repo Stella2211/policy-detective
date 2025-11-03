@@ -59,9 +59,13 @@
    * Environment Variables
    * https://developers.cloudflare.com/workers/wrangler/configuration/#environment-variables
    *
-   * Secrets (set using wrangler secret put):
-   * - DISCORD_WEBHOOK_URL: Discord webhook URL for auth codes
+   * 開発環境: .dev.vars ファイルに以下の環境変数を設定してください
    * - JWT_SECRET: Secret key for JWT token signing
+   * - DISCORD_WEBHOOK_URL: Discord webhook URL for auth codes
+   *
+   * 本番環境: wrangler secret put コマンドで設定してください
+   * - wrangler secret put JWT_SECRET
+   * - wrangler secret put DISCORD_WEBHOOK_URL
    */
   "vars": {
     "ENVIRONMENT": "development"

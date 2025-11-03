@@ -446,6 +446,111 @@ const response = await client.api.cards.$get()
 const cards = await response.json() // 型が自動推論される
 ```
 
+## テスト
+
+### テストの実行
+
+```bash
+# テストを実行
+bun run test
+
+# watchモードで実行
+bun run test:watch
+```
+
+### テスト哲学
+
+このプロジェクトでは、**副作用の少ないテストのみを作成する**という原則を採用しています。
+
+**テストで禁止されている操作**:
+- ❌ 開発用DBの完全リセットや削除
+- ❌ 開発用ストレージ（R2バケットなど）の削除
+- ❌ 開発環境に永続的な影響を与える操作
+- ❌ 外部サービス（Discord Webhookなど）への実際のリクエスト
+
+**推奨されるテストパターン**:
+```typescript
+// ✅ 良い例: 各テストでデータをクリーンアップ
+beforeEach(async () => {
+  db = drizzle(env.policy_detective_db, { schema })
+  await db.delete(schema.cards) // テーブルのデータのみ削除
+})
+```
+
+### 認証テストの実装
+
+JWT認証が必要なエンドポイントをテストする場合は、以下のヘルパー関数を使用します：
+
+```typescript
+// src/test-helpers.ts
+export async function getValidTestToken(): Promise<string> {
+  const requestResponse = await testClient.auth["request-code"].$post()
+  const db = drizzle(env.policy_detective_db, { schema })
+  const authCodes = await db.select().from(schema.authCodes)
+  const code = authCodes[0].code
+  const verifyResponse = await testClient.auth["verify-code"].$post({
+    json: { code },
+  })
+  const data = await verifyResponse.json()
+  return data.token
+}
+
+export function createAuthClient(token: string) {
+  return hc<AppType>("http://localhost:8787", {
+    fetch: (input: RequestInfo | URL, init?: RequestInit) => {
+      const headers = new Headers(init?.headers)
+      headers.set("Authorization", `Bearer ${token}`)
+      return SELF.fetch(input, { ...init, headers })
+    },
+  })
+}
+```
+
+使用例：
+```typescript
+describe("Cards API", () => {
+  let authClient: ReturnType<typeof hc<AppType>>
+
+  beforeAll(async () => {
+    await applyMigrations()
+    const token = await getValidTestToken()
+    authClient = createAuthClient(token)
+  })
+
+  it("should create a new card", async () => {
+    const response = await authClient.admin.cards.$post({
+      json: { title: "Test", description: "Test" },
+    })
+    expect(response.status).toBe(201)
+  })
+})
+```
+
+### マイグレーションの適用
+
+テスト実行前にデータベースマイグレーションを適用する必要があります：
+
+```typescript
+// src/test-setup.ts
+import { env } from "cloudflare:test"
+
+export async function applyMigrations(db = env.policy_detective_db) {
+  const statements = [
+    // 全マイグレーションSQL文（単一行で記述）
+  ]
+  for (const statement of statements) {
+    await db.exec(statement)
+  }
+}
+```
+
+テストで使用：
+```typescript
+beforeAll(async () => {
+  await applyMigrations()
+})
+```
+
 ## スクリプト
 
 | コマンド                   | 説明                               |

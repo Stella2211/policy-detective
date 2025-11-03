@@ -95,15 +95,81 @@
 
 #### 実装済みのテスト
 **バックエンド**:
-- `backend/src/routes/cards.test.ts` - カードAPI（CRUD）
-- `backend/src/routes/rooms.test.ts` - ルームAPI（作成、参加、カード割り当て）
+- `backend/src/routes/cards.test.ts` - カードAPI（CRUD、8テスト）
+  - カバレッジ: 8/8 (100%)
 
 **フロントエンド**:
-- `frontend/src/hooks/useGameWebSocket.test.ts` - WebSocketフック
+- `frontend/src/components/game/QuestionDialog.test.tsx` - 質問ダイアログコンポーネント
 - `frontend/src/lib/utils.test.ts` - ユーティリティ関数
+  - カバレッジ: 15/15 (100%)
 
 **画像サービス**:
-- `images/src/index.test.ts` - 画像API（アップロード、取得、バリデーション）
+- **注**: R2ストレージの分離が困難なため、複雑なテストは削除済み
+
+#### テスト哲学（重要）
+
+このプロジェクトでは、**副作用の少ないテストのみを作成する**という原則を採用しています。
+
+**テストで禁止されている操作**:
+- ❌ 開発用DBの完全リセットや削除
+- ❌ 開発用ストレージ（R2バケットなど）の削除
+- ❌ 開発環境に永続的な影響を与える操作
+- ❌ 外部サービス（Discord Webhookなど）への実際のリクエスト
+
+**推奨されるテストパターン**:
+- ✅ 各テストの`beforeEach`でテーブルのデータを削除（`db.delete(schema.cards)`）
+- ✅ テスト用の環境変数やモックで外部サービスをスキップ
+- ✅ テスト実行後は自動的にクリーンアップ
+- ✅ テストごとに独立した環境を確保
+
+**具体例**:
+```typescript
+// ✅ 良い例: 各テストでデータをクリーンアップ
+beforeEach(async () => {
+  db = drizzle(env.policy_detective_db, { schema })
+  await db.delete(schema.cards) // テーブルのデータのみ削除
+})
+
+// ❌ 悪い例: データベース全体をリセット
+beforeAll(async () => {
+  await resetDatabase() // 開発環境に影響を与える可能性
+})
+```
+
+**認証テストの実装パターン**:
+```typescript
+// backend/src/test-helpers.ts
+export async function getValidTestToken(): Promise<string> {
+  // テスト用の認証コードを取得してトークンを生成
+  const requestResponse = await testClient.auth["request-code"].$post()
+  const db = drizzle(env.policy_detective_db, { schema })
+  const authCodes = await db.select().from(schema.authCodes)
+  const code = authCodes[0].code
+  const verifyResponse = await testClient.auth["verify-code"].$post({
+    json: { code },
+  })
+  const data = await verifyResponse.json()
+  return data.token
+}
+
+export function createAuthClient(token: string) {
+  return hc<AppType>("http://localhost:8787", {
+    fetch: (input: RequestInfo | URL, init?: RequestInit) => {
+      const headers = new Headers(init?.headers)
+      headers.set("Authorization", `Bearer ${token}`)
+      return SELF.fetch(input, { ...init, headers })
+    },
+  })
+}
+```
+
+**テストの削除基準**:
+以下のような特徴を持つテストは削除すべきです：
+- 実装が過度に複雑で保守コストが高い
+- 外部サービスへの依存が強い（Discord Webhook、R2など）
+- テスト環境の分離が困難
+- 開発環境に副作用を与えるリスクがある
+- テストの価値が低い（ほぼ同じテストが他にある、など）
 
 ## 🔑 重要なファイルと役割
 

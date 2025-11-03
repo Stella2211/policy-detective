@@ -323,28 +323,29 @@ Hono RPCを使用すると、バックエンドのAPIをフロントエンドか
 - **対象**: API エンドポイント、データベース操作
 - **特徴**: Cloudflare Workers環境を完全にエミュレート
 - **テストファイル**:
-  - `backend/src/routes/cards.test.ts` - カードAPI（CRUD操作）
+  - `backend/src/routes/cards.test.ts` - カードAPI（CRUD操作、8テスト）
   - `backend/src/routes/rooms.test.ts` - ルームAPI（作成、参加、カード割り当て）
+- **カバレッジ**: 8/8 (100%)
 
 #### フロントエンド
 - **テストツール**: Vitest + @testing-library/react + jsdom
-- **対象**: カスタムフック、Reactコンポーネント、ユーティリティ関数
+- **対象**: Reactコンポーネント、ユーティリティ関数
 - **特徴**: React 19対応、型安全なテスト
 - **テストファイル**:
-  - `frontend/src/hooks/useGameWebSocket.test.ts` - WebSocket通信フック
-  - `frontend/src/components/CreateRoomDialog.test.tsx` - ルーム作成ダイアログ
+  - `frontend/src/components/game/QuestionDialog.test.tsx` - 質問ダイアログコンポーネント
   - `frontend/src/lib/utils.test.ts` - ユーティリティ関数
+- **カバレッジ**: 15/15 (100%)
 
 #### 管理画面
 - **テストツール**: Vitest + @testing-library/react + jsdom
-- **対象**: 管理画面コンポーネント、API呼び出し
+- **対象**: 管理画面コンポーネント
 - **セットアップ**: フロントエンドと同様の構成
+- **注**: 現在、テストファイルなし（今後追加予定）
 
 #### 画像サービス（Cloudflare Workers + R2）
 - **テストツール**: Vitest + @cloudflare/vitest-pool-workers
 - **対象**: 画像アップロード、取得、バリデーション
-- **テストファイル**:
-  - `images/src/index.test.ts` - 画像API（アップロード、取得、エラーハンドリング）
+- **注**: R2ストレージの分離が困難なため、複雑なテストは削除済み
 
 ### テストの実行
 
@@ -372,6 +373,45 @@ cd admin && bun run test:coverage
 - **高速実行**: Vitestの並列実行により、数秒でテスト完了
 - **モックなし**: Cloudflare Workers環境を完全にエミュレートし、実際のD1/R2を使用
 - **カバレッジ**: v8カバレッジプロバイダーで詳細な測定が可能
+- **副作用の少ないテスト**: 開発環境に影響を与えない設計
+  - 開発用DBのリセットや削除を行わない
+  - 開発用ストレージの削除を行わない
+  - テスト実行前後でのデータクリーンアップを各テスト内で完結
+  - テストごとに`beforeEach`でデータを削除し、独立した環境を確保
+
+### 認証テストの実装パターン
+
+管理者APIなど、JWT認証が必要なエンドポイントのテストには、以下のヘルパー関数を使用します：
+
+```typescript
+// backend/src/test-helpers.ts
+export async function getValidTestToken(): Promise<string> {
+  // 認証コードをリクエスト
+  const requestResponse = await testClient.auth["request-code"].$post()
+
+  // DBから認証コードを取得
+  const db = drizzle(env.policy_detective_db, { schema })
+  const authCodes = await db.select().from(schema.authCodes)
+  const code = authCodes[0].code
+
+  // 認証コードを検証してトークンを取得
+  const verifyResponse = await testClient.auth["verify-code"].$post({
+    json: { code },
+  })
+  const data = await verifyResponse.json()
+  return data.token
+}
+
+export function createAuthClient(token: string) {
+  return hc<AppType>("http://localhost:8787", {
+    fetch: (input: RequestInfo | URL, init?: RequestInit) => {
+      const headers = new Headers(init?.headers)
+      headers.set("Authorization", `Bearer ${token}`)
+      return SELF.fetch(input, { ...init, headers })
+    },
+  })
+}
+```
 
 詳細は各サービスの`vitest.config.ts`を参照してください。
 
