@@ -52,10 +52,7 @@ import {
 } from "./routes/admin"
 
 // WebSocket routes
-import {
-  connectGameRoom,
-  connectMatchmakingQueue,
-} from "./routes/websocket"
+import { connectGameRoom, connectMatchmakingQueue } from "./routes/websocket"
 
 const app = new Hono<{ Bindings: Bindings }>()
 

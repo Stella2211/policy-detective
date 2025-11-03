@@ -32,6 +32,7 @@ export const rooms = sqliteTable("rooms", {
   password: text("password"), // パスワード（非公開の場合）
   maxPlayers: integer("max_players").notNull().default(3), // 最大プレイヤー数（探偵役）
   status: text("status").notNull().default("matching"), // matching, card_selecting, questioning, playing, finished
+  isAiGame: integer("is_ai_game", { mode: "boolean" }).notNull().default(false), // AI対戦フラグ
   createdAt: integer("created_at", { mode: "timestamp" })
     .notNull()
     .default(sql`(unixepoch())`),

@@ -5,9 +5,15 @@ import { z } from "zod"
  */
 export const createGameSchema = z.object({
   roomId: z.string().uuid("有効なルームIDである必要があります"),
-  selectedCardId: z.number().int().positive("カードIDは正の整数である必要があります"),
+  selectedCardId: z
+    .number()
+    .int()
+    .positive("カードIDは正の整数である必要があります"),
   politicianPlayerId: z.string().min(1, "政治家プレイヤーIDは必須です"),
-  detectivePlayerIds: z.array(z.string().min(1, "探偵プレイヤーIDは必須です")).min(1, "少なくとも1人の探偵が必要です").max(3, "探偵は最大3人までです"),
+  detectivePlayerIds: z
+    .array(z.string().min(1, "探偵プレイヤーIDは必須です"))
+    .min(1, "少なくとも1人の探偵が必要です")
+    .max(3, "探偵は最大3人までです"),
 })
 
 /**

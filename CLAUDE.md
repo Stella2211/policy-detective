@@ -10,9 +10,14 @@
 - ✅ **完全なゲームフロー実装済み** - 役職選択 → ルーム作成/参加 → マッチング → カード選択 → 質問・回答 → 推理 → 結果表示
 - ✅ **WebSocketによるリアルタイム通信** - Cloudflare Durable Objectsを使用（GameRoom + MatchmakingQueue）
 - ✅ **マルチプレイヤー対応** - 政治家1人、探偵最大3人
+- ✅ **AI対戦機能（実装済み）** - Google Gemini 2.0 Flash APIを使用
+  - 探偵プレイヤー vs AI政治家：AIが質問に適切に回答
+  - 政治家プレイヤー vs AI探偵：AIが戦略的に質問し、論理的に推理
+  - Vercel AI SDKによる構造化出力で型安全なAI応答
+  - 既存のWebSocketシステムと統合、最小限の変更で実装
 - ✅ **役職選択とマッチングシステム** - トップページからの直感的なゲーム開始フロー
-  - 政治家：部屋作成（パスワード保護オプション付き）
-  - 探偵：ランダムマッチング または パスワード入力で参加
+  - 政治家：部屋作成（パスワード保護 / AI対戦モード切替）
+  - 探偵：ランダムマッチング / パスワード入力 / AI対戦モード切替
   - 待機画面：マッチング可能な部屋がない場合、WebSocketで通知を受け取る
 
 **カードの仕様**:
@@ -47,6 +52,13 @@
 - **Drizzle ORM**: TypeScript型安全なORM
 - **Wrangler**: Cloudflare CLIツール
 - **Durable Objects**: WebSocket通信によるリアルタイムゲーム進行（実装済み）
+- **Google Gemini 2.0 Flash API（実装済み）**: AI対戦機能
+  - `generateAiPoliticianAnswer`: AI政治家の質問回答
+  - `generateAiDetectiveQuestion`: AI探偵の質問生成
+  - `generateAiDetectiveGuess`: AI探偵の推理実行
+- **Vercel AI SDK（実装済み）**: 構造化出力によるAI応答生成
+  - `@ai-sdk/google`: Gemini APIプロバイダー
+  - `generateObject`: Zodスキーマによる型安全なAI応答
 - **Zod + @hono/zod-validator**: 入力値バリデーション（実装済み）
   - 全エンドポイントで外部入力を検証
   - リクエストボディ、パラメータ、クエリ文字列の型安全なバリデーション
@@ -226,6 +238,7 @@ policy-detective/
 │   │   │   ├── database.ts  # データベース接続ヘルパー
 │   │   │   ├── images.ts    # 画像URL関連ヘルパー
 │   │   │   ├── auth-code.ts # 認証コード生成・送信
+│   │   │   ├── gemini.ts    # Gemini AI機能（AI政治家の回答、AI探偵の質問・推理）
 │   │   │   └── request-helpers.ts # IPアドレス・User-Agent取得
 │   │   ├── routes/          # エンドポイント別のハンドラー（1ファイル1関数）
 │   │   │   ├── general/     # 汎用API
@@ -1325,9 +1338,10 @@ export function GamePlay({ roomId, roomName, displayName, cards }: GamePlayProps
      - `/admin/*`: 管理者API（JWT認証で保護）
    - **環境変数**:
      ```bash
-     # backend/.env
+     # backend/.dev.vars
      JWT_SECRET=your_jwt_secret_key_at_least_64_characters_long
      DISCORD_WEBHOOK_URL=https://discord.com/api/webhooks/your_webhook_url
+     GEMINI_API_KEY=your_gemini_api_key_here  # AI対戦機能用
      ```
    - **本番環境の設定**:
      ```bash
@@ -1335,6 +1349,7 @@ export function GamePlay({ roomId, roomName, displayName, cards }: GamePlayProps
      cd backend
      wrangler secret put JWT_SECRET
      wrangler secret put DISCORD_WEBHOOK_URL
+     wrangler secret put GEMINI_API_KEY  # AI対戦機能を使用する場合
      ```
    - 管理画面のクライアント（`admin/src/lib/client.ts`）は自動的に`Authorization: Bearer <token>`ヘッダーを付与
    - JWT認証ミドルウェア: `backend/src/middleware/jwtAuth.ts`
@@ -1355,9 +1370,11 @@ export function GamePlay({ roomId, roomName, displayName, cards }: GamePlayProps
 ### rooms（ゲームルーム）
 - プレイヤーが集まるゲームルーム
 - 公開/パスワード保護の設定
-- 部屋作成者（政治家）の管理
+- 部屋作成者（政治家または探偵）の管理
+- **AI対戦モード**: `isAiGame`フラグでAI対戦を識別
+- **ホストの役職**: `hostRole`フィールド（スキーマには含まれないが、AI対戦時のセッション作成に使用）
 - ゲームの段階的な状態管理（matching, card_selecting, playing, finished）
-- フィールド: id, name, hostPlayerId, isPublic, password, maxPlayers, status, createdAt, closedAt
+- フィールド: id, name, hostPlayerId, isPublic, password, maxPlayers, status, isAiGame, createdAt, closedAt
 
 ### roomCards（部屋カード中間テーブル）
 - 各部屋で使用する11枚のカードを管理
@@ -1391,6 +1408,235 @@ export function GamePlay({ roomId, roomName, displayName, cards }: GamePlayProps
 - 一度使用されると使用済みフラグが立つ
 - フィールド: id, code, isUsed, expiresAt, usedAt, createdAt
 
+### AI対戦機能の実装パターン
+
+政策探偵ゲームでは、Google Gemini 2.0 Flash APIを使用したAI対戦機能を実装しています。AIプレイヤーは既存のWebSocketシステムに統合され、通常のプレイヤーと同じように振る舞います。
+
+#### Gemini AI統合（backend/src/lib/gemini.ts）
+
+```typescript
+import { generateObject } from "ai"
+import { createGoogleGenerativeAI } from "@ai-sdk/google"
+import { z } from "zod"
+import type * as schema from "../db/schema"
+
+/**
+ * Gemini APIを使用してAI政治家の回答を生成
+ */
+export async function generateAiPoliticianAnswer(params: {
+  apiKey: string
+  selectedCard: typeof schema.cards.$inferSelect
+  questionText: string
+  previousQuestions: Array<{ questionText: string; answer: string }>
+}): Promise<"yes" | "probably_yes" | "probably_no" | "no"> {
+  const { apiKey, selectedCard, questionText, previousQuestions } = params
+
+  const google = createGoogleGenerativeAI({ apiKey })
+  const model = google("gemini-2.0-flash-001")
+
+  const answerSchema = z.object({
+    answer: z.enum(["yes", "probably_yes", "probably_no", "no"]),
+    reasoning: z.string().optional(),
+  })
+
+  const systemPrompt = `あなたは「政策探偵」というゲームの政治家役AIです。
+選ばれたカードについて、質問に対して正直に回答してください。
+
+【選ばれたカード】
+タイトル: ${selectedCard.title}
+説明: ${selectedCard.description}
+
+【回答ルール】
+- yes: 完全に当てはまる
+- probably_yes: おそらく当てはまる
+- probably_no: おそらく当てはまらない
+- no: 完全に当てはまらない`
+
+  const { object } = await generateObject({
+    model,
+    schema: answerSchema,
+    messages: [
+      { role: "system", content: systemPrompt },
+      { role: "user", content: questionText },
+    ],
+  })
+
+  return object.answer
+}
+
+/**
+ * AI探偵の質問生成と推理実行も同様に実装
+ */
+export async function generateAiDetectiveQuestion(params: {...}): Promise<string> {
+  // 戦略的な質問生成ロジック
+}
+
+export async function generateAiDetectiveGuess(params: {...}): Promise<number> {
+  // Q&A履歴に基づく論理的な推理
+}
+```
+
+#### GameRoom Durable Objectとの統合
+
+```typescript
+// backend/src/durable-objects/GameRoom.ts
+export class GameRoom extends DurableObject {
+  private isAiGame: boolean = false
+  private aiPoliticianId: string | null = null
+  private aiDetectiveId: string | null = null
+
+  /**
+   * AI政治家をゲームに追加
+   */
+  private async addAiPolitician(): Promise<void> {
+    const aiPlayerId = `ai-politician-${crypto.randomUUID()}`
+    this.aiPoliticianId = aiPlayerId
+
+    // AI政治家のセッションを作成（DBとメモリ両方）
+    await this.db.insert(schema.playerSessions).values({
+      id: crypto.randomUUID(),
+      roomId: this.roomId,
+      userId: aiPlayerId,
+      displayName: "AI政治家",
+      role: "politician",
+      isHost: false,
+      isConnected: true,
+    })
+
+    // 全プレイヤーに通知
+    this.broadcast({ type: "player_joined", player: {...} })
+  }
+
+  /**
+   * AIによる自動カード選択
+   */
+  private async handleAiCardSelection(): Promise<void> {
+    // ランダムにカードを選択（AIバイアスを排除）
+    const randomIndex = Math.floor(Math.random() * this.availableCards.length)
+    const selectedCard = this.availableCards[randomIndex]
+
+    // 通常のカード選択フローを実行
+    await this.handleCardSelection(this.aiPoliticianId!, selectedCard.id)
+  }
+
+  /**
+   * AI政治家による自動回答
+   */
+  private async handleAiAnswer(questionId: string): Promise<void> {
+    const question = this.gameState!.questions.find(q => q.id === questionId)
+
+    // Gemini APIを呼び出して回答を生成
+    const answer = await generateAiPoliticianAnswer({
+      apiKey: this.env.GEMINI_API_KEY,
+      selectedCard: this.gameState!.selectedCard,
+      questionText: question.text,
+      previousQuestions: this.gameState!.questions.slice(0, -1),
+    })
+
+    // 通常の回答フローを実行
+    await this.handleAnswer(this.aiPoliticianId!, questionId, answer)
+  }
+
+  /**
+   * AI探偵による自動質問と推理も同様に実装
+   */
+  private async handleAiDetectiveQuestion(): Promise<void> {...}
+  private async handleAiDetectiveGuess(): Promise<void> {...}
+}
+```
+
+#### フロントエンド（役職選択ダイアログ）
+
+```typescript
+// frontend/src/components/RoleSelectionDialog.tsx
+export function RoleSelectionDialog({ open, onOpenChange }: Props) {
+  const [isAiMode, setIsAiMode] = useState(false)
+  const [role, setRole] = useState<Role | null>(null)
+
+  const handleSubmit = async () => {
+    if (role === "politician") {
+      // 政治家として部屋を作成
+      const response = await client.rooms.$post({
+        json: {
+          hostPlayerId: userId,
+          displayName: displayName.trim(),
+          withPassword: isAiMode ? false : withPassword,
+          isAiGame: isAiMode,
+          hostRole: "politician",
+        },
+      })
+    } else if (isAiMode) {
+      // AI対戦モード：探偵として部屋を作成
+      const response = await client.rooms.$post({
+        json: {
+          hostPlayerId: userId,
+          displayName: displayName.trim(),
+          isAiGame: true,
+          hostRole: "detective",
+        },
+      })
+    }
+  }
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      {/* 政治家選択時 */}
+      {role === "politician" && (
+        <div className="space-y-3">
+          <div className="flex items-center space-x-2">
+            <Checkbox
+              id="politicianAiMode"
+              checked={isAiMode}
+              onCheckedChange={(checked) => setIsAiMode(checked as boolean)}
+            />
+            <Label htmlFor="politicianAiMode">🤖 AI対戦モード</Label>
+          </div>
+          {isAiMode ? (
+            <p>AI探偵と対戦します。すぐにゲームを開始できます。</p>
+          ) : (
+            <Checkbox id="withPassword" /* パスワード保護オプション */ />
+          )}
+        </div>
+      )}
+
+      {/* 探偵選択時も同様 */}
+    </Dialog>
+  )
+}
+```
+
+#### 重要な設計ポイント
+
+**AIプレイヤーの統合方法**:
+- AIプレイヤーは通常のプレイヤーと同じように`playerSessions`テーブルに登録
+- ダミーのWebSocket接続を持ち、サーバー側で自動的にアクションを実行
+- 既存のゲームフローを最大限再利用し、最小限の変更で実装
+
+**型安全なAI応答**:
+- Vercel AI SDKの`generateObject`を使用してZodスキーマによる構造化出力を実現
+- AIの応答が必ず期待される型（yes/probably_yes/probably_no/no）に準拠
+- エラー時のフォールバック処理も実装
+
+**カード選択のランダム化**:
+- AI政治家の正解カードはランダム選択（`Math.random()`）
+- AIに選ばせると特定のカードに偏る可能性があるため、意図的にランダム化
+- 公平なゲームプレイを保証
+
+**環境変数の設定**:
+```bash
+# backend/.dev.vars
+GEMINI_API_KEY=your_gemini_api_key_here
+
+# 本番環境
+wrangler secret put GEMINI_API_KEY
+```
+
+**利点**:
+- 1人でもゲームプレイ可能（練習やテストに最適）
+- 既存のWebSocketシステムと完全に統合
+- AI政治家とAI探偵の両方をサポート
+- 最小限のコード変更で実装完了
+
 ## 📚 参考リソース
 
 ### 公式ドキュメント
@@ -1404,6 +1650,9 @@ export function GamePlay({ roomId, roomName, displayName, cards }: GamePlayProps
 - [Durable Objects - WebSockets](https://developers.cloudflare.com/durable-objects/examples/websocket-server/)
 - [Drizzle ORM](https://orm.drizzle.team/)
 - [Drizzle + Cloudflare D1](https://orm.drizzle.team/docs/connect-cloudflare-d1)
+- [Google AI Studio](https://aistudio.google.com/) - Gemini APIキー取得
+- [Gemini API](https://ai.google.dev/) - Google Gemini AI
+- [Vercel AI SDK](https://sdk.vercel.ai/) - 構造化出力とAI統合
 - [shadcn/ui](https://ui.shadcn.com/)
 - [Bun](https://bun.sh/docs)
 - [nanoid](https://github.com/ai/nanoid) - ユニークID生成

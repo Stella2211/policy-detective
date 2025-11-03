@@ -317,7 +317,7 @@ export function useGameWebSocket(
         ws.close()
       }
     }
-  }, [roomId, displayName]) // displayNameを追加して、変更時に再接続
+  }, [roomId]) // displayNameを追加して、変更時に再接続
 
   return {
     isConnected,

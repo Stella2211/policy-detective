@@ -2,7 +2,11 @@ import { describe, it, expect, beforeAll, beforeEach } from "vitest"
 import { env } from "cloudflare:test"
 import { drizzle } from "drizzle-orm/d1"
 import * as schema from "../db/schema"
-import { testClient, getValidTestToken, createAuthClient } from "../test-helpers"
+import {
+  testClient,
+  getValidTestToken,
+  createAuthClient,
+} from "../test-helpers"
 import { applyMigrations } from "../test-setup"
 import type { AppType } from "../index"
 import type { hc } from "hono/client"

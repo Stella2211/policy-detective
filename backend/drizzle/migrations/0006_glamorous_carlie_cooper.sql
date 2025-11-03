@@ -1,0 +1,1 @@
+ALTER TABLE `rooms` ADD `is_ai_game` integer DEFAULT false NOT NULL;

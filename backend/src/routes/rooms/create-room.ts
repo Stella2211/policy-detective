@@ -60,6 +60,7 @@ export const createRoom = factory.createHandlers(
         password,
         maxPlayers: body.maxPlayers || 3,
         status: "matching",
+        isAiGame: body.isAiGame || false,
       })
       .returning()
 
@@ -71,14 +72,14 @@ export const createRoom = factory.createHandlers(
       })),
     )
 
-    // ホスト（政治家）のプレイヤーセッションを作成
+    // ホストのプレイヤーセッションを作成
     const sessionId = crypto.randomUUID()
     await db.insert(schema.playerSessions).values({
       id: sessionId,
       roomId,
       userId: body.hostPlayerId,
       displayName: body.displayName,
-      role: "politician",
+      role: body.hostRole || "politician",
       isHost: true,
     })
 

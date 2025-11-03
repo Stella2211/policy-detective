@@ -1,5 +1,5 @@
 import { DurableObject } from "cloudflare:workers"
-import { eq } from "drizzle-orm"
+import { eq, sql } from "drizzle-orm"
 import { drizzle } from "drizzle-orm/d1"
 import * as schema from "../db/schema"
 import type {
@@ -33,6 +33,9 @@ export class GameRoom extends DurableObject {
   private sessions: Map<string, PlayerSession>
   private gameState: GameState | null
   private roomId: string
+  private isAiGame: boolean = false
+  private aiPoliticianId: string | null = null
+  private aiDetectiveId: string | null = null
 
   constructor(ctx: DurableObjectState, env: Cloudflare.Env) {
     super(ctx, env)
@@ -279,7 +282,7 @@ export class GameRoom extends DurableObject {
       this.sessions.delete(id)
     }
 
-    // DBから部屋情報を取得してホストプレイヤーを判定
+    // DBから部屋情報を取得してホストプレイヤーとAI対戦モードを判定
     const db = drizzle(this.env.policy_detective_db, { schema })
     const room = await db
       .select()
@@ -288,6 +291,12 @@ export class GameRoom extends DurableObject {
       .limit(1)
 
     const isHost = room.length > 0 && room[0].hostPlayerId === message.userId
+
+    // AI対戦モードを設定（初回のみ）
+    if (room.length > 0 && this.sessions.size === 0) {
+      this.isAiGame = room[0].isAiGame ?? false
+      console.log(`[JOIN] AI Game Mode: ${this.isAiGame}`)
+    }
 
     // プレイヤー情報を作成
     const playerInfo: PlayerInfo = {
@@ -365,6 +374,19 @@ export class GameRoom extends DurableObject {
     console.log(
       `[JOIN] Player successfully joined: displayName=${playerInfo.displayName}, role=${playerInfo.role}`,
     )
+
+    // AI対戦モードで、最初の人間プレイヤーが参加した場合
+    if (this.isAiGame && this.sessions.size === 1) {
+      if (isHost && playerInfo.role === "detective") {
+        // 探偵役ホスト → AI政治家を追加
+        console.log(`[JOIN] Adding AI politician for AI game mode`)
+        await this.addAiPolitician()
+      } else if (isHost && playerInfo.role === "politician") {
+        // 政治家役ホスト → AI探偵を追加
+        console.log(`[JOIN] Adding AI detective for AI game mode`)
+        await this.addAiDetective()
+      }
+    }
   }
 
   /**
@@ -408,6 +430,12 @@ export class GameRoom extends DurableObject {
 
     // プレイヤーリストを更新
     this.broadcastPlayersUpdate()
+
+    // AI対戦モードの場合、AI政治家が自動的にカードを選択
+    if (this.isAiGame && this.aiPoliticianId) {
+      console.log(`[AI] AI politician will select a card automatically`)
+      await this.handleAiCardSelection()
+    }
   }
 
   /**
@@ -488,6 +516,12 @@ export class GameRoom extends DurableObject {
       type: "question",
       question,
     })
+
+    // AI対戦モードの場合、AI政治家が自動回答
+    if (this.isAiGame && this.aiPoliticianId) {
+      console.log(`[AI] AI politician will answer question: ${question.id}`)
+      await this.handleAiAnswer(question.id)
+    }
   }
 
   /**
@@ -532,6 +566,23 @@ export class GameRoom extends DurableObject {
       questionId: message.questionId,
       answer: message.answer,
     })
+
+    // AI対戦モードで、AI探偵がいる場合は自動質問または推理
+    if (this.isAiGame && this.aiDetectiveId && this.gameState) {
+      console.log(
+        `[AI] Checking if AI detective should act. Questions count: ${this.gameState.questionsCount}`,
+      )
+
+      if (this.gameState.questionsCount < 3) {
+        // まだ質問できる場合は次の質問を生成
+        console.log(`[AI] AI detective will ask next question`)
+        await this.handleAiDetectiveQuestion()
+      } else {
+        // 3回の質問が終わったら推理を実行
+        console.log(`[AI] AI detective will make a guess`)
+        await this.handleAiDetectiveGuess()
+      }
+    }
   }
 
   /**
@@ -812,6 +863,400 @@ export class GameRoom extends DurableObject {
       })
     } catch (error) {
       console.error("Failed to update session in DB:", error)
+    }
+  }
+
+  /**
+   * AI政治家を追加
+   */
+  private async addAiPolitician(): Promise<void> {
+    const aiPlayerId = crypto.randomUUID()
+    this.aiPoliticianId = aiPlayerId
+
+    // AI政治家のプレイヤー情報を作成
+    const aiPlayerInfo: PlayerInfo = {
+      id: aiPlayerId,
+      displayName: "AI政治家",
+      role: "politician",
+      isHost: false,
+      isConnected: true,
+    }
+
+    // WebSocketなしでセッションに追加（AIはダミーソケット）
+    const dummySocket = {} as WebSocket
+    this.sessions.set(aiPlayerId, {
+      socket: dummySocket,
+      info: aiPlayerInfo,
+      userId: `ai-politician-${aiPlayerId}`,
+    })
+
+    // ゲーム状態を更新
+    if (this.gameState) {
+      this.gameState.politicianPlayerId = aiPlayerId
+    }
+
+    console.log(`[AI] AI politician added: ${aiPlayerId}`)
+
+    // 全員に通知
+    this.broadcast({
+      type: "player_joined",
+      player: aiPlayerInfo,
+    })
+
+    this.broadcastPlayersUpdate()
+  }
+
+  /**
+   * AI政治家がランダムにカードを選択
+   */
+  private async handleAiCardSelection(): Promise<void> {
+    if (!this.gameState || !this.aiPoliticianId) {
+      console.error(
+        "[AI] Cannot select card: game state or AI politician not found",
+      )
+      return
+    }
+
+    // DBからこのルームで使用可能なカードを取得
+    const db = drizzle(this.env.policy_detective_db, { schema })
+    const roomCardsData = await db
+      .select({
+        cardId: schema.roomCards.cardId,
+      })
+      .from(schema.roomCards)
+      .where(eq(schema.roomCards.roomId, this.roomId))
+
+    if (roomCardsData.length === 0) {
+      console.error("[AI] No cards available for this room")
+      return
+    }
+
+    // ランダムにカードを選択
+    const randomIndex = Math.floor(Math.random() * roomCardsData.length)
+    const selectedCardId = roomCardsData[randomIndex].cardId
+
+    console.log(`[AI] AI politician selected card: ${selectedCardId}`)
+
+    // ゲーム状態を更新
+    this.gameState.selectedCardId = selectedCardId
+    this.gameState.status = "questioning"
+
+    // AI政治家にのみカードIDを通知
+    this.sendToPlayer(this.aiPoliticianId, {
+      type: "card_selected",
+    })
+
+    // 全員にゲーム開始を通知
+    this.broadcast({
+      type: "game_started",
+      gameState: {
+        ...this.gameState,
+        selectedCardId: undefined, // カードIDは隠す
+      },
+    })
+
+    // AI探偵がいる場合、最初の質問を自動的に開始
+    if (this.aiDetectiveId) {
+      console.log(`[AI] AI detective will start asking questions`)
+      await this.handleAiDetectiveQuestion()
+    }
+  }
+
+  /**
+   * AI政治家が質問に自動回答
+   */
+  private async handleAiAnswer(questionId: string): Promise<void> {
+    if (!this.gameState || !this.aiPoliticianId) {
+      console.error("[AI] Cannot answer: game state or AI politician not found")
+      return
+    }
+
+    // 質問を検索
+    const question = this.gameState.questions.find((q) => q.id === questionId)
+    if (!question) {
+      console.error(`[AI] Question not found: ${questionId}`)
+      return
+    }
+
+    if (question.answer) {
+      console.log(`[AI] Question already answered: ${questionId}`)
+      return
+    }
+
+    // 選択されたカード情報を取得
+    if (!this.gameState.selectedCardId) {
+      console.error("[AI] No card selected")
+      return
+    }
+
+    const db = drizzle(this.env.policy_detective_db, { schema })
+    const cards = await db
+      .select()
+      .from(schema.cards)
+      .where(eq(schema.cards.id, this.gameState.selectedCardId))
+      .limit(1)
+
+    if (cards.length === 0) {
+      console.error(`[AI] Card not found: ${this.gameState.selectedCardId}`)
+      return
+    }
+
+    const selectedCard = cards[0]
+
+    // これまでの質問と回答を取得
+    const previousQuestions = this.gameState.questions
+      .filter((q) => q.answer)
+      .map((q) => ({
+        questionText: q.questionText,
+        answer: q.answer!,
+      }))
+
+    try {
+      // Gemini APIを呼び出して回答を生成
+      const { generateAiPoliticianAnswer } = await import("../lib/gemini")
+      const answer = await generateAiPoliticianAnswer({
+        apiKey: this.env.GEMINI_API_KEY,
+        selectedCard,
+        questionText: question.questionText,
+        previousQuestions,
+      })
+
+      console.log(`[AI] AI politician answered: ${answer}`)
+
+      // 回答を記録
+      question.answer = answer
+      question.answeredAt = new Date().toISOString()
+
+      // 全員に回答を通知
+      this.broadcast({
+        type: "answer",
+        questionId,
+        answer,
+      })
+    } catch (error) {
+      console.error("[AI] Failed to generate answer:", error)
+      // エラー時はデフォルトで中立的な回答
+      const fallbackAnswer = "probably_no"
+      question.answer = fallbackAnswer
+      question.answeredAt = new Date().toISOString()
+
+      this.broadcast({
+        type: "answer",
+        questionId,
+        answer: fallbackAnswer,
+      })
+    }
+  }
+
+  /**
+   * AI探偵を追加
+   */
+  private async addAiDetective(): Promise<void> {
+    const aiPlayerId = crypto.randomUUID()
+    this.aiDetectiveId = aiPlayerId
+
+    // AI探偵のプレイヤー情報を作成
+    const aiPlayerInfo: PlayerInfo = {
+      id: aiPlayerId,
+      displayName: "AI探偵",
+      role: "detective",
+      isHost: false,
+      isConnected: true,
+    }
+
+    // WebSocketなしでセッションに追加（AIはダミーソケット）
+    const dummySocket = {} as WebSocket
+    this.sessions.set(aiPlayerId, {
+      socket: dummySocket,
+      info: aiPlayerInfo,
+      userId: `ai-detective-${aiPlayerId}`,
+    })
+
+    // ゲーム状態を更新
+    if (this.gameState) {
+      this.gameState.detectivePlayerIds.push(aiPlayerId)
+    }
+
+    console.log(`[AI] AI detective added: ${aiPlayerId}`)
+
+    // 全員に通知
+    this.broadcast({
+      type: "player_joined",
+      player: aiPlayerInfo,
+    })
+
+    this.broadcastPlayersUpdate()
+  }
+
+  /**
+   * AI探偵が質問を生成して送信
+   */
+  private async handleAiDetectiveQuestion(): Promise<void> {
+    if (!this.gameState || !this.aiDetectiveId) {
+      console.error(
+        "[AI] Cannot ask question: game state or AI detective not found",
+      )
+      return
+    }
+
+    if (this.gameState.questionsCount >= 3) {
+      console.log("[AI] Maximum questions reached")
+      return
+    }
+
+    // DBからこのルームで使用可能なカードを取得
+    const db = drizzle(this.env.policy_detective_db, { schema })
+    const roomCardsData = await db
+      .select({
+        cardId: schema.roomCards.cardId,
+      })
+      .from(schema.roomCards)
+      .where(eq(schema.roomCards.roomId, this.roomId))
+
+    if (roomCardsData.length === 0) {
+      console.error("[AI] No cards available for this room")
+      return
+    }
+
+    // カード情報を取得
+    const cardIds = roomCardsData.map((rc) => rc.cardId)
+    const cards = await db
+      .select()
+      .from(schema.cards)
+      .where(
+        cardIds.length === 1
+          ? eq(schema.cards.id, cardIds[0])
+          : sql`${schema.cards.id} IN ${cardIds}`,
+      )
+
+    // これまでの質問と回答を取得
+    const previousQuestions = this.gameState.questions
+      .filter((q) => q.answer)
+      .map((q) => ({
+        questionText: q.questionText,
+        answer: q.answer!,
+      }))
+
+    try {
+      // Gemini APIを呼び出して質問を生成
+      const { generateAiDetectiveQuestion } = await import("../lib/gemini")
+      const questionText = await generateAiDetectiveQuestion({
+        apiKey: this.env.GEMINI_API_KEY,
+        availableCards: cards,
+        previousQuestions,
+      })
+
+      console.log(`[AI] AI detective asked: ${questionText}`)
+
+      // 質問を作成
+      const question: QuestionInfo = {
+        id: crypto.randomUUID(),
+        questionNumber: this.gameState.questionsCount + 1,
+        questionText,
+        askerPlayerId: this.aiDetectiveId,
+        askerDisplayName: "AI探偵",
+      }
+
+      // ゲーム状態を更新
+      this.gameState.questions.push(question)
+      this.gameState.questionsCount++
+
+      // 全員に質問を通知
+      this.broadcast({
+        type: "question",
+        question,
+      })
+    } catch (error) {
+      console.error("[AI] Failed to generate question:", error)
+    }
+  }
+
+  /**
+   * AI探偵が推理を実行
+   */
+  private async handleAiDetectiveGuess(): Promise<void> {
+    if (!this.gameState || !this.aiDetectiveId) {
+      console.error("[AI] Cannot guess: game state or AI detective not found")
+      return
+    }
+
+    if (!this.gameState.selectedCardId) {
+      console.error("[AI] No card selected")
+      return
+    }
+
+    // DBからこのルームで使用可能なカードを取得
+    const db = drizzle(this.env.policy_detective_db, { schema })
+    const roomCardsData = await db
+      .select({
+        cardId: schema.roomCards.cardId,
+      })
+      .from(schema.roomCards)
+      .where(eq(schema.roomCards.roomId, this.roomId))
+
+    if (roomCardsData.length === 0) {
+      console.error("[AI] No cards available for this room")
+      return
+    }
+
+    // カード情報を取得
+    const cardIds = roomCardsData.map((rc) => rc.cardId)
+    const cards = await db
+      .select()
+      .from(schema.cards)
+      .where(
+        cardIds.length === 1
+          ? eq(schema.cards.id, cardIds[0])
+          : sql`${schema.cards.id} IN ${cardIds}`,
+      )
+
+    // これまでの質問と回答を取得
+    const previousQuestions = this.gameState.questions
+      .filter((q) => q.answer)
+      .map((q) => ({
+        questionText: q.questionText,
+        answer: q.answer!,
+      }))
+
+    try {
+      // Gemini APIを呼び出して推理を実行
+      const { generateAiDetectiveGuess } = await import("../lib/gemini")
+      const guessedCardId = await generateAiDetectiveGuess({
+        apiKey: this.env.GEMINI_API_KEY,
+        availableCards: cards,
+        previousQuestions,
+      })
+
+      console.log(`[AI] AI detective guessed card ID: ${guessedCardId}`)
+
+      // 結果を判定
+      const isCorrect = guessedCardId === this.gameState.selectedCardId
+      this.gameState.result = isCorrect ? "detective_win" : "politician_win"
+      this.gameState.guessedCardId = guessedCardId
+      this.gameState.status = "finished"
+
+      // 全員に結果を通知
+      this.broadcast({
+        type: "game_finished",
+        result: this.gameState.result,
+        selectedCardId: this.gameState.selectedCardId,
+        guessedCardId,
+      })
+    } catch (error) {
+      console.error("[AI] Failed to make guess:", error)
+      // エラー時はランダムに推理
+      const randomCard = cards[Math.floor(Math.random() * cards.length)]
+      const isCorrect = randomCard.id === this.gameState.selectedCardId
+      this.gameState.result = isCorrect ? "detective_win" : "politician_win"
+      this.gameState.guessedCardId = randomCard.id
+      this.gameState.status = "finished"
+
+      this.broadcast({
+        type: "game_finished",
+        result: this.gameState.result,
+        selectedCardId: this.gameState.selectedCardId,
+        guessedCardId: randomCard.id,
+      })
     }
   }
 }

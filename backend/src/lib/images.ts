@@ -7,7 +7,7 @@ import type { Bindings } from "./types"
  * @returns 画像サービスのベースURL
  */
 export function getImagesBaseUrl(env: Bindings): string {
-  const isProduction = env.ENVIRONMENT === "production"
+  const isProduction = env.ENVIRONMENT !== "development"
   return isProduction
     ? "https://images.policy-detective.starry-night.dev"
     : "http://localhost:3002"
