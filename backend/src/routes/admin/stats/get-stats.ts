@@ -1,17 +1,13 @@
-import { createFactory } from "hono/factory"
 import { count, eq, sql } from "drizzle-orm"
-import { drizzle } from "drizzle-orm/d1"
-import * as schema from "../../db/schema"
-
-type Bindings = Cloudflare.Env
-
-const factory = createFactory<{ Bindings: Bindings }>()
+import { factory } from "../../../lib/factory"
+import { createDb } from "../../../lib/database"
+import * as schema from "../../../db/schema"
 
 /**
  * GET /admin/stats - 統計情報を取得
  */
 export const getStats = factory.createHandlers(async (c) => {
-  const db = drizzle(c.env.policy_detective_db, { schema })
+  const db = createDb(c.env.policy_detective_db)
 
   // カードの総数
   const totalCards = await db

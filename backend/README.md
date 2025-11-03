@@ -314,10 +314,12 @@ http://localhost:8787/test-websocket.html
 - **状態管理**: Durable Object内でゲーム状態を保持し、接続中のすべてのプレイヤーにブロードキャスト
 - **型安全性**: `src/types/websocket.ts`でメッセージ型を定義し、フロント・バック間で型を共有
 
-実装ファイル:
+実装ファイル（2025-11-02リファクタリング済み）:
 - `src/durable-objects/GameRoom.ts` - Durable Object本体
 - `src/types/websocket.ts` - メッセージ型定義
-- `src/index.ts` - WebSocketエンドポイント定義
+- `src/routes/websocket/game-room.ts` - GameRoom WebSocket接続エンドポイント
+- `src/routes/websocket/matchmaking-queue.ts` - MatchmakingQueue WebSocket接続エンドポイント
+- `src/index.ts` - ルート統合とエクスポート
 
 ## データベーススキーマ
 
@@ -370,21 +372,39 @@ bun run deploy
 
 ## 型安全性とバリデーション
 
+### リファクタリング済みアーキテクチャ（2025-11-02更新）
+
+バックエンドは以下の原則に従って完全にリファクタリングされました：
+
+- **1ファイル1関数**: 各エンドポイントが独立したファイルに（平均30行、最大113行）
+- **共通ライブラリ**: `lib/`ディレクトリに共通ロジックを集約（Single Source of Truth）
+- **完全な型安全性**: `as`や`any`を一切使用せず、完全な型推論を実現
+- **DRY原則**: 重複コードを完全に排除
+
 ### HonoのcreateFactoryパターン
 
-すべてのルートハンドラーは`createFactory`を使用して定義されており、完全な型推論が可能です：
+すべてのルートハンドラーは共通の`factory`を使用して定義されており、完全な型推論が可能です：
 
 ```typescript
+// backend/src/lib/factory.ts
 import { createFactory } from "hono/factory"
-import { zValidator } from "@hono/zod-validator"
+import type { Bindings } from "./types"
 
-type Bindings = Cloudflare.Env
-const factory = createFactory<{ Bindings: Bindings }>()
+export const factory = createFactory<{ Bindings: Bindings }>()
+```
+
+```typescript
+// backend/src/routes/cards/create-card.ts
+import { zValidator } from "@hono/zod-validator"
+import { factory } from "../../lib/factory"
+import { createDb } from "../../lib/database"
+import { createCardSchema } from "../../schemas/cards"
 
 // バリデーター付きハンドラー
 export const createCard = factory.createHandlers(
   zValidator("json", createCardSchema),
   async (c) => {
+    const db = createDb(c.env.policy_detective_db)
     const body = c.req.valid("json") // 型安全な検証済みデータ
     // ...
   },

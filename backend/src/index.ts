@@ -1,28 +1,20 @@
 import { Hono } from "hono"
 import { cors } from "hono/cors"
 import { logger } from "hono/logger"
-import {
-  createLog,
-  getAdminGameDetail,
-  getAdminGames,
-  getLogs,
-  getStats,
-} from "./routes/admin"
-import {
-  cleanupAuthCodes,
-  requestAuthCode,
-  verifyAuthCode,
-  verifyToken,
-} from "./routes/auth"
-import { createCard, deleteCard, getCards, updateCard } from "./routes/cards"
-import {
-  createGame,
-  getGame,
-  getGameQuestions,
-  getGames,
-  updateGame,
-} from "./routes/games"
+import { jwtAuth } from "./middleware/jwtAuth"
+import type { Bindings } from "./lib/types"
+
+// Durable Objectsをエクスポート
+export { GameRoom } from "./durable-objects/GameRoom"
+export { MatchmakingQueue } from "./durable-objects/MatchmakingQueue"
+
+// General routes
 import { getHealth, getRoot } from "./routes/general"
+
+// Cards routes
+import { createCard, deleteCard, getCards, updateCard } from "./routes/cards"
+
+// Rooms routes
 import {
   createRoom,
   deleteRoom,
@@ -32,13 +24,38 @@ import {
   randomMatch,
   startGame,
 } from "./routes/rooms"
-import { jwtAuth } from "./middleware/jwtAuth"
 
-type Bindings = Cloudflare.Env
+// Games routes
+import {
+  createGame,
+  getGame,
+  getGameQuestions,
+  getGames,
+  updateGame,
+} from "./routes/games"
 
-// Durable Objectsをエクスポート
-export { GameRoom } from "./durable-objects/GameRoom"
-export { MatchmakingQueue } from "./durable-objects/MatchmakingQueue"
+// Auth routes
+import {
+  cleanupAuthCodes,
+  requestAuthCode,
+  verifyAuthCode,
+  verifyToken,
+} from "./routes/auth"
+
+// Admin routes
+import {
+  createLog,
+  getAdminGameDetail,
+  getAdminGames,
+  getLogs,
+  getStats,
+} from "./routes/admin"
+
+// WebSocket routes
+import {
+  connectGameRoom,
+  connectMatchmakingQueue,
+} from "./routes/websocket"
 
 const app = new Hono<{ Bindings: Bindings }>()
 
@@ -50,9 +67,12 @@ app.use("*", cors())
 app.use("/admin/*", jwtAuth)
 
 const routes = app
+  // General endpoints
   .get("/", ...getRoot)
   .get("/health", ...getHealth)
+  // Cards endpoints
   .get("/cards", ...getCards)
+  // Rooms endpoints
   .get("/rooms", ...getRooms)
   .post("/rooms", ...createRoom)
   .post("/rooms/random-match", ...randomMatch)
@@ -60,16 +80,17 @@ const routes = app
   .get("/rooms/:id", ...getRoom)
   .post("/rooms/:id/start-game", ...startGame)
   .delete("/rooms/:id", ...deleteRoom)
+  // Games endpoints
   .get("/games", ...getGames)
   .post("/games", ...createGame)
   .get("/games/:id", ...getGame)
   .put("/games/:id", ...updateGame)
   .get("/games/:id/questions", ...getGameQuestions)
-  // 認証エンドポイント（未保護）
+  // Auth endpoints (未保護)
   .post("/auth/request-code", ...requestAuthCode)
   .post("/auth/verify-code", ...verifyAuthCode)
   .post("/auth/verify-token", ...verifyToken)
-  // 管理者エンドポイント（adminAuthミドルウェアで保護）
+  // Admin endpoints (JWT認証で保護)
   .post("/admin/auth/cleanup-codes", ...cleanupAuthCodes)
   .get("/admin/stats", ...getStats)
   .get("/admin/logs", ...getLogs)
@@ -79,37 +100,9 @@ const routes = app
   .post("/admin/cards", ...createCard)
   .put("/admin/cards/:id", ...updateCard)
   .delete("/admin/cards/:id", ...deleteCard)
-  .get("/ws/:roomId", async (c) => {
-    // WebSocket接続のチェック
-    const upgradeHeader = c.req.header("Upgrade")
-    if (!upgradeHeader || upgradeHeader !== "websocket") {
-      return c.text("Expected Upgrade: websocket", 426)
-    }
-
-    // ルームIDを取得
-    const roomId = c.req.param("roomId")
-
-    // Durable Objectのインスタンスを取得（ルームIDごとに異なるインスタンス）
-    const id = c.env.GAME_ROOM.idFromName(roomId)
-    const stub = c.env.GAME_ROOM.get(id)
-
-    // Durable Objectにリクエストを転送
-    return stub.fetch(c.req.raw)
-  })
-  .get("/ws/matchmaking/queue", async (c) => {
-    // WebSocket接続のチェック
-    const upgradeHeader = c.req.header("Upgrade")
-    if (!upgradeHeader || upgradeHeader !== "websocket") {
-      return c.text("Expected Upgrade: websocket", 426)
-    }
-
-    // グローバルなMatchmakingQueue Durable Objectインスタンスを取得
-    const id = c.env.MATCHMAKING_QUEUE.idFromName("global")
-    const stub = c.env.MATCHMAKING_QUEUE.get(id)
-
-    // Durable Objectにリクエストを転送
-    return stub.fetch(c.req.raw)
-  })
+  // WebSocket endpoints
+  .get("/ws/:roomId", ...connectGameRoom)
+  .get("/ws/matchmaking/queue", ...connectMatchmakingQueue)
 
 export default app
 

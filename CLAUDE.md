@@ -154,20 +154,71 @@ policy-detective/
 ├── backend/
 │   ├── src/
 │   │   ├── index.ts         # Honoアプリケーションのエントリー（ミドルウェア、ルート統合）
-│   │   ├── routes/          # エンドポイント別のハンドラー
-│   │   │   ├── general.ts   # 汎用API（health, root）
-│   │   │   ├── cards.ts     # カード関連API
-│   │   │   ├── rooms.ts     # ルーム関連API
-│   │   │   ├── games.ts     # ゲーム関連API
-│   │   │   ├── auth.ts      # 認証関連API（コード生成、検証、トークン検証）
-│   │   │   └── admin/       # 管理画面用API（統計、ログ、ゲーム管理）
-│   │   │       ├── index.ts # 管理ルートの統合エクスポート
-│   │   │       ├── stats.ts # 統計情報API
-│   │   │       ├── logs.ts  # ログ管理API
-│   │   │       ├── games.ts # ゲーム管理API
-│   │   │       └── utils.ts # 共通ユーティリティ関数
+│   │   ├── lib/             # 共通ユーティリティ（リファクタリング済み）
+│   │   │   ├── types.ts     # 共通型定義（Bindings）
+│   │   │   ├── factory.ts   # Honoファクトリー設定
+│   │   │   ├── database.ts  # データベース接続ヘルパー
+│   │   │   ├── images.ts    # 画像URL関連ヘルパー
+│   │   │   ├── auth-code.ts # 認証コード生成・送信
+│   │   │   └── request-helpers.ts # IPアドレス・User-Agent取得
+│   │   ├── routes/          # エンドポイント別のハンドラー（1ファイル1関数）
+│   │   │   ├── general/     # 汎用API
+│   │   │   │   ├── get-root.ts   # GET /
+│   │   │   │   ├── get-health.ts # GET /health
+│   │   │   │   └── index.ts      # エクスポート統合
+│   │   │   ├── cards/       # カード関連API
+│   │   │   │   ├── get-cards.ts    # GET /cards
+│   │   │   │   ├── create-card.ts  # POST /admin/cards
+│   │   │   │   ├── update-card.ts  # PUT /admin/cards/:id
+│   │   │   │   ├── delete-card.ts  # DELETE /admin/cards/:id
+│   │   │   │   └── index.ts        # エクスポート統合
+│   │   │   ├── rooms/       # ルーム関連API
+│   │   │   │   ├── get-rooms.ts         # GET /rooms
+│   │   │   │   ├── get-room.ts          # GET /rooms/:id
+│   │   │   │   ├── create-room.ts       # POST /rooms
+│   │   │   │   ├── random-match.ts      # POST /rooms/random-match
+│   │   │   │   ├── join-by-password.ts  # POST /rooms/join-by-password
+│   │   │   │   ├── start-game.ts        # POST /rooms/:id/start-game
+│   │   │   │   ├── delete-room.ts       # DELETE /rooms/:id
+│   │   │   │   └── index.ts             # エクスポート統合
+│   │   │   ├── games/       # ゲーム関連API
+│   │   │   │   ├── get-games.ts           # GET /games
+│   │   │   │   ├── get-game.ts            # GET /games/:id
+│   │   │   │   ├── create-game.ts         # POST /games
+│   │   │   │   ├── update-game.ts         # PUT /games/:id
+│   │   │   │   ├── get-game-questions.ts  # GET /games/:id/questions
+│   │   │   │   └── index.ts               # エクスポート統合
+│   │   │   ├── auth/        # 認証関連API
+│   │   │   │   ├── request-code.ts    # POST /auth/request-code
+│   │   │   │   ├── verify-code.ts     # POST /auth/verify-code
+│   │   │   │   ├── verify-token.ts    # POST /auth/verify-token
+│   │   │   │   ├── cleanup-codes.ts   # POST /admin/auth/cleanup-codes
+│   │   │   │   └── index.ts           # エクスポート統合
+│   │   │   ├── admin/       # 管理画面用API
+│   │   │   │   ├── stats/           # 統計情報
+│   │   │   │   │   ├── get-stats.ts
+│   │   │   │   │   └── index.ts
+│   │   │   │   ├── logs/            # ログ管理
+│   │   │   │   │   ├── get-logs.ts
+│   │   │   │   │   ├── create-log.ts
+│   │   │   │   │   └── index.ts
+│   │   │   │   ├── games/           # ゲーム管理
+│   │   │   │   │   ├── get-games.ts
+│   │   │   │   │   ├── get-game-detail.ts
+│   │   │   │   │   └── index.ts
+│   │   │   │   └── index.ts         # 管理ルートの統合エクスポート
+│   │   │   └── websocket/   # WebSocket接続
+│   │   │       ├── game-room.ts          # GET /ws/:roomId
+│   │   │       ├── matchmaking-queue.ts  # GET /ws/matchmaking/queue
+│   │   │       └── index.ts              # エクスポート統合
 │   │   ├── middleware/      # ミドルウェア
 │   │   │   └── jwtAuth.ts   # JWT認証ミドルウェア（/admin/*エンドポイントを保護）
+│   │   ├── schemas/         # Zodバリデーションスキーマ
+│   │   │   ├── cards.ts     # カード関連スキーマ
+│   │   │   ├── rooms.ts     # ルーム関連スキーマ
+│   │   │   ├── games.ts     # ゲーム関連スキーマ
+│   │   │   ├── auth.ts      # 認証関連スキーマ
+│   │   │   └── admin.ts     # 管理関連スキーマ
 │   │   ├── durable-objects/ # Durable Objects実装
 │   │   │   ├── GameRoom.ts  # ゲームルーム用WebSocket管理
 │   │   │   └── MatchmakingQueue.ts  # マッチング待機管理（WebSocket通知）
@@ -229,38 +280,49 @@ policy-detective/
 
 2. **バックエンドAPIの実装**
 
-   **Honoの`createFactory`を使用した型安全な実装：**
+   **リファクタリング済みの構造（2025-11-02更新）：**
 
-   エンドポイントごとにファイルを分割して実装：
+   バックエンドは1ファイル1関数の原則に従い、完全にリファクタリングされました。
+
+   **共通ライブラリの使用：**
 
    ```typescript
-   // backend/src/routes/cards.ts
-   import { createFactory } from "hono/factory"
-   import { zValidator } from "@hono/zod-validator"
-   import { drizzle } from "drizzle-orm/d1"
-   import * as schema from "../db/schema"
-   import { createCardSchema } from "../schemas/cards"
-
-   type Bindings = Cloudflare.Env
-
-   const factory = createFactory<{ Bindings: Bindings }>()
+   // backend/src/routes/cards/get-cards.ts
+   import { factory } from "../../lib/factory"          // 共通ファクトリー
+   import { createDb } from "../../lib/database"        // DB接続ヘルパー
+   import { addImageUrl, getImagesBaseUrl } from "../../lib/images"  // 画像URL
+   import * as schema from "../../db/schema"
 
    /**
     * GET /cards - カード一覧を取得
     */
    export const getCards = factory.createHandlers(async (c) => {
-     const db = drizzle(c.env.policy_detective_db, { schema })
+     const db = createDb(c.env.policy_detective_db)
      const cards = await db.select().from(schema.cards)
-     return c.json(cards)
+     const baseUrl = getImagesBaseUrl(c.env)
+
+     return c.json(cards.map((card) => addImageUrl(card, baseUrl)))
    })
+   ```
+
+   **バリデーション付きエンドポイント：**
+
+   ```typescript
+   // backend/src/routes/cards/create-card.ts
+   import { zValidator } from "@hono/zod-validator"
+   import { factory } from "../../lib/factory"
+   import { createDb } from "../../lib/database"
+   import { addImageUrl, getImagesBaseUrl } from "../../lib/images"
+   import { createCardSchema } from "../../schemas/cards"
+   import * as schema from "../../db/schema"
 
    /**
-    * POST /cards - 新しいカードを作成
+    * POST /admin/cards - 新しいカードを作成
     */
    export const createCard = factory.createHandlers(
      zValidator("json", createCardSchema),
      async (c) => {
-       const db = drizzle(c.env.policy_detective_db, { schema })
+       const db = createDb(c.env.policy_detective_db)
        const body = c.req.valid("json") // 型安全な検証済みデータ
 
        const result = await db
@@ -272,27 +334,44 @@ policy-detective/
          })
          .returning()
 
-       return c.json(result[0], 201)
+       const baseUrl = getImagesBaseUrl(c.env)
+       return c.json(addImageUrl(result[0], baseUrl), 201)
      },
    )
+   ```
+
+   **index.tsでの統合：**
+
+   ```typescript
+   // backend/src/routes/cards/index.ts
+   export { getCards } from "./get-cards"
+   export { createCard } from "./create-card"
+   export { updateCard } from "./update-card"
+   export { deleteCard } from "./delete-card"
    ```
 
    ```typescript
    // backend/src/index.ts
    import { Hono } from "hono"
-   import { getCards, createCard } from "./routes/cards"
+   import { getCards, createCard, updateCard, deleteCard } from "./routes/cards"
 
-   const app = new Hono<{ Bindings: Cloudflare.Env }>()
+   const app = new Hono<{ Bindings: Bindings }>()
 
    const routes = app
      .get("/cards", ...getCards)
-     .post("/cards", ...createCard)
+     .post("/admin/cards", ...createCard)
+     .put("/admin/cards/:id", ...updateCard)
+     .delete("/admin/cards/:id", ...deleteCard)
      // ... 他のエンドポイント
 
    export type AppType = typeof routes  // 型エクスポート
    ```
 
    **重要なポイント**:
+   - **1ファイル1関数**: 各エンドポイントが独立したファイルに（平均30行、最大113行）
+   - **共通ライブラリ**: `lib/`ディレクトリに共通ロジックを集約（Single Source of Truth）
+   - **完全な型安全性**: `as`や`any`を一切使用せず、完全な型推論を実現
+   - **DRY原則**: 重複コードを完全に排除
    - `createFactory`を使用することで完全な型推論が可能
    - `createHandlers`は配列を返すため、スプレッド演算子（`...`）でルートに登録
    - バリデーターとハンドラーを`createHandlers`に渡すことで型が自動推論される
