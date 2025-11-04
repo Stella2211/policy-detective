@@ -1,5 +1,5 @@
 import { DurableObject } from "cloudflare:workers"
-import { eq, sql } from "drizzle-orm"
+import { and, eq, sql } from "drizzle-orm"
 import { drizzle } from "drizzle-orm/d1"
 import * as schema from "../db/schema"
 import type {
@@ -298,11 +298,42 @@ export class GameRoom extends DurableObject {
       console.log(`[JOIN] AI Game Mode: ${this.isAiGame}`)
     }
 
+    // 既存のDBセッションからroleを取得（ホストの場合）
+    let role: "politician" | "detective" | "spectator" = "spectator"
+    if (isHost) {
+      const existingDbSession = await db
+        .select()
+        .from(schema.playerSessions)
+        .where(
+          and(
+            eq(schema.playerSessions.userId, message.userId),
+            eq(schema.playerSessions.roomId, this.roomId),
+          ),
+        )
+        .limit(1)
+
+      if (existingDbSession.length > 0) {
+        const dbRole = existingDbSession[0].role
+        if (
+          dbRole === "politician" ||
+          dbRole === "detective" ||
+          dbRole === "spectator"
+        ) {
+          role = dbRole
+          console.log(`[JOIN] Using existing role from DB: ${role}`)
+        } else {
+          role = "politician" // デフォルトは政治家
+        }
+      } else {
+        role = "politician" // デフォルトは政治家
+      }
+    }
+
     // プレイヤー情報を作成
     const playerInfo: PlayerInfo = {
       id: playerId,
       displayName: message.displayName,
-      role: isHost ? "politician" : "spectator", // ホストは政治家、それ以外は観戦者
+      role,
       isHost,
       isConnected: true,
     }
@@ -473,6 +504,12 @@ export class GameRoom extends DurableObject {
         selectedCardId: undefined, // カードIDは隠す
       },
     })
+
+    // AI探偵がいる場合、最初の質問を自動的に開始
+    if (this.aiDetectiveId) {
+      console.log(`[AI] AI detective will start asking questions`)
+      await this.handleAiDetectiveQuestion()
+    }
   }
 
   /**
@@ -676,6 +713,9 @@ export class GameRoom extends DurableObject {
     if (!this.gameState) return
 
     const allPlayerIds = Array.from(this.sessions.keys())
+    console.log(
+      `[ASSIGN_ROLES] Starting role assignment, ${allPlayerIds.length} players total`,
+    )
 
     // 探偵役を割り当て（最大3人）
     this.gameState.detectivePlayerIds = []
@@ -685,24 +725,54 @@ export class GameRoom extends DurableObject {
       const session = this.sessions.get(playerId)
       if (!session) continue
 
-      // ホストプレイヤー（政治家）はスキップ
-      if (
-        session.info.isHost ||
-        playerId === this.gameState.politicianPlayerId
-      ) {
+      console.log(
+        `[ASSIGN_ROLES] Processing playerId=${playerId}, role=${session.info.role}, isHost=${session.info.isHost}, politicianPlayerId=${this.gameState.politicianPlayerId}`,
+      )
+
+      // 政治家プレイヤーはスキップ（ホストかどうかに関係なく）
+      if (playerId === this.gameState.politicianPlayerId) {
+        console.log(`[ASSIGN_ROLES] Skipping politician playerId=${playerId}`)
         continue
       }
 
-      // 探偵役を割り当て（最大3人）
-      if (this.gameState.detectivePlayerIds.length < 3) {
-        this.gameState.detectivePlayerIds.push(playerId)
-        session.info.role = "detective"
-      } else {
+      // 探偵役として明示的に設定されているプレイヤー（ホスト含む）
+      if (session.info.role === "detective") {
+        if (this.gameState.detectivePlayerIds.length < 3) {
+          this.gameState.detectivePlayerIds.push(playerId)
+          console.log(`[ASSIGN_ROLES] Added detective playerId=${playerId}`)
+        } else {
+          // 探偵が満員の場合は観戦者に
+          this.gameState.spectatorPlayerIds.push(playerId)
+          session.info.role = "spectator"
+          console.log(
+            `[ASSIGN_ROLES] Detective slots full, added as spectator playerId=${playerId}`,
+          )
+        }
+      } else if (session.info.role === "spectator") {
+        // 既に観戦者として設定されている
         this.gameState.spectatorPlayerIds.push(playerId)
-        session.info.role = "spectator"
+        console.log(`[ASSIGN_ROLES] Added spectator playerId=${playerId}`)
+      } else {
+        // 役割が未設定の場合は探偵または観戦者を割り当て
+        if (this.gameState.detectivePlayerIds.length < 3) {
+          this.gameState.detectivePlayerIds.push(playerId)
+          session.info.role = "detective"
+          console.log(
+            `[ASSIGN_ROLES] Auto-assigned detective playerId=${playerId}`,
+          )
+        } else {
+          this.gameState.spectatorPlayerIds.push(playerId)
+          session.info.role = "spectator"
+          console.log(
+            `[ASSIGN_ROLES] Auto-assigned spectator playerId=${playerId}`,
+          )
+        }
       }
     }
 
+    console.log(
+      `[ASSIGN_ROLES] Finished - detectives: ${this.gameState.detectivePlayerIds.length}, spectators: ${this.gameState.spectatorPlayerIds.length}`,
+    )
     // 注意: ステータスは自動遷移しない（政治家がマッチング終了ボタンを押すまで待つ）
   }
 
@@ -897,6 +967,9 @@ export class GameRoom extends DurableObject {
 
     console.log(`[AI] AI politician added: ${aiPlayerId}`)
 
+    // 役割を再割り当て
+    this.assignRoles()
+
     // 全員に通知
     this.broadcast({
       type: "player_joined",
@@ -1072,12 +1145,12 @@ export class GameRoom extends DurableObject {
       userId: `ai-detective-${aiPlayerId}`,
     })
 
-    // ゲーム状態を更新
-    if (this.gameState) {
-      this.gameState.detectivePlayerIds.push(aiPlayerId)
-    }
+    // ゲーム状態を更新（assignRolesで再割り当てされるため、ここでは追加しない）
 
     console.log(`[AI] AI detective added: ${aiPlayerId}`)
+
+    // 役割を再割り当て
+    this.assignRoles()
 
     // 全員に通知
     this.broadcast({

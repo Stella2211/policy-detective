@@ -1,8 +1,4 @@
-import {
-  createFileRoute,
-  Link,
-  useNavigate,
-} from "@tanstack/react-router"
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router"
 import { useQuery } from "@tanstack/react-query"
 import { useEffect, useState } from "react"
 import { ArrowLeft, Loader2, Copy, Check } from "lucide-react"
@@ -221,34 +217,32 @@ function RoomDetailPage() {
             </div>
 
             {/* パスワード表示（政治家かつパスワードがある場合） */}
-            {search.isNewRoom &&
-              search.password &&
-              myRole === "politician" && (
-                <Card className="bg-yellow-50 border-yellow-200">
-                  <CardContent className="pt-4 pb-4">
-                    <p className="text-xs font-medium text-yellow-900 mb-2">
-                      部屋のパスワード
-                    </p>
-                    <div className="flex items-center gap-2">
-                      <code className="px-3 py-1.5 bg-white border border-yellow-300 rounded font-mono text-sm">
-                        {search.password}
-                      </code>
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        onClick={handleCopyPassword}
-                        className="h-8 w-8 p-0"
-                      >
-                        {copiedPassword ? (
-                          <Check className="w-4 h-4 text-green-600" />
-                        ) : (
-                          <Copy className="w-4 h-4" />
-                        )}
-                      </Button>
-                    </div>
-                  </CardContent>
-                </Card>
-              )}
+            {search.isNewRoom && search.password && myRole === "politician" && (
+              <Card className="bg-yellow-50 border-yellow-200">
+                <CardContent className="pt-4 pb-4">
+                  <p className="text-xs font-medium text-yellow-900 mb-2">
+                    部屋のパスワード
+                  </p>
+                  <div className="flex items-center gap-2">
+                    <code className="px-3 py-1.5 bg-white border border-yellow-300 rounded font-mono text-sm">
+                      {search.password}
+                    </code>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      onClick={handleCopyPassword}
+                      className="h-8 w-8 p-0"
+                    >
+                      {copiedPassword ? (
+                        <Check className="w-4 h-4 text-green-600" />
+                      ) : (
+                        <Copy className="w-4 h-4" />
+                      )}
+                    </Button>
+                  </div>
+                </CardContent>
+              </Card>
+            )}
           </div>
         </div>
 
