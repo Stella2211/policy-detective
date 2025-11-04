@@ -2,7 +2,7 @@
  * WebSocketメッセージの型定義
  */
 
-export type PlayerRole = "politician" | "detective" | "spectator"
+export type PlayerRole = "politician" | "detective"
 
 export type MessageType =
   | "join" // プレイヤーがルームに参加
@@ -57,7 +57,6 @@ export interface GameState {
   status: "matching" | "card_selecting" | "questioning" | "playing" | "finished"
   politicianPlayerId?: string
   detectivePlayerIds: string[]
-  spectatorPlayerIds: string[]
   selectedCardId?: number
   questionsCount: number
   questions: QuestionInfo[]

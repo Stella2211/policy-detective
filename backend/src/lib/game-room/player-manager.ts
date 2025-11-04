@@ -60,9 +60,6 @@ export async function handleDisconnect(
     ctx.gameState.detectivePlayerIds = ctx.gameState.detectivePlayerIds.filter(
       (id) => id !== playerId,
     )
-    ctx.gameState.spectatorPlayerIds = ctx.gameState.spectatorPlayerIds.filter(
-      (id) => id !== playerId,
-    )
 
     // 役割を再割り当て
     assignRoles(ctx)

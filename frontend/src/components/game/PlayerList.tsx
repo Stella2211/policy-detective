@@ -1,4 +1,4 @@
-import { Users, Crown, Search, Eye } from "lucide-react"
+import { Users, Crown, Search } from "lucide-react"
 import { Card, CardContent, CardHeader, CardTitle } from "../ui/card"
 import { Badge } from "../ui/badge"
 import { cn } from "../../lib/utils"
@@ -12,14 +12,12 @@ export interface PlayerListProps {
 const roleIcons = {
   politician: Crown,
   detective: Search,
-  spectator: Eye,
 }
 
 export function PlayerList({ players, myPlayerId }: PlayerListProps) {
   // 役割ごとにグループ化
   const politician = players.find((p) => p.role === "politician")
   const detectives = players.filter((p) => p.role === "detective")
-  const spectators = players.filter((p) => p.role === "spectator")
 
   const renderPlayer = (player: PlayerInfo) => {
     const Icon = roleIcons[player.role]
@@ -38,7 +36,6 @@ export function PlayerList({ players, myPlayerId }: PlayerListProps) {
             "w-5 h-5 shrink-0",
             player.role === "politician" && "text-purple-600",
             player.role === "detective" && "text-blue-600",
-            player.role === "spectator" && "text-gray-600",
           )}
         />
         <div className="flex-1 min-w-0">
@@ -97,16 +94,6 @@ export function PlayerList({ players, myPlayerId }: PlayerListProps) {
               <span className="text-sm font-medium text-blue-600">探偵</span>
             </div>
             {detectives.map(renderPlayer)}
-          </div>
-        )}
-
-        {spectators.length > 0 && (
-          <div className="space-y-2">
-            <div className="flex items-center gap-2">
-              <Eye className="w-4 h-4 text-gray-600" />
-              <span className="text-sm font-medium text-gray-600">観戦者</span>
-            </div>
-            {spectators.map(renderPlayer)}
           </div>
         )}
 

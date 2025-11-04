@@ -21,7 +21,7 @@ export interface CardGridProps {
   guessedCardId?: number
   onCardClick?: (cardId: number) => void
   isClickable?: boolean
-  myRole?: "politician" | "detective" | "spectator" | null
+  myRole?: "politician" | "detective" | null
   gameStatus?: "matching" | "card_selecting" | "questioning" | "finished"
 }
 

@@ -8,7 +8,7 @@ import type { QuestionInfo, GameState } from "../../types/websocket"
 
 export interface QuestionChatProps {
   questions: QuestionInfo[]
-  myRole?: "politician" | "detective" | "spectator" | null
+  myRole?: "politician" | "detective" | null
   myPlayerId?: string | null
   gameStatus?: GameState["status"]
   questionsCount: number

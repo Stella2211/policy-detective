@@ -107,7 +107,7 @@ export const playerSessions = sqliteTable("player_sessions", {
   roomId: text("room_id").references(() => rooms.id),
   userId: text("user_id"), // ユーザーの永続的なID（localStorage保存）
   displayName: text("display_name").notNull(), // 表示名
-  role: text("role"), // politician, detective, spectator
+  role: text("role"), // politician, detective
   isHost: integer("is_host", { mode: "boolean" }).notNull().default(false), // ホスト（部屋作成者）フラグ
   isConnected: integer("is_connected", { mode: "boolean" })
     .notNull()

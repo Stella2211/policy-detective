@@ -63,8 +63,6 @@ export function getRoleBadgeColor(role: PlayerRole): string {
       return "bg-purple-100 text-purple-700 border-purple-300"
     case "detective":
       return "bg-blue-100 text-blue-700 border-blue-300"
-    case "spectator":
-      return "bg-gray-100 text-gray-700 border-gray-300"
   }
 }
 
@@ -77,7 +75,5 @@ export function getRoleDisplayName(role: PlayerRole): string {
       return "政治家"
     case "detective":
       return "探偵"
-    case "spectator":
-      return "観戦者"
   }
 }

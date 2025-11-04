@@ -22,7 +22,6 @@ export function MatchingScreen({
 }: MatchingScreenProps) {
   const politician = players.find((p) => p.role === "politician")
   const detectives = players.filter((p) => p.role === "detective")
-  const spectators = players.filter((p) => p.role === "spectator")
 
   const canStartGame = detectives.length > 0
 
@@ -87,28 +86,6 @@ export function MatchingScreen({
                 </p>
               )}
             </div>
-
-            {/* 観戦者 */}
-            {spectators.length > 0 && (
-              <div>
-                <h3 className="text-sm font-semibold text-gray-700 mb-2">
-                  観戦者（{spectators.length}）
-                </h3>
-                <div className="space-y-2">
-                  {spectators.map((spectator) => (
-                    <div
-                      key={spectator.id}
-                      className="flex items-center gap-2 p-3 bg-gray-50 rounded-lg"
-                    >
-                      <Users className="w-5 h-5 text-gray-600" />
-                      <span className="font-medium">
-                        {spectator.displayName}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
           </div>
 
           {/* ゲーム開始ボタン（ホストのみ表示） */}

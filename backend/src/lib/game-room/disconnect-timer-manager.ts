@@ -1,7 +1,7 @@
 import type { DisconnectTimerInfo, GameRoomContext } from "./types"
 import { broadcast } from "./message-sender"
 
-type PlayerRole = "politician" | "detective" | "spectator"
+type PlayerRole = "politician" | "detective"
 
 /**
  * 切断タイマーのチェックとスケジュール

@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm"
+import { and, eq } from "drizzle-orm"
 import { drizzle } from "drizzle-orm/d1"
 import * as schema from "../../../db/schema"
 import type { JoinMessage, PlayerInfo } from "../../../types/websocket"
@@ -46,9 +46,48 @@ export async function handleNewJoin(
   }
 
   // 役割を決定
-  let role: "politician" | "detective" | "spectator" = "spectator"
-  if (isHost) {
+  let role: "politician" | "detective" = "detective"
+  let hasExistingSession = false
+
+  // まずデータベースから既存のセッション情報を確認（同じuserIdかつ同じroomId）
+  const existingDbSession = await db
+    .select()
+    .from(schema.playerSessions)
+    .where(
+      and(
+        eq(schema.playerSessions.userId, message.userId),
+        eq(schema.playerSessions.roomId, ctx.roomId),
+      ),
+    )
+    .limit(1)
+
+  if (existingDbSession.length > 0) {
+    // データベースにセッションがある場合、その役割を使用
+    role = existingDbSession[0].role as "politician" | "detective"
+    hasExistingSession = true
+    console.log(`[NEW-JOIN] Found existing session for user ${message.userId} in room ${ctx.roomId}, skipping DB save`)
+  } else if (isHost) {
+    // ホストの場合、役割を決定
     role = await getHostRole(ctx, message.userId)
+  } else {
+    // ホストでない場合、探偵が3人以上いるかチェック
+    const detectiveCount = Array.from(ctx.sessions.values()).filter(
+      (s) => s.info.role === "detective"
+    ).length
+
+    if (detectiveCount >= 3) {
+      // 探偵が満員の場合は参加を拒否
+      const errorMsg = "探偵役が満員です。このゲームには参加できません。"
+      const response = JSON.stringify({
+        type: "error",
+        message: errorMsg,
+      })
+      socket.send(response)
+      socket.close()
+      return
+    }
+
+    role = "detective"
   }
 
   // プレイヤー情報を作成
@@ -73,8 +112,10 @@ export async function handleNewJoin(
   // 役割を自動割り当て
   assignRoles(ctx)
 
-  // DBにセッション情報を保存
-  await saveSessionToDB(ctx, playerId, playerInfo, message.userId)
+  // DBにセッション情報を保存（既存のセッションがない場合のみ）
+  if (!hasExistingSession) {
+    await saveSessionToDB(ctx, playerId, playerInfo, message.userId)
+  }
 
   // 参加したプレイヤーに現在の状態を送信
   sendToPlayer(ctx, playerId, {

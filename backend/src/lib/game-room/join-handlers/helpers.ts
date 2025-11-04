@@ -39,9 +39,6 @@ export function updatePlayerIdInGameState(
   ctx.gameState.detectivePlayerIds = ctx.gameState.detectivePlayerIds.map(
     (id) => (id === oldId ? newId : id),
   )
-  ctx.gameState.spectatorPlayerIds = ctx.gameState.spectatorPlayerIds.map(
-    (id) => (id === oldId ? newId : id),
-  )
 }
 
 /**
@@ -78,7 +75,7 @@ export function removeDuplicateDisplayName(
 export async function getHostRole(
   ctx: GameRoomContext,
   userId: string,
-): Promise<"politician" | "detective" | "spectator"> {
+): Promise<"politician" | "detective"> {
   const db = drizzle(ctx.env.policy_detective_db, { schema })
   const existingDbSession = await db
     .select()
@@ -93,11 +90,7 @@ export async function getHostRole(
 
   if (existingDbSession.length > 0) {
     const dbRole = existingDbSession[0].role
-    if (
-      dbRole === "politician" ||
-      dbRole === "detective" ||
-      dbRole === "spectator"
-    ) {
+    if (dbRole === "politician" || dbRole === "detective") {
       return dbRole
     }
   }
@@ -117,8 +110,7 @@ export function initializeOrUpdateGameState(
       gameId: crypto.randomUUID(),
       status: "matching",
       politicianPlayerId: isHost ? playerId : undefined,
-      detectivePlayerIds: [],
-      spectatorPlayerIds: isHost ? [] : [playerId],
+      detectivePlayerIds: isHost ? [] : [playerId],
       questionsCount: 0,
       questions: [],
     }
@@ -126,7 +118,7 @@ export function initializeOrUpdateGameState(
     if (isHost) {
       ctx.gameState.politicianPlayerId = playerId
     } else {
-      ctx.gameState.spectatorPlayerIds.push(playerId)
+      ctx.gameState.detectivePlayerIds.push(playerId)
     }
   }
 }
@@ -136,7 +128,7 @@ export function initializeOrUpdateGameState(
  */
 export async function cancelTimerIfNeeded(
   ctx: GameRoomContext,
-  role: "politician" | "detective" | "spectator",
+  role: "politician" | "detective",
 ): Promise<void> {
   if (!ctx.disconnectTimerInfo) return
 
