@@ -48,11 +48,13 @@ export const getStats = factory.createHandlers(async (c) => {
     .from(schema.rooms)
     .then((result) => result[0]?.count ?? 0)
 
-  // アクティブなルーム数（waiting または playing）
+  // アクティブなルーム数（matching, card_selecting, questioning, playing）
   const activeRooms = await db
     .select({ count: count() })
     .from(schema.rooms)
-    .where(sql`${schema.rooms.status} IN ('waiting', 'playing')`)
+    .where(
+      sql`${schema.rooms.status} IN ('matching', 'card_selecting', 'questioning', 'playing')`,
+    )
     .then((result) => result[0]?.count ?? 0)
 
   // 平均質問回数
