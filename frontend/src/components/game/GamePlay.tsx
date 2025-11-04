@@ -292,31 +292,29 @@ export function GamePlay({
 
               {/* 右側（PC）/ 上側（スマホ）: カード一覧 */}
               <div className="flex-1 min-h-0 order-1 lg:order-2">
-                <div className="h-full overflow-auto">
-                  <Card className="bg-white border-gray-200 shadow-md h-full">
-                    <CardHeader>
-                      <CardTitle className="text-gray-900 text-xl">
-                        政策カード
-                      </CardTitle>
-                    </CardHeader>
-                    <CardContent>
-                      <CardGrid
-                        cards={cards}
-                        selectedCardId={gameState?.selectedCardId}
-                        guessedCardId={gameState?.guessedCardId}
-                        onCardClick={handleCardClick}
-                        isClickable={
-                          (myRole === "politician" &&
-                            gameState?.status === "card_selecting") ||
-                          (myRole === "detective" &&
-                            gameState?.status === "questioning")
-                        }
-                        myRole={myRole}
-                        gameStatus={gameState?.status}
-                      />
-                    </CardContent>
-                  </Card>
-                </div>
+                <Card className="bg-white border-gray-200 shadow-md h-full flex flex-col">
+                  <CardHeader className="flex-shrink-0">
+                    <CardTitle className="text-gray-900 text-xl">
+                      政策カード
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent className="flex-1 overflow-y-auto min-h-0">
+                    <CardGrid
+                      cards={cards}
+                      selectedCardId={gameState?.selectedCardId}
+                      guessedCardId={gameState?.guessedCardId}
+                      onCardClick={handleCardClick}
+                      isClickable={
+                        (myRole === "politician" &&
+                          gameState?.status === "card_selecting") ||
+                        (myRole === "detective" &&
+                          gameState?.status === "questioning")
+                      }
+                      myRole={myRole}
+                      gameStatus={gameState?.status}
+                    />
+                  </CardContent>
+                </Card>
               </div>
             </div>
 

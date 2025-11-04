@@ -4,7 +4,6 @@ import { Card, CardContent, CardHeader, CardTitle } from "../ui/card"
 import { Input } from "../ui/input"
 import { Button } from "../ui/button"
 import { Badge } from "../ui/badge"
-import { ScrollArea } from "../ui/scroll-area"
 import type { QuestionInfo, GameState } from "../../types/websocket"
 
 export interface QuestionChatProps {
@@ -46,12 +45,13 @@ export function QuestionChat({
   onAnswerQuestion,
 }: QuestionChatProps) {
   const [questionText, setQuestionText] = useState("")
-  const scrollAreaRef = useRef<HTMLDivElement>(null)
+  const scrollContainerRef = useRef<HTMLDivElement>(null)
+  const bottomRef = useRef<HTMLDivElement>(null)
 
-  // 新しい質問が追加されたら自動スクロール
+  // 新しい質問が追加されたら自動で最下部にスクロール
   useEffect(() => {
-    if (scrollAreaRef.current) {
-      scrollAreaRef.current.scrollTop = scrollAreaRef.current.scrollHeight
+    if (bottomRef.current) {
+      bottomRef.current.scrollIntoView({ behavior: "smooth" })
     }
   }, [questions])
 
@@ -97,7 +97,10 @@ export function QuestionChat({
       </CardHeader>
 
       <CardContent className="flex-1 flex flex-col min-h-0">
-        <ScrollArea className="flex-1 pr-4 mb-4" ref={scrollAreaRef}>
+        <div
+          ref={scrollContainerRef}
+          className="flex-1 overflow-y-auto pr-4 mb-4"
+        >
           {questions.length === 0 ? (
             <div className="text-center py-8 text-gray-600">
               まだ質問がありません
@@ -115,7 +118,7 @@ export function QuestionChat({
                         {q.askerDisplayName}
                       </span>
                     </div>
-                    <p className="text-gray-900">{q.questionText}</p>
+                    <p className="text-gray-900 break-words">{q.questionText}</p>
                   </div>
 
                   {q.answer ? (
@@ -166,9 +169,11 @@ export function QuestionChat({
                   )}
                 </div>
               ))}
+              {/* 自動スクロール用の要素 */}
+              <div ref={bottomRef} />
             </div>
           )}
-        </ScrollArea>
+        </div>
 
         {canAskQuestion && (
           <form
