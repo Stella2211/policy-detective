@@ -1,8 +1,7 @@
 import type { Context, Next } from "hono"
 import { HTTPException } from "hono/http-exception"
 import { verify } from "hono/jwt"
-
-type Bindings = Cloudflare.Env
+import type { Bindings } from "../lib/types"
 
 /**
  * JWT認証ミドルウェア
