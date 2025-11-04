@@ -94,11 +94,17 @@
 - 統計情報の表示
 - アクセスログの確認
 
-### 画像ホスティング（`/images`）（実装済み）
+### 画像ホスティング（`/images`）（2025-11-04リファクタリング済み）
 - **Cloudflare R2**: オブジェクトストレージ
 - **Hono**: 軽量なAPIサーバー
 - **nanoid**: ユニークなファイルキー生成
 - **Zod + @hono/zod-validator**: ファイル形式・サイズバリデーション（実装済み）
+- **アーキテクチャ原則**:
+  - backendと同じfactory構造にリファクタリング済み
+  - 1ファイル1エンドポイントの原則
+  - lib/にfactory.tsとtypes.tsを配置
+  - routes/に各エンドポイントを分離（get-root.ts、upload.ts、get-image.ts）
+  - 完全な型安全性とDRY原則の遵守
 - カード画像のホスティング
 - **エンドポイント**:
   - `POST /upload`: 画像アップロード、ファイルキーを返す（5MB制限、JPEG/PNG/WEBP/GIF対応）
