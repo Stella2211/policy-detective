@@ -1,14 +1,65 @@
 import type { PlayerInfo } from "../../../types/websocket"
-import type { GameRoomContext } from "../types"
+import type { AutoStartCallback, GameRoomContext } from "../types"
 import { assignRoles } from "../role-manager"
 import { broadcast, broadcastPlayersUpdate } from "../message-sender"
+import {
+  handleAiCardSelection,
+  handleAiDetectiveQuestion,
+} from "../ai-player-manager"
+import { handleStartMatchingEnd } from "../game-flow-manager"
+
+/**
+ * AI対戦モードの自動開始コールバックを作成
+ * マッチング画面をスキップして自動的にゲームを開始
+ */
+export async function createAutoStartCallback(
+  ctx: GameRoomContext,
+): Promise<AutoStartCallback> {
+  return async () => {
+    // 状態が変更されていないか再確認（競合状態の回避）
+    if (ctx.gameState?.status !== "matching") {
+      console.warn(
+        "[AUTO-START] Game state changed before auto-start could execute",
+      )
+      return
+    }
+
+    // 政治家プレイヤーID（ホストプレイヤー）を取得
+    const hostPlayer = Array.from(ctx.sessions.values()).find(
+      (s) => s.info.isHost,
+    )
+
+    if (!hostPlayer) {
+      console.error("[AUTO-START] Host player not found")
+      broadcast(ctx, {
+        type: "error",
+        message: "ホストプレイヤーが見つかりませんでした",
+      })
+      return
+    }
+
+    try {
+      await handleStartMatchingEnd(ctx, hostPlayer.info.id, async () => {
+        await handleAiCardSelection(ctx, async () => {
+          await handleAiDetectiveQuestion(ctx)
+        })
+      })
+    } catch (error) {
+      console.error("[AUTO-START] Failed to auto-start game:", error)
+      broadcast(ctx, {
+        type: "error",
+        message: "ゲームの自動開始に失敗しました",
+      })
+    }
+  }
+}
 
 /**
  * AI政治家を追加
  */
 export async function addAiPolitician(
   ctx: GameRoomContext,
-  onAutoStart?: () => Promise<void>,
+  onAutoStart?: AutoStartCallback,
 ): Promise<void> {
   const aiPlayerId = crypto.randomUUID()
   ctx.aiPoliticianId = aiPlayerId
@@ -48,7 +99,12 @@ export async function addAiPolitician(
 
   // AI対戦モードの場合、自動的にマッチングを終了
   if (onAutoStart) {
-    await onAutoStart()
+    try {
+      await onAutoStart()
+    } catch (error) {
+      console.error("[AI-POLITICIAN] Failed to execute auto-start:", error)
+      // エラーは既にcreateAutoStartCallback内で処理されているため、ここでは再スローしない
+    }
   }
 }
 
@@ -57,7 +113,7 @@ export async function addAiPolitician(
  */
 export async function addAiDetective(
   ctx: GameRoomContext,
-  onAutoStart?: () => Promise<void>,
+  onAutoStart?: AutoStartCallback,
 ): Promise<void> {
   const aiPlayerId = crypto.randomUUID()
   ctx.aiDetectiveId = aiPlayerId
@@ -92,6 +148,11 @@ export async function addAiDetective(
 
   // AI対戦モードの場合、自動的にマッチングを終了
   if (onAutoStart) {
-    await onAutoStart()
+    try {
+      await onAutoStart()
+    } catch (error) {
+      console.error("[AI-DETECTIVE] Failed to execute auto-start:", error)
+      // エラーは既にcreateAutoStartCallback内で処理されているため、ここでは再スローしない
+    }
   }
 }

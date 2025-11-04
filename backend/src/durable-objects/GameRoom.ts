@@ -22,6 +22,7 @@ import {
   handleAiDetectiveQuestion,
   updateRoomAiMode,
 } from "../lib/game-room/ai-player-manager"
+import { createAutoStartCallback } from "../lib/game-room/ai-players/setup"
 import {
   handleAnswer,
   handleCardSelected,
@@ -140,21 +141,7 @@ export class GameRoom extends DurableObject {
           socket,
           async (role) => {
             // AI対戦モードの場合、マッチングを自動的に終了
-            const autoStartCallback = async () => {
-              if (ctx.gameState?.status === "matching") {
-                // 政治家プレイヤーIDを取得（ホストプレイヤー）
-                const hostPlayer = Array.from(ctx.sessions.values()).find(
-                  (s) => s.info.isHost,
-                )
-                if (hostPlayer) {
-                  await handleStartMatchingEnd(ctx, hostPlayer.info.id, async () => {
-                    await handleAiCardSelection(ctx, async () => {
-                      await handleAiDetectiveQuestion(ctx)
-                    })
-                  })
-                }
-              }
-            }
+            const autoStartCallback = await createAutoStartCallback(ctx)
 
             if (role === "politician") {
               await addAiPolitician(ctx, autoStartCallback)
@@ -251,20 +238,7 @@ export class GameRoom extends DurableObject {
     const ctx = this.getContext()
 
     // 自動スタートコールバック（マッチングを自動的に終了）
-    const autoStartCallback = async () => {
-      if (ctx.gameState?.status === "matching") {
-        const hostPlayer = Array.from(ctx.sessions.values()).find(
-          (s) => s.info.isHost,
-        )
-        if (hostPlayer) {
-          await handleStartMatchingEnd(ctx, hostPlayer.info.id, async () => {
-            await handleAiCardSelection(ctx, async () => {
-              await handleAiDetectiveQuestion(ctx)
-            })
-          })
-        }
-      }
-    }
+    const autoStartCallback = await createAutoStartCallback(ctx)
 
     // 役割に応じてAIを追加
     try {

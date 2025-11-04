@@ -18,6 +18,11 @@ export interface DisconnectTimerInfo {
 }
 
 /**
+ * AI対戦モードの自動開始コールバック型
+ */
+export type AutoStartCallback = () => Promise<void>
+
+/**
  * GameRoomのコンテキスト
  * 各マネージャーが必要とする共通の状態とメソッド
  */
