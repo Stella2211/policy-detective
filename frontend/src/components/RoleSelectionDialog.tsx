@@ -9,6 +9,7 @@ import {
 import { Input } from "./ui/input"
 import { Label } from "./ui/label"
 import { RadioGroup, RadioGroupItem } from "./ui/radio-group"
+import { Switch } from "./ui/switch"
 import { PoliticianOptions } from "./role-selection/PoliticianOptions"
 import { DetectiveOptions } from "./role-selection/DetectiveOptions"
 import { useRoleSelection } from "../hooks/useRoleSelection"
@@ -61,6 +62,28 @@ export function RoleSelectionDialog({
         </DialogHeader>
 
         <div className="space-y-6 py-4">
+          {/* ゲームモード選択 */}
+          <div className="flex items-center justify-center gap-3 p-3 bg-gray-50 rounded-lg">
+            <span
+              className={`text-sm font-medium transition-colors ${
+                isAiMode ? "text-blue-600" : "text-gray-500"
+              }`}
+            >
+              AI対戦
+            </span>
+            <Switch
+              checked={!isAiMode}
+              onCheckedChange={(checked) => handleAiModeChange(!checked)}
+            />
+            <span
+              className={`text-sm font-medium transition-colors ${
+                !isAiMode ? "text-blue-600" : "text-gray-500"
+              }`}
+            >
+              オンラインマッチング
+            </span>
+          </div>
+
           {/* 表示名入力 */}
           <div className="space-y-2">
             <Label htmlFor="displayName">表示名</Label>
@@ -105,7 +128,6 @@ export function RoleSelectionDialog({
           {role === "politician" && (
             <PoliticianOptions
               isAiMode={isAiMode}
-              onAiModeChange={handleAiModeChange}
               withPassword={withPassword}
               onWithPasswordChange={setWithPassword}
             />
@@ -115,7 +137,6 @@ export function RoleSelectionDialog({
           {role === "detective" && (
             <DetectiveOptions
               isAiMode={isAiMode}
-              onAiModeChange={handleAiModeChange}
               detectiveMode={detectiveMode}
               onDetectiveModeChange={setDetectiveMode}
               password={password}
