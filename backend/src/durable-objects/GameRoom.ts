@@ -49,6 +49,19 @@ export class GameRoom extends DurableObject {
     this.gameState = null
     this.roomId = ""
     this.disconnectTimerInfo = null
+
+    // Durable Objectが再起動した際、ストレージからタイマー情報を復元
+    this.ctx.blockConcurrencyWhile(async () => {
+      const timerInfo = await this.ctx.storage.get<DisconnectTimerInfo>(
+        "disconnectTimerInfo",
+      )
+      if (timerInfo) {
+        this.disconnectTimerInfo = timerInfo
+        console.log(
+          `[INIT] Restored disconnect timer info for ${timerInfo.role}`,
+        )
+      }
+    })
   }
 
   async fetch(request: Request): Promise<Response> {
@@ -806,23 +819,29 @@ export class GameRoom extends DurableObject {
       scheduledAt,
     }
 
-    // Durable Objects Alarmを設定（5分後）
-    const alarmTime = scheduledAt + 5 * 60 * 1000
-    await this.ctx.storage.setAlarm(alarmTime)
+    try {
+      // Durable Objects Alarmを設定（5分後）
+      const alarmTime = scheduledAt + 5 * 60 * 1000
+      await this.ctx.storage.setAlarm(alarmTime)
 
-    // ストレージに情報を保存
-    await this.ctx.storage.put("disconnectTimerInfo", this.disconnectTimerInfo)
+      // ストレージに情報を保存
+      await this.ctx.storage.put("disconnectTimerInfo", this.disconnectTimerInfo)
 
-    console.log(
-      `[DISCONNECT-TIMER] Scheduled AI replacement for ${role} in 5 minutes`,
-    )
+      console.log(
+        `[DISCONNECT-TIMER] Scheduled AI replacement for ${role} in 5 minutes`,
+      )
 
-    // 他のプレイヤーに通知
-    this.broadcast({
-      type: "disconnect_timer_started",
-      role,
-      waitTimeSeconds: 300, // 5分 = 300秒
-    })
+      // 他のプレイヤーに通知
+      this.broadcast({
+        type: "disconnect_timer_started",
+        role,
+        waitTimeSeconds: 300, // 5分 = 300秒
+      })
+    } catch (error) {
+      console.error("[DISCONNECT-TIMER] Failed to schedule AI replacement:", error)
+      // タイマー情報をクリア
+      this.disconnectTimerInfo = null
+    }
   }
 
   /**
@@ -876,33 +895,45 @@ export class GameRoom extends DurableObject {
     }
 
     // 役割に応じてAIを追加
-    if (timerInfo.role === "politician" && !this.gameState.politicianPlayerId) {
-      console.log("[DISCONNECT-TIMER] Adding AI politician")
-      this.isAiGame = true
-      await this.addAiPolitician()
+    try {
+      if (timerInfo.role === "politician" && !this.gameState.politicianPlayerId) {
+        console.log("[DISCONNECT-TIMER] Adding AI politician")
+        this.isAiGame = true
+        await this.addAiPolitician()
 
-      // 全員に通知
-      this.broadcast({
-        type: "room_converted_to_ai",
-        addedRole: "politician",
-      })
-    } else if (
-      timerInfo.role === "detective" &&
-      this.gameState.detectivePlayerIds.length === 0
-    ) {
-      console.log("[DISCONNECT-TIMER] Adding AI detective")
-      this.isAiGame = true
-      await this.addAiDetective()
+        // DBを更新してAI対戦モードに変換
+        await this.updateRoomAiMode(true)
 
-      // 全員に通知
-      this.broadcast({
-        type: "room_converted_to_ai",
-        addedRole: "detective",
-      })
-    } else {
-      console.log(
-        "[DISCONNECT-TIMER] Player reconnected, no need to add AI",
-      )
+        // 全員に通知
+        this.broadcast({
+          type: "room_converted_to_ai",
+          addedRole: "politician",
+        })
+      } else if (
+        timerInfo.role === "detective" &&
+        this.gameState.detectivePlayerIds.length === 0
+      ) {
+        console.log("[DISCONNECT-TIMER] Adding AI detective")
+        this.isAiGame = true
+        await this.addAiDetective()
+
+        // DBを更新してAI対戦モードに変換
+        await this.updateRoomAiMode(true)
+
+        // 全員に通知
+        this.broadcast({
+          type: "room_converted_to_ai",
+          addedRole: "detective",
+        })
+      } else {
+        console.log(
+          "[DISCONNECT-TIMER] Player reconnected, no need to add AI",
+        )
+      }
+    } catch (error) {
+      console.error("[DISCONNECT-TIMER] Failed to add AI player:", error)
+      // AI追加に失敗した場合は、isAiGameフラグを元に戻す
+      this.isAiGame = false
     }
 
     // タイマー情報をクリア
@@ -1137,6 +1168,24 @@ export class GameRoom extends DurableObject {
       })
     } catch (error) {
       console.error("Failed to update session in DB:", error)
+    }
+  }
+
+  /**
+   * DBのルームのAI対戦モードフラグを更新
+   */
+  private async updateRoomAiMode(isAiGame: boolean): Promise<void> {
+    try {
+      const db = drizzle(this.env.policy_detective_db, { schema })
+
+      await db
+        .update(schema.rooms)
+        .set({ isAiGame })
+        .where(eq(schema.rooms.id, this.roomId))
+
+      console.log(`[DB] Room AI mode updated: ${isAiGame}`)
+    } catch (error) {
+      console.error("Failed to update room AI mode in DB:", error)
     }
   }
 
