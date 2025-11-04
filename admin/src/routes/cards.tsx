@@ -23,9 +23,10 @@ import { Input } from "../components/ui/input"
 import { Label } from "../components/ui/label"
 import { Textarea } from "../components/ui/textarea"
 import { Switch } from "../components/ui/switch"
-import { Plus, Pencil, Trash2 } from "lucide-react"
+import { Plus, Pencil, Trash2, Upload } from "lucide-react"
 import { toast } from "sonner"
 import { ImageUpload } from "../components/ImageUpload"
+import { BulkCardUpload } from "../components/BulkCardUpload"
 
 export const Route = createFileRoute("/cards")({ component: CardsPage })
 
@@ -43,6 +44,7 @@ type CardData = {
 function CardsPage() {
   const queryClient = useQueryClient()
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false)
+  const [isBulkUploadDialogOpen, setIsBulkUploadDialogOpen] = useState(false)
   const [editingCard, setEditingCard] = useState<CardData | null>(null)
   const [formData, setFormData] = useState({
     title: "",
@@ -161,93 +163,141 @@ function CardsPage() {
     }
   }
 
+  const handleBulkUploadComplete = () => {
+    queryClient.invalidateQueries({ queryKey: ["cards"] })
+    queryClient.invalidateQueries({ queryKey: ["stats"] })
+    setIsBulkUploadDialogOpen(false)
+    toast.success("カードを一括アップロードしました")
+  }
+
   return (
     <div className="min-h-screen bg-gray-50 p-8">
       <div className="max-w-7xl mx-auto">
         <div className="flex items-center justify-between mb-8">
           <h1 className="text-3xl font-bold text-gray-900">カード管理</h1>
-          <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
-            <DialogTrigger asChild>
-              <Button
-                onClick={() => {
-                  resetForm()
-                  setEditingCard(null)
-                }}
-              >
-                <Plus className="h-4 w-4 mr-2" />
-                新規追加
-              </Button>
-            </DialogTrigger>
-            <DialogContent className="max-w-2xl">
-              <DialogHeader>
-                <DialogTitle>カードを追加</DialogTitle>
-                <DialogDescription>
-                  新しいカードの情報を入力してください。
-                </DialogDescription>
-              </DialogHeader>
-              <form onSubmit={handleSubmit}>
-                <div className="space-y-4 py-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="title">タイトル</Label>
-                    <Input
-                      id="title"
-                      value={formData.title}
-                      onChange={(e) =>
-                        setFormData({ ...formData, title: e.target.value })
-                      }
-                      required
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="description">説明</Label>
-                    <Textarea
-                      id="description"
-                      value={formData.description}
-                      onChange={(e) =>
-                        setFormData({
-                          ...formData,
-                          description: e.target.value,
-                        })
-                      }
-                      rows={4}
-                      required
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label>画像（オプション）</Label>
-                    <ImageUpload
-                      imageUrl={
-                        formData.imageKey
-                          ? `${import.meta.env.MODE === "production" ? "https://images.policy-detective.starry-night.dev" : "http://localhost:3002"}/${formData.imageKey}`
-                          : null
-                      }
-                      onUpload={(key) =>
-                        setFormData({ ...formData, imageKey: key })
-                      }
-                      onRemove={() =>
-                        setFormData({ ...formData, imageKey: null })
-                      }
-                    />
-                  </div>
-                  <div className="flex items-center space-x-2">
-                    <Switch
-                      id="isActive"
-                      checked={formData.isActive}
-                      onCheckedChange={(checked) =>
-                        setFormData({ ...formData, isActive: checked })
-                      }
-                    />
-                    <Label htmlFor="isActive">アクティブ</Label>
-                  </div>
+          <div className="flex gap-2">
+            <Dialog
+              open={isBulkUploadDialogOpen}
+              onOpenChange={setIsBulkUploadDialogOpen}
+            >
+              <DialogTrigger asChild>
+                <Button variant="outline">
+                  <Upload className="h-4 w-4 mr-2" />
+                  一括アップロード
+                </Button>
+              </DialogTrigger>
+              <DialogContent className="max-w-2xl">
+                <DialogHeader>
+                  <DialogTitle>カードを一括アップロード</DialogTitle>
+                  <DialogDescription>
+                    ZIPファイルをアップロードして、複数のカードを一度に追加できます。
+                  </DialogDescription>
+                </DialogHeader>
+                <div className="py-4">
+                  <BulkCardUpload onComplete={handleBulkUploadComplete} />
                 </div>
-                <DialogFooter>
-                  <Button type="submit" disabled={createMutation.isPending}>
-                    {createMutation.isPending ? "追加中..." : "追加"}
-                  </Button>
-                </DialogFooter>
-              </form>
-            </DialogContent>
-          </Dialog>
+                <div className="text-sm text-gray-600 bg-blue-50 p-4 rounded-lg">
+                  <p className="font-medium mb-2">ZIPファイルの構造:</p>
+                  <pre className="text-xs bg-white p-2 rounded border overflow-x-auto">
+                    {`cards.zip
+├── cards.json (または cards.csv)
+└── images/
+    ├── card1.jpg
+    ├── card2.jpg
+    └── ...`}
+                  </pre>
+                  <p className="mt-2 text-xs">
+                    <strong>cards.json:</strong> [{"{"}"title": "...",
+                    "description": "...", "imagePath": "images/card1.jpg"{"}"}]
+                    <br />
+                    <strong>cards.csv:</strong> title,description,imagePath
+                  </p>
+                </div>
+              </DialogContent>
+            </Dialog>
+            <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
+              <DialogTrigger asChild>
+                <Button
+                  onClick={() => {
+                    resetForm()
+                    setEditingCard(null)
+                  }}
+                >
+                  <Plus className="h-4 w-4 mr-2" />
+                  新規追加
+                </Button>
+              </DialogTrigger>
+              <DialogContent className="max-w-2xl">
+                <DialogHeader>
+                  <DialogTitle>カードを追加</DialogTitle>
+                  <DialogDescription>
+                    新しいカードの情報を入力してください。
+                  </DialogDescription>
+                </DialogHeader>
+                <form onSubmit={handleSubmit}>
+                  <div className="space-y-4 py-4">
+                    <div className="space-y-2">
+                      <Label htmlFor="title">タイトル</Label>
+                      <Input
+                        id="title"
+                        value={formData.title}
+                        onChange={(e) =>
+                          setFormData({ ...formData, title: e.target.value })
+                        }
+                        required
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="description">説明</Label>
+                      <Textarea
+                        id="description"
+                        value={formData.description}
+                        onChange={(e) =>
+                          setFormData({
+                            ...formData,
+                            description: e.target.value,
+                          })
+                        }
+                        rows={4}
+                        required
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label>画像（オプション）</Label>
+                      <ImageUpload
+                        imageUrl={
+                          formData.imageKey
+                            ? `${import.meta.env.MODE === "production" ? "https://images.policy-detective.starry-night.dev" : "http://localhost:3002"}/${formData.imageKey}`
+                            : null
+                        }
+                        onUpload={(key) =>
+                          setFormData({ ...formData, imageKey: key })
+                        }
+                        onRemove={() =>
+                          setFormData({ ...formData, imageKey: null })
+                        }
+                      />
+                    </div>
+                    <div className="flex items-center space-x-2">
+                      <Switch
+                        id="isActive"
+                        checked={formData.isActive}
+                        onCheckedChange={(checked) =>
+                          setFormData({ ...formData, isActive: checked })
+                        }
+                      />
+                      <Label htmlFor="isActive">アクティブ</Label>
+                    </div>
+                  </div>
+                  <DialogFooter>
+                    <Button type="submit" disabled={createMutation.isPending}>
+                      {createMutation.isPending ? "追加中..." : "追加"}
+                    </Button>
+                  </DialogFooter>
+                </form>
+              </DialogContent>
+            </Dialog>
+          </div>
         </div>
 
         {isLoading && (

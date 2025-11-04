@@ -79,6 +79,13 @@
   - プレビュー表示
   - ファイルサイズ・形式チェック（5MB、PNG/JPG/WEBP/GIF）
   - ImageUploadコンポーネント（`admin/src/components/ImageUpload.tsx`）
+- **ZIP一括アップロード機能（実装済み）**:
+  - ZIPファイルから複数のカードを一括追加
+  - JSON/CSV形式のカードデータに対応
+  - 画像の自動アップロード
+  - 進捗表示とエラーハンドリング
+  - BulkCardUploadコンポーネント（`admin/src/components/BulkCardUpload.tsx`）
+  - JSZipによるブラウザ上でのZIP解析
 - 統計情報の表示
 - アクセスログの確認
 
@@ -223,7 +230,8 @@ policy-detective/
 │   │   ├── components/      # 再利用可能なコンポーネント
 │   │   │   ├── ui/          # shadcn/uiコンポーネント
 │   │   │   ├── AuthGate.tsx # 認証ゲートコンポーネント
-│   │   │   └── ImageUpload.tsx  # 画像アップロードコンポーネント（ドラッグ&ドロップ対応）
+│   │   │   ├── ImageUpload.tsx  # 画像アップロードコンポーネント（ドラッグ&ドロップ対応）
+│   │   │   └── BulkCardUpload.tsx  # ZIP一括アップロードコンポーネント（JSON/CSV対応）
 │   │   └── lib/             # ユーティリティ関数
 │   │       └── client.ts    # API クライアント（/admin/*へのリクエストに自動でJWTトークンを付与）
 │   ├── .env.example         # 環境変数のサンプル（現在は不要）
@@ -964,6 +972,155 @@ const [formData, setFormData] = useState({
 - 環境に応じてベースURLを切り替え（開発/本番）
 - ドラッグ&ドロップとファイル選択の両方に対応
 - クライアント側とサーバー側の両方でバリデーション
+
+### ZIP一括アップロード実装パターン
+
+管理画面では、ZIPファイルから複数のカードを一括追加する機能を実装しています。JSZipライブラリを使用してブラウザ上でZIPファイルを解析します。
+
+#### ZIPファイルの構造
+
+```
+cards.zip
+├── cards.json (または cards.csv)
+└── images/
+    ├── card1.jpg
+    ├── card2.jpg
+    └── ...
+```
+
+**cards.json の例:**
+```json
+[
+  {
+    "title": "ベーシックインカム",
+    "description": "すべての国民に無条件で一定額の現金を支給する政策",
+    "imagePath": "images/card1.jpg"
+  }
+]
+```
+
+**cards.csv の例:**
+```csv
+title,description,imagePath
+ベーシックインカム,すべての国民に無条件で一定額の現金を支給する政策,images/card1.jpg
+```
+
+#### BulkCardUploadコンポーネント
+
+```typescript
+// admin/src/components/BulkCardUpload.tsx
+import JSZip from "jszip"
+import { client } from "../lib/client"
+
+export function BulkCardUpload({ onComplete }: BulkCardUploadProps) {
+  const processZipFile = async (file: File) => {
+    // ZIPファイルを解析
+    const zip = await JSZip.loadAsync(file)
+
+    // cards.json または cards.csv を探す
+    let cardsData: CardData[] = []
+    const jsonFile = zip.file("cards.json")
+    const csvFile = zip.file("cards.csv")
+
+    if (jsonFile) {
+      const jsonText = await jsonFile.async("text")
+      cardsData = JSON.parse(jsonText) as CardData[]
+    } else if (csvFile) {
+      const csvText = await csvFile.async("text")
+      cardsData = parseCSV(csvText)
+    }
+
+    // 各カードを処理
+    for (const card of cardsData) {
+      // 画像ファイルを取得
+      const imageFile = zip.file(card.imagePath)
+      const imageBlob = await imageFile.async("blob")
+
+      // 画像をアップロード（imagesサービス）
+      const formData = new FormData()
+      formData.append("file", new File([imageBlob], "image.jpg"))
+
+      const uploadResponse = await fetch(`${IMAGES_BASE_URL}/upload`, {
+        method: "POST",
+        body: formData,
+      })
+      const uploadData = await uploadResponse.json()
+
+      // カード情報を保存（バックエンドAPI）
+      await client.admin.cards.$post({
+        json: {
+          title: card.title,
+          description: card.description,
+          imageKey: uploadData.key,
+        },
+      })
+    }
+  }
+}
+```
+
+#### CSV解析ロジック
+
+```typescript
+function parseCSV(text: string): CardData[] {
+  const lines = text.trim().split("\n")
+  const header = lines[0].split(",").map((h) => h.trim())
+
+  const titleIndex = header.indexOf("title")
+  const descriptionIndex = header.indexOf("description")
+  const imagePathIndex = header.indexOf("imagePath")
+
+  const cards: CardData[] = []
+  for (let i = 1; i < lines.length; i++) {
+    const values = lines[i].split(",").map((v) => v.trim())
+    cards.push({
+      title: values[titleIndex],
+      description: values[descriptionIndex],
+      imagePath: values[imagePathIndex],
+    })
+  }
+  return cards
+}
+```
+
+#### カード管理画面での利用
+
+```tsx
+// admin/src/routes/cards.tsx
+import { BulkCardUpload } from "../components/BulkCardUpload"
+
+function CardsPage() {
+  const [isBulkUploadDialogOpen, setIsBulkUploadDialogOpen] = useState(false)
+
+  const handleBulkUploadComplete = () => {
+    queryClient.invalidateQueries({ queryKey: ["cards"] })
+    setIsBulkUploadDialogOpen(false)
+    toast.success("カードを一括アップロードしました")
+  }
+
+  return (
+    <Dialog open={isBulkUploadDialogOpen} onOpenChange={setIsBulkUploadDialogOpen}>
+      <DialogTrigger asChild>
+        <Button variant="outline">
+          <Upload className="h-4 w-4 mr-2" />
+          一括アップロード
+        </Button>
+      </DialogTrigger>
+      <DialogContent>
+        <BulkCardUpload onComplete={handleBulkUploadComplete} />
+      </DialogContent>
+    </Dialog>
+  )
+}
+```
+
+**重要なポイント**:
+- JSZipでブラウザ上でZIPファイルを解析
+- JSON/CSV両形式に対応
+- 画像アップロードとカード作成を順次実行
+- 進捗表示とエラーハンドリング（各カードの成功/失敗を個別表示）
+- Hono RPC Clientによる型安全なAPI呼び出し
+- エラー発生時もスキップして処理を継続
 
 ### WebSocket実装（Durable Objects）
 

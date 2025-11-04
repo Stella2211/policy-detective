@@ -1,290 +1,177 @@
-Welcome to your new TanStack app! 
+# 政策探偵 - 管理画面
 
-# Getting Started
+政策探偵ゲームの管理画面です。カード管理、統計情報の確認、アクセスログの閲覧などが行えます。
 
-To run this application:
+## 主な機能
+
+### 1. 認証システム
+- Discord Webhook経由の簡易認証
+- 8桁の英数字コード（15分有効期限）
+- JWT トークンによる認証状態管理（7日間有効）
+
+### 2. カード管理
+#### 個別カード管理
+- カードの追加、編集、削除
+- 画像のドラッグ&ドロップアップロード
+- アクティブ/非アクティブの切り替え
+
+#### 一括アップロード機能
+ZIPファイルをアップロードして、複数のカードを一度に追加できます。
+
+**ZIPファイルの構造:**
+```
+cards.zip
+├── cards.json (または cards.csv)
+└── images/
+    ├── card1.jpg
+    ├── card2.jpg
+    └── ...
+```
+
+**cards.json の例:**
+```json
+[
+  {
+    "title": "ベーシックインカム",
+    "description": "すべての国民に無条件で一定額の現金を支給する政策",
+    "imagePath": "images/card1.jpg"
+  },
+  {
+    "title": "炭素税",
+    "description": "二酸化炭素排出量に応じて税金を課す政策",
+    "imagePath": "images/card2.jpg"
+  }
+]
+```
+
+**cards.csv の例:**
+```csv
+title,description,imagePath
+ベーシックインカム,すべての国民に無条件で一定額の現金を支給する政策,images/card1.jpg
+炭素税,二酸化炭素排出量に応じて税金を課す政策,images/card2.jpg
+```
+
+**機能詳細:**
+- JSON/CSV形式のカードデータに対応
+- ドラッグ&ドロップでZIPファイルをアップロード
+- 進捗状況をリアルタイム表示
+- 各カードの成功/失敗を個別に表示
+- エラーが発生してもスキップして処理を継続
+
+### 3. 統計情報
+- アクティブなルーム数
+- 総ゲーム数
+- 総カード数
+- 総アクセスログ数
+
+### 4. ゲーム管理
+- 過去のゲーム記録の確認
+- ゲーム詳細情報の閲覧（質問・回答履歴など）
+
+### 5. アクセスログ
+- 管理画面の操作ログを記録
+- IPアドレス、User-Agent、操作内容などを保存
+
+## 開発環境のセットアップ
+
+### 前提条件
+- Bun がインストールされていること
+- バックエンド（backend）が起動していること
+- 画像サービス（images）が起動していること
+
+### インストール
 
 ```bash
+cd admin
 bun install
-bun --bun run start
 ```
 
-# Building For Production
+### 環境変数の設定
 
-To build this application for production:
+管理画面は環境変数の設定が不要です。バックエンド側で以下の環境変数を設定してください：
 
 ```bash
-bun --bun run build
+# backend/.dev.vars
+JWT_SECRET=your_jwt_secret_key_at_least_64_characters_long
+DISCORD_WEBHOOK_URL=https://discord.com/api/webhooks/your_webhook_url
 ```
 
-## Testing
-
-This project uses [Vitest](https://vitest.dev/) for testing. You can run the tests with:
+### 開発サーバーの起動
 
 ```bash
-bun --bun run test
+bun run dev
 ```
 
-## Styling
+管理画面は http://localhost:30000 でアクセスできます。
 
-This project uses [Tailwind CSS](https://tailwindcss.com/) for styling.
+### 型チェック
 
-
-
-
-## Routing
-This project uses [TanStack Router](https://tanstack.com/router). The initial setup is a file based router. Which means that the routes are managed as files in `src/routes`.
-
-### Adding A Route
-
-To add a new route to your application just add another a new file in the `./src/routes` directory.
-
-TanStack will automatically generate the content of the route file for you.
-
-Now that you have two routes you can use a `Link` component to navigate between them.
-
-### Adding Links
-
-To use SPA (Single Page Application) navigation you will need to import the `Link` component from `@tanstack/react-router`.
-
-```tsx
-import { Link } from "@tanstack/react-router";
+```bash
+bun run check
 ```
 
-Then anywhere in your JSX you can use it like so:
+### ビルド
 
-```tsx
-<Link to="/about">About</Link>
+```bash
+bun run build
 ```
 
-This will create a link that will navigate to the `/about` route.
+## 技術スタック
 
-More information on the `Link` component can be found in the [Link documentation](https://tanstack.com/router/v1/docs/framework/react/api/router/linkComponent).
+- **TanStack Start**: ファイルベースの型安全なルーティング
+- **React 19**: 最新のReactフレームワーク
+- **Tailwind CSS v4 + shadcn/ui**: スタイリングとUIコンポーネント
+- **TanStack Query**: サーバーステート管理
+- **Hono RPC Client**: 型安全なバックエンド通信
+- **JSZip**: ブラウザ上でのZIPファイル解析
 
-### Using A Layout
+## ディレクトリ構造
 
-In the File Based Routing setup the layout is located in `src/routes/__root.tsx`. Anything you add to the root route will appear in all the routes. The route content will appear in the JSX where you use the `<Outlet />` component.
+```
+admin/
+├── src/
+│   ├── routes/          # TanStack Routerのルート定義
+│   │   ├── __root.tsx   # ルートレイアウト
+│   │   ├── index.tsx    # ダッシュボード
+│   │   ├── cards.tsx    # カード管理
+│   │   ├── games.tsx    # ゲーム一覧
+│   │   └── logs.tsx     # アクセスログ
+│   ├── components/      # 再利用可能なコンポーネント
+│   │   ├── ui/          # shadcn/uiコンポーネント
+│   │   ├── AuthGate.tsx # 認証ゲート
+│   │   ├── ImageUpload.tsx  # 画像アップロード
+│   │   └── BulkCardUpload.tsx  # ZIP一括アップロード
+│   └── lib/             # ユーティリティ関数
+│       └── client.ts    # API クライアント（自動JWT付与）
+└── package.json
+```
 
-Here is an example layout that includes a header:
+## API通信
 
-```tsx
-import { Outlet, createRootRoute } from '@tanstack/react-router'
-import { TanStackRouterDevtools } from '@tanstack/react-router-devtools'
+管理画面のAPIクライアント（`src/lib/client.ts`）は、`/admin/`で始まるエンドポイントへのリクエストに自動的にJWTトークンを付与します。
 
-import { Link } from "@tanstack/react-router";
+```typescript
+import { client } from "../lib/client"
 
-export const Route = createRootRoute({
-  component: () => (
-    <>
-      <header>
-        <nav>
-          <Link to="/">Home</Link>
-          <Link to="/about">About</Link>
-        </nav>
-      </header>
-      <Outlet />
-      <TanStackRouterDevtools />
-    </>
-  ),
+// 自動的に Authorization: Bearer <token> ヘッダーが付与される
+const response = await client.admin.cards.$post({
+  json: {
+    title: "新しいカード",
+    description: "説明",
+    imageKey: "cards/abc123.jpg"
+  }
 })
 ```
 
-The `<TanStackRouterDevtools />` component is not required so you can remove it if you don't want it in your layout.
+## 認証フロー
 
-More information on layouts can be found in the [Layouts documentation](https://tanstack.com/router/latest/docs/framework/react/guide/routing-concepts#layouts).
+1. ユーザーが管理画面にアクセス
+2. AuthGateコンポーネントが認証状態を確認
+3. 未認証の場合、Discord Webhookで8桁の認証コードを送信
+4. ユーザーがコードを入力
+5. バックエンドがJWTトークン（7日間有効）を発行
+6. 以降のAPI呼び出しにJWTトークンを使用
 
+## Learn More
 
-## Data Fetching
-
-There are multiple ways to fetch data in your application. You can use TanStack Query to fetch data from a server. But you can also use the `loader` functionality built into TanStack Router to load the data for a route before it's rendered.
-
-For example:
-
-```tsx
-const peopleRoute = createRoute({
-  getParentRoute: () => rootRoute,
-  path: "/people",
-  loader: async () => {
-    const response = await fetch("https://swapi.dev/api/people");
-    return response.json() as Promise<{
-      results: {
-        name: string;
-      }[];
-    }>;
-  },
-  component: () => {
-    const data = peopleRoute.useLoaderData();
-    return (
-      <ul>
-        {data.results.map((person) => (
-          <li key={person.name}>{person.name}</li>
-        ))}
-      </ul>
-    );
-  },
-});
-```
-
-Loaders simplify your data fetching logic dramatically. Check out more information in the [Loader documentation](https://tanstack.com/router/latest/docs/framework/react/guide/data-loading#loader-parameters).
-
-### React-Query
-
-React-Query is an excellent addition or alternative to route loading and integrating it into you application is a breeze.
-
-First add your dependencies:
-
-```bash
-bun install @tanstack/react-query @tanstack/react-query-devtools
-```
-
-Next we'll need to create a query client and provider. We recommend putting those in `main.tsx`.
-
-```tsx
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-
-// ...
-
-const queryClient = new QueryClient();
-
-// ...
-
-if (!rootElement.innerHTML) {
-  const root = ReactDOM.createRoot(rootElement);
-
-  root.render(
-    <QueryClientProvider client={queryClient}>
-      <RouterProvider router={router} />
-    </QueryClientProvider>
-  );
-}
-```
-
-You can also add TanStack Query Devtools to the root route (optional).
-
-```tsx
-import { ReactQueryDevtools } from "@tanstack/react-query-devtools";
-
-const rootRoute = createRootRoute({
-  component: () => (
-    <>
-      <Outlet />
-      <ReactQueryDevtools buttonPosition="top-right" />
-      <TanStackRouterDevtools />
-    </>
-  ),
-});
-```
-
-Now you can use `useQuery` to fetch your data.
-
-```tsx
-import { useQuery } from "@tanstack/react-query";
-
-import "./App.css";
-
-function App() {
-  const { data } = useQuery({
-    queryKey: ["people"],
-    queryFn: () =>
-      fetch("https://swapi.dev/api/people")
-        .then((res) => res.json())
-        .then((data) => data.results as { name: string }[]),
-    initialData: [],
-  });
-
-  return (
-    <div>
-      <ul>
-        {data.map((person) => (
-          <li key={person.name}>{person.name}</li>
-        ))}
-      </ul>
-    </div>
-  );
-}
-
-export default App;
-```
-
-You can find out everything you need to know on how to use React-Query in the [React-Query documentation](https://tanstack.com/query/latest/docs/framework/react/overview).
-
-## State Management
-
-Another common requirement for React applications is state management. There are many options for state management in React. TanStack Store provides a great starting point for your project.
-
-First you need to add TanStack Store as a dependency:
-
-```bash
-bun install @tanstack/store
-```
-
-Now let's create a simple counter in the `src/App.tsx` file as a demonstration.
-
-```tsx
-import { useStore } from "@tanstack/react-store";
-import { Store } from "@tanstack/store";
-import "./App.css";
-
-const countStore = new Store(0);
-
-function App() {
-  const count = useStore(countStore);
-  return (
-    <div>
-      <button onClick={() => countStore.setState((n) => n + 1)}>
-        Increment - {count}
-      </button>
-    </div>
-  );
-}
-
-export default App;
-```
-
-One of the many nice features of TanStack Store is the ability to derive state from other state. That derived state will update when the base state updates.
-
-Let's check this out by doubling the count using derived state.
-
-```tsx
-import { useStore } from "@tanstack/react-store";
-import { Store, Derived } from "@tanstack/store";
-import "./App.css";
-
-const countStore = new Store(0);
-
-const doubledStore = new Derived({
-  fn: () => countStore.state * 2,
-  deps: [countStore],
-});
-doubledStore.mount();
-
-function App() {
-  const count = useStore(countStore);
-  const doubledCount = useStore(doubledStore);
-
-  return (
-    <div>
-      <button onClick={() => countStore.setState((n) => n + 1)}>
-        Increment - {count}
-      </button>
-      <div>Doubled - {doubledCount}</div>
-    </div>
-  );
-}
-
-export default App;
-```
-
-We use the `Derived` class to create a new store that is derived from another store. The `Derived` class has a `mount` method that will start the derived store updating.
-
-Once we've created the derived store we can use it in the `App` component just like we would any other store using the `useStore` hook.
-
-You can find out everything you need to know on how to use TanStack Store in the [TanStack Store documentation](https://tanstack.com/store/latest).
-
-# Demo files
-
-Files prefixed with `demo` can be safely deleted. They are there to provide a starting point for you to play around with the features you've installed.
-
-# Learn More
-
-You can learn more about all of the offerings from TanStack in the [TanStack documentation](https://tanstack.com).
+プロジェクト全体のドキュメントは [CLAUDE.md](../CLAUDE.md) を参照してください。

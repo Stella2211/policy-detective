@@ -118,7 +118,9 @@ export function QuestionChat({
                         {q.askerDisplayName}
                       </span>
                     </div>
-                    <p className="text-gray-900 break-words">{q.questionText}</p>
+                    <p className="text-gray-900 break-words">
+                      {q.questionText}
+                    </p>
                   </div>
 
                   {q.answer ? (
