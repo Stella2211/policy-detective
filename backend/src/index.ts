@@ -45,10 +45,13 @@ import {
 // Admin routes
 import {
   createLog,
+  deleteAdminRoom,
   getAdminGameDetail,
   getAdminGames,
+  getAdminRooms,
   getLogs,
   getStats,
+  stopMatching,
 } from "./routes/admin"
 
 // WebSocket routes
@@ -94,6 +97,9 @@ const routes = app
   .post("/admin/logs", ...createLog)
   .get("/admin/games", ...getAdminGames)
   .get("/admin/games/:id", ...getAdminGameDetail)
+  .get("/admin/rooms", ...getAdminRooms)
+  .post("/admin/rooms/stop-matching", ...stopMatching)
+  .delete("/admin/rooms/:roomId", ...deleteAdminRoom)
   .post("/admin/cards", ...createCard)
   .put("/admin/cards/:id", ...updateCard)
   .delete("/admin/cards/:id", ...deleteCard)
