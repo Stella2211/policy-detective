@@ -19,6 +19,11 @@ import type {
 const UUID_REGEX =
   /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
 
+interface DisconnectTimerInfo {
+  role: "politician" | "detective"
+  scheduledAt: number
+}
+
 interface PlayerSession {
   socket: WebSocket
   info: PlayerInfo
@@ -29,11 +34,6 @@ interface PlayerSession {
  * GameRoom Durable Object
  * 政策探偵ゲームのルーム管理とWebSocket通信を担当
  */
-interface DisconnectTimerInfo {
-  role: "politician" | "detective"
-  scheduledAt: number
-}
-
 export class GameRoom extends DurableObject {
   private sessions: Map<string, PlayerSession>
   private gameState: GameState | null
@@ -793,10 +793,10 @@ export class GameRoom extends DurableObject {
   private async scheduleAiReplacement(
     role: "politician" | "detective",
   ): Promise<void> {
-    // 既存のタイマーをキャンセル
+    // 既存のタイマーを上書き（setAlarmは自動的に既存アラームを置き換える）
     if (this.disconnectTimerInfo) {
       console.log(
-        `[DISCONNECT-TIMER] Canceling existing timer for ${this.disconnectTimerInfo.role}`,
+        `[DISCONNECT-TIMER] Replacing existing timer for ${this.disconnectTimerInfo.role} with new timer for ${role}`,
       )
     }
 
