@@ -19,11 +19,13 @@ type Role = "politician" | "detective"
 interface RoleSelectionDialogProps {
   open: boolean
   onOpenChange: (open: boolean) => void
+  initialMode?: "ai" | "online"
 }
 
 export function RoleSelectionDialog({
   open,
   onOpenChange,
+  initialMode = "online",
 }: RoleSelectionDialogProps) {
   const {
     displayName,
@@ -41,7 +43,7 @@ export function RoleSelectionDialog({
     isLoading,
     error,
     handleSubmit,
-  } = useRoleSelection()
+  } = useRoleSelection(initialMode === "ai")
 
   const handleAiModeChange = (checked: boolean) => {
     setIsAiMode(checked)
