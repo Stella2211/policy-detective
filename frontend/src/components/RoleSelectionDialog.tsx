@@ -85,9 +85,9 @@ export function RoleSelectionDialog({
         navigate({
           to: "/rooms/$id",
           params: { id: room.id },
-          // パスワード情報とdisplayNameを state で渡す
-          state: {
-            password: room.password,
+          // パスワード情報とdisplayNameを search パラメータで渡す
+          search: {
+            password: room.password ?? undefined,
             isNewRoom: true,
             displayName: displayName.trim(),
           },
@@ -114,7 +114,7 @@ export function RoleSelectionDialog({
         navigate({
           to: "/rooms/$id",
           params: { id: room.id },
-          state: {
+          search: {
             isNewRoom: true,
             displayName: displayName.trim(),
           },
@@ -131,18 +131,22 @@ export function RoleSelectionDialog({
               },
             })
 
+            // statusを変数に格納して型を広げる
+            const statusCode: number = response.status
+
+            // 部屋がない場合（404）は待機画面へ
+            if (statusCode === 404) {
+              navigate({
+                to: "/waiting",
+                search: {
+                  displayName: displayName.trim(),
+                  userId: userId,
+                },
+              })
+              return
+            }
+
             if (!response.ok) {
-              // 部屋がない場合は待機画面へ
-              if (response.status === 404) {
-                navigate({
-                  to: "/waiting",
-                  search: {
-                    displayName: displayName.trim(),
-                    userId: userId,
-                  },
-                })
-                return
-              }
               throw new Error("マッチングに失敗しました")
             }
 
@@ -152,7 +156,7 @@ export function RoleSelectionDialog({
             navigate({
               to: "/rooms/$id",
               params: { id: session.roomId },
-              state: {
+              search: {
                 displayName: displayName.trim(),
               },
             })
@@ -192,7 +196,7 @@ export function RoleSelectionDialog({
           navigate({
             to: "/rooms/$id",
             params: { id: session.roomId },
-            state: {
+            search: {
               displayName: displayName.trim(),
             },
           })

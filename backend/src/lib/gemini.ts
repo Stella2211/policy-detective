@@ -1,5 +1,5 @@
-import { generateObject } from "ai"
 import { createGoogleGenerativeAI } from "@ai-sdk/google"
+import { generateObject } from "ai"
 import { z } from "zod"
 import type * as schema from "../db/schema"
 
@@ -20,7 +20,7 @@ export async function generateAiPoliticianAnswer(params: {
   })
 
   // Geminiモデルを初期化
-  const model = google("gemini-2.0-flash-001")
+  const model = google("gemini-flash-latest")
 
   // 回答スキーマを定義
   const answerSchema = z.object({
@@ -92,7 +92,7 @@ export async function generateAiDetectiveQuestion(params: {
     apiKey,
   })
 
-  const model = google("gemini-2.0-flash-001")
+  const model = google("gemini-flash-latest")
 
   // 質問スキーマを定義
   const questionSchema = z.object({
@@ -168,7 +168,7 @@ export async function generateAiDetectiveGuess(params: {
     apiKey,
   })
 
-  const model = google("gemini-2.0-flash-001")
+  const model = google("gemini-flash-latest")
 
   // 推理スキーマを定義
   const guessSchema = z.object({

@@ -1432,7 +1432,7 @@ export async function generateAiPoliticianAnswer(params: {
   const { apiKey, selectedCard, questionText, previousQuestions } = params
 
   const google = createGoogleGenerativeAI({ apiKey })
-  const model = google("gemini-2.0-flash-001")
+  const model = google("gemini-flash-latest")
 
   const answerSchema = z.object({
     answer: z.enum(["yes", "probably_yes", "probably_no", "no"]),

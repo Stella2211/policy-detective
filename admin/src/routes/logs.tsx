@@ -1,6 +1,7 @@
-import { createFileRoute } from "@tanstack/react-router"
 import { useQuery } from "@tanstack/react-query"
-import { client } from "../lib/client"
+import { createFileRoute } from "@tanstack/react-router"
+import { format } from "date-fns"
+import { Badge } from "../components/ui/badge"
 import {
   Card,
   CardContent,
@@ -16,8 +17,7 @@ import {
   TableHeader,
   TableRow,
 } from "../components/ui/table"
-import { Badge } from "../components/ui/badge"
-import { format } from "date-fns"
+import { client } from "../lib/client"
 
 export const Route = createFileRoute("/logs")({ component: LogsPage })
 
@@ -25,7 +25,7 @@ function LogsPage() {
   const { data: logs, isLoading } = useQuery({
     queryKey: ["logs"],
     async queryFn() {
-      const res = await client.admin.logs.$get()
+      const res = await client.admin.logs.$get({ query: {} })
       if (!res.ok) throw new Error("Failed to fetch logs")
       return await res.json()
     },

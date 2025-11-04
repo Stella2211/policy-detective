@@ -2,7 +2,6 @@ import {
   createFileRoute,
   Link,
   useNavigate,
-  useLocation,
 } from "@tanstack/react-router"
 import { useQuery } from "@tanstack/react-query"
 import { useEffect, useState } from "react"
@@ -22,26 +21,32 @@ import {
   DialogTitle,
 } from "../components/ui/dialog"
 
-interface LocationState {
-  password?: string | null
-  isNewRoom?: boolean
-  displayName?: string
-}
-
 export const Route = createFileRoute("/rooms/$id")({
+  validateSearch: (
+    search: Record<string, unknown>,
+  ): {
+    password?: string
+    isNewRoom?: boolean
+    displayName?: string
+  } => {
+    return {
+      password: (search.password as string) || undefined,
+      isNewRoom: (search.isNewRoom as boolean) || undefined,
+      displayName: (search.displayName as string) || undefined,
+    }
+  },
   component: RoomDetailPage,
 })
 
 function RoomDetailPage() {
   const { id } = Route.useParams()
   const navigate = useNavigate()
-  const location = useLocation()
-  const locationState = (location.state as LocationState) || {}
+  const search = Route.useSearch()
   const [showDisconnectDialog, setShowDisconnectDialog] = useState(false)
   const [copiedPassword, setCopiedPassword] = useState(false)
 
-  // stateからdisplayNameを取得（役職選択ダイアログから渡される）
-  const [displayName] = useState(locationState.displayName || "")
+  // searchからdisplayNameを取得（役職選択ダイアログから渡される）
+  const [displayName] = useState(search.displayName || "")
 
   const {
     data: room,
@@ -90,8 +95,8 @@ function RoomDetailPage() {
   }, [displayName, navigate])
 
   const handleCopyPassword = async () => {
-    if (locationState.password) {
-      await navigator.clipboard.writeText(locationState.password)
+    if (search.password) {
+      await navigator.clipboard.writeText(search.password)
       setCopiedPassword(true)
       setTimeout(() => setCopiedPassword(false), 2000)
     }
@@ -151,14 +156,14 @@ function RoomDetailPage() {
             )}
 
             {/* 新しく作成した部屋でパスワードがある場合は表示 */}
-            {locationState.isNewRoom && locationState.password && (
+            {search.isNewRoom && search.password && (
               <div className="mt-6 p-4 bg-yellow-50 border border-yellow-200 rounded-lg text-left">
                 <p className="text-sm font-medium text-yellow-900 mb-2">
                   この部屋はパスワード保護されています
                 </p>
                 <div className="flex items-center gap-2">
                   <code className="flex-1 px-3 py-2 bg-white border border-yellow-300 rounded font-mono text-lg">
-                    {locationState.password}
+                    {search.password}
                   </code>
                   <Button
                     size="sm"
@@ -216,8 +221,8 @@ function RoomDetailPage() {
             </div>
 
             {/* パスワード表示（政治家かつパスワードがある場合） */}
-            {locationState.isNewRoom &&
-              locationState.password &&
+            {search.isNewRoom &&
+              search.password &&
               myRole === "politician" && (
                 <Card className="bg-yellow-50 border-yellow-200">
                   <CardContent className="pt-4 pb-4">
@@ -226,7 +231,7 @@ function RoomDetailPage() {
                     </p>
                     <div className="flex items-center gap-2">
                       <code className="px-3 py-1.5 bg-white border border-yellow-300 rounded font-mono text-sm">
-                        {locationState.password}
+                        {search.password}
                       </code>
                       <Button
                         size="sm"
