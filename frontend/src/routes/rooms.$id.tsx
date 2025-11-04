@@ -1,13 +1,14 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router"
 import { useQuery } from "@tanstack/react-query"
 import { useEffect, useState } from "react"
-import { ArrowLeft, Loader2, Copy, Check } from "lucide-react"
+import { ArrowLeft, Loader2 } from "lucide-react"
 import { client } from "../lib/client"
 import { Button } from "../components/ui/button"
-import { Card, CardContent } from "../components/ui/card"
 import { GamePlay } from "../components/game/GamePlay"
 import { MatchingScreen } from "../components/game/MatchingScreen"
 import { CardSelectionScreen } from "../components/game/CardSelectionScreen"
+import { ConnectionScreen } from "../components/room/ConnectionScreen"
+import { PasswordDisplay } from "../components/room/PasswordDisplay"
 import { useGameWebSocket } from "../hooks/useGameWebSocket"
 import {
   Dialog,
@@ -39,7 +40,6 @@ function RoomDetailPage() {
   const navigate = useNavigate()
   const search = Route.useSearch()
   const [showDisconnectDialog, setShowDisconnectDialog] = useState(false)
-  const [copiedPassword, setCopiedPassword] = useState(false)
 
   // searchからdisplayNameを取得（役職選択ダイアログから渡される）
   const [displayName] = useState(search.displayName || "")
@@ -90,14 +90,6 @@ function RoomDetailPage() {
     }
   }, [displayName, navigate])
 
-  const handleCopyPassword = async () => {
-    if (search.password) {
-      await navigator.clipboard.writeText(search.password)
-      setCopiedPassword(true)
-      setTimeout(() => setCopiedPassword(false), 2000)
-    }
-  }
-
   const handleReturnToHome = () => {
     disconnect()
     navigate({ to: "/" })
@@ -142,52 +134,11 @@ function RoomDetailPage() {
   // WebSocket接続中の場合、ゲーム状態に応じて画面を切り替え
   if (!isConnected || !gameState) {
     return (
-      <div className="min-h-screen bg-gradient-to-b from-gray-50 via-white to-gray-50 flex items-center justify-center">
-        <Card>
-          <CardContent className="pt-6 text-center space-y-4">
-            <Loader2 className="w-12 h-12 mx-auto animate-spin text-blue-600" />
-            <p className="text-gray-600">接続中...</p>
-            {connectionError && (
-              <p className="text-red-600 text-sm mt-2">{connectionError}</p>
-            )}
-
-            {/* 新しく作成した部屋でパスワードがある場合は表示 */}
-            {search.isNewRoom && search.password && (
-              <div className="mt-6 p-4 bg-yellow-50 border border-yellow-200 rounded-lg text-left">
-                <p className="text-sm font-medium text-yellow-900 mb-2">
-                  この部屋はパスワード保護されています
-                </p>
-                <div className="flex items-center gap-2">
-                  <code className="flex-1 px-3 py-2 bg-white border border-yellow-300 rounded font-mono text-lg">
-                    {search.password}
-                  </code>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={handleCopyPassword}
-                    className="shrink-0"
-                  >
-                    {copiedPassword ? (
-                      <>
-                        <Check className="w-4 h-4 mr-1" />
-                        コピー済み
-                      </>
-                    ) : (
-                      <>
-                        <Copy className="w-4 h-4 mr-1" />
-                        コピー
-                      </>
-                    )}
-                  </Button>
-                </div>
-                <p className="text-xs text-yellow-700 mt-2">
-                  このパスワードを探偵に共有してください
-                </p>
-              </div>
-            )}
-          </CardContent>
-        </Card>
-      </div>
+      <ConnectionScreen
+        connectionError={connectionError}
+        password={search.password}
+        isNewRoom={search.isNewRoom}
+      />
     )
   }
 
@@ -218,30 +169,7 @@ function RoomDetailPage() {
 
             {/* パスワード表示（政治家かつパスワードがある場合） */}
             {search.isNewRoom && search.password && myRole === "politician" && (
-              <Card className="bg-yellow-50 border-yellow-200">
-                <CardContent className="pt-4 pb-4">
-                  <p className="text-xs font-medium text-yellow-900 mb-2">
-                    部屋のパスワード
-                  </p>
-                  <div className="flex items-center gap-2">
-                    <code className="px-3 py-1.5 bg-white border border-yellow-300 rounded font-mono text-sm">
-                      {search.password}
-                    </code>
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      onClick={handleCopyPassword}
-                      className="h-8 w-8 p-0"
-                    >
-                      {copiedPassword ? (
-                        <Check className="w-4 h-4 text-green-600" />
-                      ) : (
-                        <Copy className="w-4 h-4" />
-                      )}
-                    </Button>
-                  </div>
-                </CardContent>
-              </Card>
+              <PasswordDisplay password={search.password} variant="card" />
             )}
           </div>
         </div>

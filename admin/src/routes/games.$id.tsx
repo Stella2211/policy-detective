@@ -11,6 +11,11 @@ import {
   CardTitle,
 } from "../components/ui/card"
 import { client } from "../lib/client"
+import {
+  getStatusBadge,
+  getResultBadge,
+  getAnswerBadge,
+} from "../lib/badge-helpers"
 
 export const Route = createFileRoute("/games/$id")({
   component: GameDetailPage,
@@ -29,56 +34,6 @@ function GameDetailPage() {
       return await res.json()
     },
   })
-
-  const getStatusBadge = (status: string) => {
-    const statusMap: Record<
-      string,
-      {
-        label: string
-        variant: "default" | "secondary" | "destructive" | "outline"
-      }
-    > = {
-      waiting: { label: "待機中", variant: "secondary" },
-      playing: { label: "プレイ中", variant: "default" },
-      finished: { label: "終了", variant: "outline" },
-    }
-    const config = statusMap[status] || { label: status, variant: "outline" }
-    return <Badge variant={config.variant}>{config.label}</Badge>
-  }
-
-  const getResultBadge = (result: string | null) => {
-    if (!result) return <span className="text-muted-foreground">進行中</span>
-    const resultMap: Record<
-      string,
-      {
-        label: string
-        variant: "default" | "secondary" | "destructive" | "outline"
-      }
-    > = {
-      detective_win: { label: "探偵勝利", variant: "default" },
-      politician_win: { label: "政治家勝利", variant: "secondary" },
-    }
-    const config = resultMap[result] || { label: result, variant: "outline" }
-    return <Badge variant={config.variant}>{config.label}</Badge>
-  }
-
-  const getAnswerBadge = (answer: string | null) => {
-    if (!answer) return <span className="text-muted-foreground">未回答</span>
-    const answerMap: Record<
-      string,
-      {
-        label: string
-        variant: "default" | "secondary" | "destructive" | "outline"
-      }
-    > = {
-      yes: { label: "はい", variant: "default" },
-      probably_yes: { label: "たぶんはい", variant: "secondary" },
-      probably_no: { label: "たぶんいいえ", variant: "secondary" },
-      no: { label: "いいえ", variant: "destructive" },
-    }
-    const config = answerMap[answer] || { label: answer, variant: "outline" }
-    return <Badge variant={config.variant}>{config.label}</Badge>
-  }
 
   if (isLoading) {
     return (

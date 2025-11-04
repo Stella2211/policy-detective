@@ -1,0 +1,336 @@
+# 実装パターン集
+
+このドキュメントでは、プロジェクト内で推奨される実装パターンをファイルパスとともに紹介します。
+
+## 1. データベーススキーマ定義
+
+### 基本パターン
+
+**ファイル**: `backend/src/db/schema.ts`
+
+**ポイント**:
+- `integer`型 + `mode: "timestamp"`でタイムスタンプを管理
+- `sql`タグ関数で`(unixepoch())`をデフォルト値に使用
+- `notNull()`や`default()`で制約を明示
+
+**参考**: `backend/src/db/schema.ts:1-150` (cards、rooms、gamesテーブルなど)
+
+---
+
+## 2. APIエンドポイントの実装（createFactoryパターン）
+
+### 基本的なGETエンドポイント
+
+**ファイル**: `backend/src/routes/cards/get-cards.ts`
+
+**ポイント**:
+- `factory.createHandlers()`で完全な型推論を実現
+- `createDb()`ヘルパーでDrizzleインスタンスを取得
+- 画像URLは動的に生成（`addImageUrl()`ヘルパー）
+
+### バリデーション付きPOSTエンドポイント
+
+**ファイル**: `backend/src/routes/cards/create-card.ts`
+
+**ポイント**:
+- `zValidator("json", schema)`でリクエストボディを検証
+- `c.req.valid("json")`で型安全に検証済みデータにアクセス
+- `returning()`でINSERT後のデータを取得
+
+### エンドポイントの統合
+
+**ファイル**:
+- `backend/src/routes/cards/index.ts` - エクスポート統合
+- `backend/src/index.ts:41-50` - ルート定義
+
+**ポイント**:
+- `createHandlers`は配列を返すため、スプレッド演算子（`...`）でルートに登録
+- `AppType`をエクスポートしてフロントエンド側の型安全性を確保
+
+---
+
+## 3. バリデーション実装（Zod）
+
+### スキーマ定義
+
+**ファイル**: `backend/src/schemas/cards.ts`
+
+**ポイント**:
+- エラーメッセージは日本語でユーザーフレンドリーに
+- `.transform()`で型変換を行う（例: 文字列から数値へ）
+- `.nullable().optional()`で任意フィールドを定義
+
+### エンドポイントでの使用
+
+**ファイル**: `backend/src/routes/cards/create-card.ts`
+
+**ポイント**:
+- `zValidator`でバリデーターを適用
+- `c.req.valid("json")`で検証済みデータを取得
+- パラメータとボディの両方をバリデーション可能
+
+---
+
+## 4. フロントエンド実装パターン
+
+### Hono RPC Client（型安全なAPI呼び出し）
+
+**ファイル**:
+- `frontend/src/lib/client.ts`
+- `admin/src/lib/client.ts`
+
+**ポイント**:
+- `hc<AppType>()`で完全な型推論
+- 管理画面ではJWTトークンを自動的にヘッダーに付与
+
+### TanStack Query（サーバーステート管理）
+
+**ファイル例**:
+- `frontend/src/routes/rooms.$id.tsx:54-60` - カード一覧取得
+- `admin/src/routes/cards.tsx:43-50` - カード一覧取得
+
+**ポイント**:
+- `queryKey`でキャッシュを管理
+- `queryFn`で型安全なAPI呼び出し
+- `invalidateQueries`でキャッシュを無効化
+
+### カスタムフック抽出
+
+**ファイル例**:
+- `frontend/src/hooks/useGameWebSocket.ts` - WebSocket管理
+- `frontend/src/hooks/useGameDialogs.ts` - ダイアログ状態管理
+- `admin/src/hooks/useCardMutations.ts` - CRUDミューテーション
+
+**ポイント**:
+- 複雑な状態管理をフックに分離
+- 単一責任の原則に従う
+- ファイルサイズ200行以下を目標
+
+### ユーティリティ関数の分離
+
+**ファイル例**:
+- `frontend/src/lib/game-status.ts` - ゲームステータス判定
+- `frontend/src/lib/websocket-message-handlers.ts` - WebSocketメッセージハンドリング
+- `admin/src/lib/badge-helpers.tsx` - バッジ生成
+
+**ポイント**:
+- コンポーネントから独立したロジックを分離
+- テストしやすい純粋関数に
+- 型ガードも分離（`admin/src/lib/type-guards.ts`）
+
+---
+
+## 5. 画像アップロード実装
+
+### imagesサービス（R2連携）
+
+**ファイル**:
+- `images/src/routes/upload.ts` - 画像アップロード
+- `images/src/routes/get-image.ts` - 画像取得
+
+**ポイント**:
+- `nanoid()`でユニークなファイルキーを生成
+- R2の`put()`メソッドでアップロード
+- レスポンスヘッダーに`cache-control`を設定
+
+### バックエンド（imageKey管理）
+
+**ファイル**:
+- `backend/src/lib/images.ts` - 画像URL生成ヘルパー
+- `backend/src/routes/cards/get-cards.ts` - レスポンス時にimageUrl生成
+
+**ポイント**:
+- DBには`imageKey`のみを保存
+- APIレスポンス時に`imageUrl`を動的生成
+- 環境に応じてベースURLを切り替え
+
+### 管理画面UI
+
+**ファイル**:
+- `admin/src/components/ImageUpload.tsx` - ドラッグ&ドロップUI
+
+**ポイント**:
+- ドラッグ&ドロップとファイル選択の両方に対応
+- プレビュー表示
+- クライアント側とサーバー側の両方でバリデーション
+
+---
+
+## 6. ZIP一括アップロード実装
+
+### ZIPファイル構造
+
+```
+cards.zip
+├── cards.json (または cards.csv)
+└── images/
+    ├── card1.jpg
+    └── card2.jpg
+```
+
+### 実装ファイル
+
+**ファイル**:
+- `admin/src/components/BulkCardUpload.tsx` - ZIP一括アップロード
+- `admin/src/lib/csv.ts` - CSV解析
+- `admin/src/lib/file-utils.ts` - ファイル操作
+
+**ポイント**:
+- JSZipでブラウザ上でZIPファイルを解析
+- JSON/CSV両形式に対応
+- 進捗表示とエラーハンドリング
+
+---
+
+## 7. WebSocket実装（Durable Objects）
+
+### Durable Objectsの設定
+
+**ファイル**:
+- `backend/wrangler.jsonc` - Durable Objects設定
+- `backend/worker-configuration.d.ts` - 型定義
+
+### GameRoom Durable Object
+
+**ファイル**:
+- `backend/src/durable-objects/GameRoom.ts` - ゲームルーム管理
+- `backend/src/lib/game-room/` - 共通ライブラリ（2025-11-04リファクタリング済み）
+
+**共通ライブラリの構成**:
+- `types.ts` - 共通型定義
+- `message-sender.ts` - WebSocket通信
+- `disconnect-timer-manager.ts` - 切断タイマー管理（Durable Objects Alarms使用）
+- `role-manager.ts` - 役割割り当てロジック
+- `session-db.ts` - セッションDB操作
+- `player-manager.ts` - プレイヤー管理
+- `game-flow-manager.ts` - ゲームフロー管理
+- `ai-player-manager.ts` - AIプレイヤー管理
+- `join-handlers/` - 参加処理関連
+- `ai-players/` - AIプレイヤー関連
+
+### WebSocketエンドポイント
+
+**ファイル**:
+- `backend/src/routes/websocket/game-room.ts` - WebSocket接続エンドポイント
+- `backend/src/index.ts:51-52` - ルート定義
+
+### フロントエンドでのWebSocket接続
+
+**ファイル**:
+- `frontend/src/hooks/useGameWebSocket.ts` - WebSocket接続管理
+
+**重要な注意点**:
+- **useEffectの依存配列**: コールバック関数（`onOpen`、`onClose`、`onError`）を依存配列に含めると無限ループが発生
+- **解決策**: `useRef`でコールバック関数を保存し、依存配列から除外（詳細: `frontend/src/hooks/useGameWebSocket.ts:15-35`）
+
+### WebSocketメッセージ型定義
+
+**ファイル**:
+- `backend/src/types/websocket.ts` - サーバー側の型定義
+- `frontend/src/types/websocket.ts` - クライアント側の型定義
+
+**ポイント**:
+- クライアント・サーバー間で型を共有
+- Union型でメッセージの種類を定義
+
+### ページリロード時の再接続
+
+**ファイル**:
+- `frontend/src/lib/userId.ts` - ユーザーID管理（localStorage）
+- `backend/src/durable-objects/GameRoom.ts:200-250` - 再接続処理
+
+**ポイント**:
+- `crypto.randomUUID()`でユーザーIDを生成し、localStorageに保存
+- JoinMessageに`userId`を含めて送信
+- バックエンドで既存セッションを検索し、役割を維持
+
+### プレイヤー離脱時のAI対戦モード自動切替
+
+**ファイル**:
+- `backend/src/lib/game-room/disconnect-timer-manager.ts` - タイマー管理
+- `backend/src/durable-objects/GameRoom.ts:400-450` - タイマー発火時の処理
+
+**ポイント**:
+- Durable Objects Alarmsで5分後のタイマーを設定
+- 再接続時にタイマーをキャンセル
+- タイマー発火時にAIプレイヤーを追加
+
+---
+
+## 8. AI対戦機能の実装
+
+### Gemini AI統合
+
+**ファイル**:
+- `backend/src/lib/gemini.ts` - Gemini AI機能
+
+**主要関数**:
+- `generateAiPoliticianAnswer`: AI政治家の質問回答
+- `generateAiDetectiveQuestion`: AI探偵の質問生成
+- `generateAiDetectiveGuess`: AI探偵の推理実行
+
+**ポイント**:
+- Vercel AI SDKの`generateObject`を使用
+- Zodスキーマで構造化出力を実現
+- 型安全なAI応答
+
+### GameRoom Durable Objectとの統合
+
+**ファイル**:
+- `backend/src/lib/game-room/ai-players/` - AIプレイヤー関連
+  - `setup.ts` - AIプレイヤーセットアップ
+  - `politician-actions.ts` - AI政治家のアクション
+  - `detective-actions.ts` - AI探偵のアクション
+
+**ポイント**:
+- AIプレイヤーは通常のプレイヤーと同じように`playerSessions`に登録
+- 既存のゲームフローを最大限再利用
+- カード選択はランダム（AIバイアスを排除）
+
+### 役職選択ダイアログ
+
+**ファイル**:
+- `frontend/src/components/RoleSelectionDialog.tsx` - 役職選択UI
+- `frontend/src/hooks/useRoleSelection.ts` - 役職選択ロジック
+
+**ポイント**:
+- 政治家/探偵それぞれにAI対戦モードのチェックボックス
+- AI対戦モード時は部屋作成時に`isAiGame: true`を送信
+
+---
+
+## 9. 認証実装（Discord Webhook + JWT）
+
+### バックエンド
+
+**ファイル**:
+- `backend/src/routes/auth/` - 認証関連エンドポイント
+- `backend/src/middleware/jwtAuth.ts` - JWT認証ミドルウェア
+- `backend/src/lib/auth-code.ts` - 認証コード生成・送信
+
+**ポイント**:
+- Discord Webhookで8桁の認証コードを送信
+- JWTトークン（7日間有効）を発行
+- `/admin/*`エンドポイントをJWT認証で保護
+
+### 管理画面
+
+**ファイル**:
+- `admin/src/components/AuthGate.tsx` - 認証ゲート
+- `admin/src/lib/client.ts` - JWTトークン付きクライアント
+
+**ポイント**:
+- localStorageにJWTトークンを保存
+- API呼び出し時に`Authorization: Bearer <token>`ヘッダーを自動付与
+
+---
+
+## 参考リンク
+
+- [開発ワークフロー](./workflow.md)
+- [コーディング規約](./coding-conventions.md)
+- [トラブルシューティング](./troubleshooting.md)
+- [API仕様](../api/endpoints.md)
+- [WebSocketプロトコル](../api/websocket-protocol.md)
+- [データベーススキーマ](../database/schema.md)
+- [テスト哲学](../testing/philosophy.md)
