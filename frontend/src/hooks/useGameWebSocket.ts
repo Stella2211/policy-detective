@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react"
 import { getUserId } from "../lib/userId"
+import { handleWebSocketMessage } from "../lib/websocket-message-handlers"
 import type {
   ClientMessage,
   GameState,
@@ -135,9 +136,8 @@ export function useGameWebSocket(
     let isActive = true
 
     ws.onopen = () => {
-      if (!isActive) {
-        return
-      }
+      if (!isActive) return
+
       setIsConnected(true)
       setConnectionError(null)
 
@@ -159,151 +159,31 @@ export function useGameWebSocket(
     ws.onmessage = (event: MessageEvent) => {
       try {
         const message = JSON.parse(event.data) as ServerMessage
-
-        switch (message.type) {
-          case "role_assigned":
-            setMyRole(message.role)
-            break
-
-          case "player_joined":
-            // players_updateで完全なリストが送られてくるため、ここでは何もしない
-            break
-
-          case "player_left":
-            // players_updateで完全なリストが送られてくるため、ここでは何もしない
-            break
-
-          case "players_update":
-            setPlayers(message.players)
-            setGameState(message.gameState)
-            // 自分のIDと役割を特定
-            if (!myPlayerIdRef.current) {
-              const me = message.players.find(
-                (p) => p.displayName === displayNameRef.current,
-              )
-              if (me) {
-                myPlayerIdRef.current = me.id
-                setMyPlayerId(me.id)
-                setMyRole(me.role)
-              }
-            } else {
-              // IDが既に設定されている場合でも、役割を更新
-              const me = message.players.find(
-                (p) => p.id === myPlayerIdRef.current,
-              )
-              if (me) {
-                setMyRole(me.role)
-              }
-            }
-            break
-
-          case "matching_ended":
-            // マッチング終了通知
-            setGameState((prevState) => {
-              if (prevState) {
-                return {
-                  ...prevState,
-                  status: "card_selecting",
-                }
-              }
-              return prevState
-            })
-            break
-
-          case "waiting_card_selection":
-            // カード選択待ち通知（特に何もしない、ゲーム状態は players_update で更新される）
-            break
-
-          case "game_started":
-            setGameState(message.gameState)
-            break
-
-          case "card_selected":
-            // カード選択通知
-            setGameState((prevState) => {
-              if (prevState) {
-                return {
-                  ...prevState,
-                  status: "questioning",
-                }
-              }
-              return prevState
-            })
-            break
-
-          case "question":
-            // 質問追加
-            setGameState((prevState) => {
-              if (prevState) {
-                return {
-                  ...prevState,
-                  questions: [...prevState.questions, message.question],
-                  questionsCount: prevState.questionsCount + 1,
-                }
-              }
-              return prevState
-            })
-            break
-
-          case "answer":
-            // 回答更新
-            setGameState((prevState) => {
-              if (prevState) {
-                return {
-                  ...prevState,
-                  questions: prevState.questions.map((q) =>
-                    q.id === message.questionId
-                      ? {
-                          ...q,
-                          answer: message.answer,
-                          answeredAt: new Date().toISOString(),
-                        }
-                      : q,
-                  ),
-                }
-              }
-              return prevState
-            })
-            break
-
-          case "game_finished":
-            // ゲーム終了
-            setGameState((prevState) => {
-              if (prevState) {
-                return {
-                  ...prevState,
-                  status: "finished",
-                  result: message.result,
-                  selectedCardId: message.selectedCardId,
-                  guessedCardId: message.guessedCardId,
-                }
-              }
-              return prevState
-            })
-            break
-
-          case "error":
-            setConnectionError(message.message)
-            break
-        }
+        handleWebSocketMessage(message, {
+          setMyRole,
+          setPlayers,
+          setGameState,
+          setConnectionError,
+          myPlayerIdRef,
+          setMyPlayerId,
+          displayNameRef,
+        })
       } catch (error) {
         console.error("Failed to parse WebSocket message:", error)
       }
     }
 
     ws.onerror = (error: Event) => {
-      if (!isActive) {
-        return
-      }
+      if (!isActive) return
+
       console.error("[WebSocket] onerror - エラーが発生しました", error)
       setConnectionError("接続エラーが発生しました")
       onErrorRef.current?.(error)
     }
 
     ws.onclose = (_event: CloseEvent) => {
-      if (!isActive) {
-        return
-      }
+      if (!isActive) return
+
       setIsConnected(false)
       onCloseRef.current?.()
     }
@@ -317,7 +197,7 @@ export function useGameWebSocket(
         ws.close()
       }
     }
-  }, [roomId]) // displayNameを追加して、変更時に再接続
+  }, [roomId])
 
   return {
     isConnected,

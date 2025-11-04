@@ -1,290 +1,233 @@
-Welcome to your new TanStack app! 
+# 政策探偵 - フロントエンド
 
-# Getting Started
+政策探偵ゲームのフロントエンドアプリケーションです。TanStack Start、React 19、Tailwind CSS v4を使用しています。
 
-To run this application:
+## 🚀 開発環境のセットアップ
 
 ```bash
+# 依存関係のインストール
 bun install
-bun --bun run start
+
+# 開発サーバーの起動
+bun run dev
+
+# 本番ビルド
+bun run build
+
+# 型チェック
+bun run check
+
+# テストの実行
+bun run test
 ```
 
-# Building For Production
+## 📁 プロジェクト構成
 
-To build this application for production:
-
-```bash
-bun --bun run build
+```
+frontend/
+├── src/
+│   ├── routes/                  # TanStack Routerのルート定義
+│   │   ├── __root.tsx           # ルートレイアウト
+│   │   ├── index.tsx            # ホームページ
+│   │   ├── waiting.tsx          # マッチング待機画面
+│   │   └── rooms.$id.tsx        # ゲームルーム詳細（244行）
+│   │
+│   ├── components/              # 再利用可能なコンポーネント
+│   │   ├── ui/                  # shadcn/uiコンポーネント
+│   │   ├── RoleSelectionDialog.tsx  # 役職選択ダイアログ（154行）
+│   │   │
+│   │   ├── game/                # ゲームプレイ用コンポーネント
+│   │   │   ├── GamePlay.tsx           # メインゲームプレイ（220行）
+│   │   │   ├── GameHeader.tsx         # ゲームヘッダー（45行）
+│   │   │   ├── CardGrid.tsx           # カード一覧表示（106行）
+│   │   │   ├── CardSelectionDialog.tsx # カード選択確認（68行）
+│   │   │   ├── GuessDialog.tsx        # 推理確認（74行）
+│   │   │   ├── QuestionChat.tsx       # 質問・回答チャット（212行）
+│   │   │   ├── QuestionDialog.tsx     # 質問ダイアログ（126行）
+│   │   │   ├── PlayerList.tsx         # プレイヤーリスト（121行）
+│   │   │   ├── MatchingScreen.tsx     # マッチング画面（148行）
+│   │   │   ├── CardSelectionScreen.tsx # カード選択画面（144行）
+│   │   │   ├── GameResult.tsx         # ゲーム結果表示（216行）
+│   │   │   ├── ConnectionStatus.tsx   # WebSocket接続状態（51行）
+│   │   │   └── RoleBadge.tsx          # 役割バッジ（18行）
+│   │   │
+│   │   ├── role-selection/      # 役職選択関連コンポーネント
+│   │   │   ├── PoliticianOptions.tsx  # 政治家オプション（64行）
+│   │   │   └── DetectiveOptions.tsx   # 探偵オプション（93行）
+│   │   │
+│   │   └── room/                # ルーム関連コンポーネント
+│   │       ├── PasswordDisplay.tsx    # パスワード表示（82行）
+│   │       └── ConnectionScreen.tsx   # 接続中画面（36行）
+│   │
+│   ├── hooks/                   # カスタムフック
+│   │   ├── useGameWebSocket.ts        # WebSocket接続管理（217行）
+│   │   ├── useGameDialogs.ts          # ダイアログ状態管理（99行）
+│   │   ├── usePoliticianQuestion.ts   # 政治家用質問表示（43行）
+│   │   ├── useRoleSelection.ts        # 役職選択フォーム管理（118行）
+│   │   └── use-mobile.ts              # モバイル判定（19行）
+│   │
+│   ├── lib/                     # ユーティリティ関数
+│   │   ├── client.ts                  # API クライアント（8行）
+│   │   ├── utils.ts                   # ユーティリティ（6行）
+│   │   ├── userId.ts                  # ユーザーID管理（46行）
+│   │   ├── game-status.ts             # ゲームステータスユーティリティ（83行）
+│   │   ├── room-actions.ts            # 部屋作成・参加ロジック（145行）
+│   │   └── websocket-message-handlers.ts # WebSocketメッセージハンドリング（229行）
+│   │
+│   ├── types/                   # 型定義
+│   │   └── websocket.ts               # WebSocketメッセージ型（282行）
+│   │
+│   └── router.tsx               # ルーター設定
+│
+├── public/                      # 静的ファイル
+├── package.json
+├── tsconfig.json
+├── vite.config.ts
+└── vitest.config.ts
 ```
 
-## Testing
+## 🏗️ アーキテクチャの特徴
 
-This project uses [Vitest](https://vitest.dev/) for testing. You can run the tests with:
+### コンポーネント設計原則
 
-```bash
-bun --bun run test
-```
+このプロジェクトは**可読性と保守性**を重視したリファクタリングが施されており、以下の原則に従っています：
 
-## Styling
+1. **Single Responsibility Principle（単一責任の原則）**
+   - 各ファイルは1つの明確な責任を持つ
+   - コンポーネント、フック、ユーティリティを適切に分離
 
-This project uses [Tailwind CSS](https://tailwindcss.com/) for styling.
+2. **ファイルサイズの制限**
+   - ほぼ全てのファイルが200行以下
+   - 最大でも244行（rooms.$id.tsx）に抑制
 
+3. **DRY原則（Don't Repeat Yourself）**
+   - 重複コードを排除
+   - 共通ロジックをフック・ユーティリティに抽出
 
+4. **完全な型安全性**
+   - `any`型や`as`による型アサーションを使用しない
+   - 型チェックが常に成功する状態を維持
 
+### リファクタリングの成果
 
-## Routing
-This project uses [TanStack Router](https://tanstack.com/router). The initial setup is a file based router. Which means that the routes are managed as files in `src/routes`.
+**2025年11月4日実施のリファクタリング**により、以下の改善を達成しました：
 
-### Adding A Route
+| コンポーネント          | Before | After | 削減率 | 新規ファイル |
+| ----------------------- | ------ | ----- | ------ | ------------ |
+| GamePlay.tsx            | 451行  | 220行 | 51%    | 7個          |
+| RoleSelectionDialog.tsx | 422行  | 154行 | 64%    | 3個          |
+| useGameWebSocket.ts     | 337行  | 217行 | 36%    | 1個          |
+| rooms.$id.tsx           | 316行  | 244行 | 23%    | 2個          |
 
-To add a new route to your application just add another a new file in the `./src/routes` directory.
+## 🔧 技術スタック
 
-TanStack will automatically generate the content of the route file for you.
+- **TanStack Start**: ファイルベースの型安全なルーティング
+- **React 19**: 最新のReactフレームワーク
+- **Tailwind CSS v4**: モダンなスタイリング
+- **shadcn/ui**: 高品質なUIコンポーネントライブラリ
+- **TanStack Query**: サーバーステート管理
+- **Vite**: 高速な開発サーバーとビルドツール
+- **Vitest**: 高速なテストランナー
+- **TypeScript**: 完全な型安全性
 
-Now that you have two routes you can use a `Link` component to navigate between them.
+## 🎮 主要機能
 
-### Adding Links
+### WebSocketによるリアルタイム通信
 
-To use SPA (Single Page Application) navigation you will need to import the `Link` component from `@tanstack/react-router`.
+`useGameWebSocket`フックでWebSocket接続を管理：
 
-```tsx
-import { Link } from "@tanstack/react-router";
-```
-
-Then anywhere in your JSX you can use it like so:
-
-```tsx
-<Link to="/about">About</Link>
-```
-
-This will create a link that will navigate to the `/about` route.
-
-More information on the `Link` component can be found in the [Link documentation](https://tanstack.com/router/v1/docs/framework/react/api/router/linkComponent).
-
-### Using A Layout
-
-In the File Based Routing setup the layout is located in `src/routes/__root.tsx`. Anything you add to the root route will appear in all the routes. The route content will appear in the JSX where you use the `<Outlet />` component.
-
-Here is an example layout that includes a header:
-
-```tsx
-import { Outlet, createRootRoute } from '@tanstack/react-router'
-import { TanStackRouterDevtools } from '@tanstack/react-router-devtools'
-
-import { Link } from "@tanstack/react-router";
-
-export const Route = createRootRoute({
-  component: () => (
-    <>
-      <header>
-        <nav>
-          <Link to="/">Home</Link>
-          <Link to="/about">About</Link>
-        </nav>
-      </header>
-      <Outlet />
-      <TanStackRouterDevtools />
-    </>
-  ),
+```typescript
+const {
+  isConnected,      // 接続状態
+  myPlayerId,       // プレイヤーID
+  myRole,           // 役割（politician/detective/spectator）
+  players,          // プレイヤーリスト
+  gameState,        // ゲーム状態
+  selectCard,       // カード選択
+  askQuestion,      // 質問送信
+  answerQuestion,   // 回答送信
+  guessCard,        // 推理実行
+  disconnect,       // 切断
+} = useGameWebSocket({
+  roomId: id,
+  displayName: displayName,
+  onClose: () => setShowDisconnectDialog(true),
 })
 ```
 
-The `<TanStackRouterDevtools />` component is not required so you can remove it if you don't want it in your layout.
+### 役職選択システム
 
-More information on layouts can be found in the [Layouts documentation](https://tanstack.com/router/latest/docs/framework/react/guide/routing-concepts#layouts).
+- **政治家**: 部屋作成（パスワード保護 / AI対戦モード）
+- **探偵**: ランダムマッチング / パスワード入力 / AI対戦モード
 
+### ゲームフロー
 
-## Data Fetching
+1. **マッチング** (`MatchingScreen`)
+2. **カード選択** (`CardSelectionScreen`)
+3. **質問・回答フェーズ** (`GamePlay`)
+4. **ゲーム結果** (`GameResult`)
 
-There are multiple ways to fetch data in your application. You can use TanStack Query to fetch data from a server. But you can also use the `loader` functionality built into TanStack Router to load the data for a route before it's rendered.
+## 🧪 テスト
 
-For example:
-
-```tsx
-const peopleRoute = createRoute({
-  getParentRoute: () => rootRoute,
-  path: "/people",
-  loader: async () => {
-    const response = await fetch("https://swapi.dev/api/people");
-    return response.json() as Promise<{
-      results: {
-        name: string;
-      }[];
-    }>;
-  },
-  component: () => {
-    const data = peopleRoute.useLoaderData();
-    return (
-      <ul>
-        {data.results.map((person) => (
-          <li key={person.name}>{person.name}</li>
-        ))}
-      </ul>
-    );
-  },
-});
-```
-
-Loaders simplify your data fetching logic dramatically. Check out more information in the [Loader documentation](https://tanstack.com/router/latest/docs/framework/react/guide/data-loading#loader-parameters).
-
-### React-Query
-
-React-Query is an excellent addition or alternative to route loading and integrating it into you application is a breeze.
-
-First add your dependencies:
+### テストの実行
 
 ```bash
-bun install @tanstack/react-query @tanstack/react-query-devtools
+# 全テストを実行
+bun run test
+
+# watchモードで実行
+bun run test:watch
 ```
 
-Next we'll need to create a query client and provider. We recommend putting those in `main.tsx`.
+### 実装済みのテスト
 
-```tsx
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+- `src/components/game/QuestionDialog.test.tsx` - 質問ダイアログコンポーネント
+- `src/lib/utils.test.ts` - ユーティリティ関数（15/15テスト）
 
-// ...
+## 📝 開発ガイドライン
 
-const queryClient = new QueryClient();
+### コンポーネント作成時の注意点
 
-// ...
+1. **ファイルサイズ**: 理想的には100行以内、最大でも200行以内に抑える
+2. **責任の分離**: 1つのコンポーネントは1つの機能のみを持つ
+3. **型安全性**: `any`や`as`を避け、明示的な型定義を行う
+4. **再利用性**: 共通ロジックはフックやユーティリティに抽出
 
-if (!rootElement.innerHTML) {
-  const root = ReactDOM.createRoot(rootElement);
+### WebSocket接続のベストプラクティス
 
-  root.render(
-    <QueryClientProvider client={queryClient}>
-      <RouterProvider router={router} />
-    </QueryClientProvider>
-  );
-}
+**重要**: `useGameWebSocket`のコールバック関数（`onOpen`、`onClose`、`onError`）を依存配列に含めると、無限ループが発生します。
+
+正しい実装:
+
+```typescript
+// ❌ 悪い例
+useEffect(() => {
+  // WebSocket接続処理
+}, [roomId, onClose])  // onCloseを依存配列に含めると無限ループ
+
+// ✅ 良い例
+const onCloseRef = useRef(onClose)
+useEffect(() => {
+  onCloseRef.current = onClose
+}, [onClose])
+
+useEffect(() => {
+  // WebSocket接続処理
+  ws.onclose = () => {
+    onCloseRef.current?.()  // Refから呼び出す
+  }
+}, [roomId])  // コールバック関数を依存配列から除外
 ```
 
-You can also add TanStack Query Devtools to the root route (optional).
+## 🔗 関連リンク
 
-```tsx
-import { ReactQueryDevtools } from "@tanstack/react-query-devtools";
+- [TanStack Router](https://tanstack.com/router)
+- [React 19 Documentation](https://react.dev/)
+- [Tailwind CSS v4](https://tailwindcss.com/)
+- [shadcn/ui](https://ui.shadcn.com/)
+- [TanStack Query](https://tanstack.com/query)
+- [Vitest](https://vitest.dev/)
 
-const rootRoute = createRootRoute({
-  component: () => (
-    <>
-      <Outlet />
-      <ReactQueryDevtools buttonPosition="top-right" />
-      <TanStackRouterDevtools />
-    </>
-  ),
-});
-```
+## 📄 ライセンス
 
-Now you can use `useQuery` to fetch your data.
-
-```tsx
-import { useQuery } from "@tanstack/react-query";
-
-import "./App.css";
-
-function App() {
-  const { data } = useQuery({
-    queryKey: ["people"],
-    queryFn: () =>
-      fetch("https://swapi.dev/api/people")
-        .then((res) => res.json())
-        .then((data) => data.results as { name: string }[]),
-    initialData: [],
-  });
-
-  return (
-    <div>
-      <ul>
-        {data.map((person) => (
-          <li key={person.name}>{person.name}</li>
-        ))}
-      </ul>
-    </div>
-  );
-}
-
-export default App;
-```
-
-You can find out everything you need to know on how to use React-Query in the [React-Query documentation](https://tanstack.com/query/latest/docs/framework/react/overview).
-
-## State Management
-
-Another common requirement for React applications is state management. There are many options for state management in React. TanStack Store provides a great starting point for your project.
-
-First you need to add TanStack Store as a dependency:
-
-```bash
-bun install @tanstack/store
-```
-
-Now let's create a simple counter in the `src/App.tsx` file as a demonstration.
-
-```tsx
-import { useStore } from "@tanstack/react-store";
-import { Store } from "@tanstack/store";
-import "./App.css";
-
-const countStore = new Store(0);
-
-function App() {
-  const count = useStore(countStore);
-  return (
-    <div>
-      <button onClick={() => countStore.setState((n) => n + 1)}>
-        Increment - {count}
-      </button>
-    </div>
-  );
-}
-
-export default App;
-```
-
-One of the many nice features of TanStack Store is the ability to derive state from other state. That derived state will update when the base state updates.
-
-Let's check this out by doubling the count using derived state.
-
-```tsx
-import { useStore } from "@tanstack/react-store";
-import { Store, Derived } from "@tanstack/store";
-import "./App.css";
-
-const countStore = new Store(0);
-
-const doubledStore = new Derived({
-  fn: () => countStore.state * 2,
-  deps: [countStore],
-});
-doubledStore.mount();
-
-function App() {
-  const count = useStore(countStore);
-  const doubledCount = useStore(doubledStore);
-
-  return (
-    <div>
-      <button onClick={() => countStore.setState((n) => n + 1)}>
-        Increment - {count}
-      </button>
-      <div>Doubled - {doubledCount}</div>
-    </div>
-  );
-}
-
-export default App;
-```
-
-We use the `Derived` class to create a new store that is derived from another store. The `Derived` class has a `mount` method that will start the derived store updating.
-
-Once we've created the derived store we can use it in the `App` component just like we would any other store using the `useStore` hook.
-
-You can find out everything you need to know on how to use TanStack Store in the [TanStack Store documentation](https://tanstack.com/store/latest).
-
-# Demo files
-
-Files prefixed with `demo` can be safely deleted. They are there to provide a starting point for you to play around with the features you've installed.
-
-# Learn More
-
-You can learn more about all of the offerings from TanStack in the [TanStack documentation](https://tanstack.com).
+MIT
