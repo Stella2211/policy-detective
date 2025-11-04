@@ -10,9 +10,9 @@ assignees: ''
 ## 詳細
 
 ## 注意事項
-- このプロジェクトの要件や目的はdocs/要件.mdを参照してください
 - anyやasなどの型安全性を低下させる可能性のある実装は避けてください
-- README.mdやCLAUDE.mdなどのドキュメントを更新するのを忘れないでください
+- README.mdやCLAUDE.md、docs/フォルダ内の各ファイルなどのドキュメントを更新するのを忘れないでください
+- ドキュメントの更新時は、.claude/commands/update-docs.mdにある規則を遵守して更新してください
 - バックエンドAPIの呼び出し処理を実装する場合は、Tanstack Queryとclientによる型安全な呼び出しを行ってください
 
 @claude 対応してください。
