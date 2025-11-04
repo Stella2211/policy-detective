@@ -40,9 +40,10 @@ export async function handleNewJoin(
 
   const isHost = room.length > 0 && room[0].hostPlayerId === message.userId
 
-  // AI対戦モードを設定（初回のみ）
-  if (room.length > 0 && ctx.sessions.size === 0) {
+  // AI対戦モードを設定（DBから取得して常に同期）
+  if (room.length > 0) {
     ctx.isAiGame = room[0].isAiGame ?? false
+    console.log(`[NEW-JOIN] Set isAiGame to ${ctx.isAiGame} from DB for room ${ctx.roomId}`)
   }
 
   // 役割を決定

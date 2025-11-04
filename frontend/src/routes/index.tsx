@@ -1,6 +1,14 @@
 import { createFileRoute } from "@tanstack/react-router"
+import {
+  Bot,
+  MessageCircleQuestion,
+  Sparkles,
+  Trophy,
+  Users,
+  Zap,
+} from "lucide-react"
 import { useState } from "react"
-import { Users, MessageCircleQuestion, Trophy, Sparkles } from "lucide-react"
+import { RoleSelectionDialog } from "../components/RoleSelectionDialog"
 import { Button } from "../components/ui/button"
 import {
   Card,
@@ -8,7 +16,6 @@ import {
   CardHeader,
   CardTitle,
 } from "../components/ui/card"
-import { RoleSelectionDialog } from "../components/RoleSelectionDialog"
 
 export const Route = createFileRoute("/")({ component: HomePage })
 
@@ -89,33 +96,118 @@ function HomePage() {
         </div>
       </section>
 
-      <section className="py-16 px-6 max-w-5xl mx-auto">
-        <Card className="bg-white border-gray-200 shadow-md">
-          <CardHeader>
-            <div className="flex items-center gap-3 mb-2">
-              <Users className="w-8 h-8 text-blue-600" />
-              <CardTitle className="text-gray-900 text-2xl">
-                プレイ人数
-              </CardTitle>
-            </div>
-            <CardDescription className="text-gray-700 text-lg">
-              <div className="space-y-2">
-                <p>
-                  <strong className="text-gray-900">2人以上</strong>でプレイ可能
-                </p>
-                <p>
-                  政治家役: <strong className="text-gray-900">1人</strong>
-                </p>
-                <p>
-                  探偵役: <strong className="text-gray-900">最大3人</strong>
-                </p>
-                <p className="text-sm text-gray-600">
-                  ※オンライン版では探偵役を3人までに制限しています
-                </p>
+      <section className="py-16 px-6 max-w-7xl mx-auto">
+        <div className="mb-10 text-center">
+          <div className="inline-flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-blue-50 to-purple-50 rounded-full border border-blue-200 mb-4">
+            <Zap className="w-4 h-4 text-blue-600" />
+            <span className="text-sm font-semibold text-blue-900">
+              AI搭載の最先端ゲーム体験
+            </span>
+          </div>
+          <h2 className="text-3xl font-bold text-gray-900 mb-3">
+            遊び方を選ぼう
+          </h2>
+          <p className="text-gray-600 text-lg">
+            1人でAI対戦、または友達とオンラインマッチ
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          {/* AI対戦 */}
+          <Card className="bg-gradient-to-br from-blue-50 to-purple-50 border-2 border-blue-300 shadow-lg hover:shadow-xl transition-all duration-300 relative overflow-hidden">
+            <div className="absolute top-0 right-0 w-32 h-32 bg-blue-200 rounded-full -mr-16 -mt-16 opacity-20"></div>
+            <CardHeader className="relative">
+              <div className="flex items-center gap-3 mb-3">
+                <div className="w-12 h-12 rounded-full bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center">
+                  <Bot className="w-7 h-7 text-white" />
+                </div>
+                <div>
+                  <CardTitle className="text-gray-900 text-2xl flex items-center gap-2">
+                    AI対戦
+                    <span className="inline-flex items-center gap-1 px-2 py-1 bg-blue-600 text-white text-xs font-bold rounded-full">
+                      <Sparkles className="w-3 h-3" />
+                      NEW
+                    </span>
+                  </CardTitle>
+                  <p className="text-sm text-gray-600 font-semibold mt-1">
+                    1人でプレイ可能
+                  </p>
+                </div>
               </div>
-            </CardDescription>
-          </CardHeader>
-        </Card>
+              <CardDescription className="text-gray-700 text-base space-y-3">
+                <p className="font-medium">最先端の生成AIと対戦できます</p>
+                <div className="space-y-2 text-sm">
+                  <p className="flex items-start gap-2">
+                    <span className="text-blue-600 font-bold">•</span>
+                    <span>
+                      <strong className="text-gray-900">
+                        探偵 vs AI政治家
+                      </strong>
+                      ：AIの回答から真実を見抜け
+                    </span>
+                  </p>
+                  <p className="flex items-start gap-2">
+                    <span className="text-blue-600 font-bold">•</span>
+                    <span>
+                      <strong className="text-gray-900">
+                        政治家 vs AI探偵
+                      </strong>
+                      ：AIの鋭い質問をかわせ
+                    </span>
+                  </p>
+                </div>
+                <div className="pt-2 border-t border-blue-200">
+                  <p className="text-xs text-gray-600">
+                    💡 待ち時間なし、いつでもすぐに対戦開始
+                  </p>
+                </div>
+              </CardDescription>
+            </CardHeader>
+          </Card>
+
+          {/* オンラインマッチ */}
+          <Card className="bg-white border-2 border-gray-200 shadow-md hover:shadow-lg transition-all duration-300">
+            <CardHeader>
+              <div className="flex items-center gap-3 mb-3">
+                <div className="w-12 h-12 rounded-full bg-blue-100 flex items-center justify-center">
+                  <Users className="w-7 h-7 text-blue-600" />
+                </div>
+                <div>
+                  <CardTitle className="text-gray-900 text-2xl">
+                    オンラインマッチ
+                  </CardTitle>
+                  <p className="text-sm text-gray-600 font-semibold mt-1">
+                    2人以上でプレイ
+                  </p>
+                </div>
+              </div>
+              <CardDescription className="text-gray-700 text-base space-y-3">
+                <p className="font-medium">友達と一緒にリアルタイムで対戦</p>
+                <div className="space-y-2 text-sm">
+                  <p className="flex items-start gap-2">
+                    <span className="text-blue-600 font-bold">•</span>
+                    <span>
+                      政治家役：<strong className="text-gray-900">1人</strong>
+                    </span>
+                  </p>
+                  <p className="flex items-start gap-2">
+                    <span className="text-blue-600 font-bold">•</span>
+                    <span>
+                      探偵役：
+                      <strong className="text-gray-900">1〜3人</strong>
+                    </span>
+                  </p>
+                </div>
+                <div className="pt-2 border-t border-gray-200">
+                  <p className="text-xs text-gray-600">
+                    💡
+                    部屋を作成してパスワードを共有、またはマッチングで対戦相手を探す
+                  </p>
+                </div>
+              </CardDescription>
+            </CardHeader>
+          </Card>
+        </div>
       </section>
     </div>
   )

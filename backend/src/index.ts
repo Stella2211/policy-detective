@@ -25,15 +25,6 @@ import {
   startGame,
 } from "./routes/rooms"
 
-// Games routes
-import {
-  createGame,
-  getGame,
-  getGameQuestions,
-  getGames,
-  updateGame,
-} from "./routes/games"
-
 // Auth routes
 import {
   cleanupAuthCodes,
@@ -46,8 +37,7 @@ import {
 import {
   createLog,
   deleteAdminRoom,
-  getAdminGameDetail,
-  getAdminGames,
+  getAdminRoomDetail,
   getAdminRooms,
   getLogs,
   getStats,
@@ -80,12 +70,6 @@ const routes = app
   .get("/rooms/:id", ...getRoom)
   .post("/rooms/:id/start-game", ...startGame)
   .delete("/rooms/:id", ...deleteRoom)
-  // Games endpoints
-  .get("/games", ...getGames)
-  .post("/games", ...createGame)
-  .get("/games/:id", ...getGame)
-  .put("/games/:id", ...updateGame)
-  .get("/games/:id/questions", ...getGameQuestions)
   // Auth endpoints (未保護)
   .post("/auth/request-code", ...requestAuthCode)
   .post("/auth/verify-code", ...verifyAuthCode)
@@ -95,9 +79,8 @@ const routes = app
   .get("/admin/stats", ...getStats)
   .get("/admin/logs", ...getLogs)
   .post("/admin/logs", ...createLog)
-  .get("/admin/games", ...getAdminGames)
-  .get("/admin/games/:id", ...getAdminGameDetail)
   .get("/admin/rooms", ...getAdminRooms)
+  .get("/admin/rooms/:roomId", ...getAdminRoomDetail)
   .post("/admin/rooms/stop-matching", ...stopMatching)
   .delete("/admin/rooms/:roomId", ...deleteAdminRoom)
   .post("/admin/cards", ...createCard)

@@ -22,26 +22,6 @@ export const getStats = factory.createHandlers(async (c) => {
     .where(eq(schema.cards.isActive, true))
     .then((result) => result[0]?.count ?? 0)
 
-  // ゲームの総数
-  const totalGames = await db
-    .select({ count: count() })
-    .from(schema.games)
-    .then((result) => result[0]?.count ?? 0)
-
-  // 探偵の勝利数
-  const detectiveWins = await db
-    .select({ count: count() })
-    .from(schema.games)
-    .where(eq(schema.games.result, "detective_win"))
-    .then((result) => result[0]?.count ?? 0)
-
-  // 政治家の勝利数
-  const politicianWins = await db
-    .select({ count: count() })
-    .from(schema.games)
-    .where(eq(schema.games.result, "politician_win"))
-    .then((result) => result[0]?.count ?? 0)
-
   // ルームの総数
   const totalRooms = await db
     .select({ count: count() })
@@ -57,29 +37,41 @@ export const getStats = factory.createHandlers(async (c) => {
     )
     .then((result) => result[0]?.count ?? 0)
 
-  // 平均質問回数
-  const avgQuestions = await db
-    .select({
-      avg: sql<number>`AVG(${schema.games.questionsCount})`,
-    })
-    .from(schema.games)
-    .where(sql`${schema.games.result} IS NOT NULL`)
-    .then((result) => result[0]?.avg ?? 0)
+  // 終了したルーム数
+  const finishedRooms = await db
+    .select({ count: count() })
+    .from(schema.rooms)
+    .where(eq(schema.rooms.status, "finished"))
+    .then((result) => result[0]?.count ?? 0)
+
+  // 探偵の勝利数
+  const detectiveWins = await db
+    .select({ count: count() })
+    .from(schema.rooms)
+    .where(eq(schema.rooms.result, "detective_win"))
+    .then((result) => result[0]?.count ?? 0)
+
+  // 政治家の勝利数
+  const politicianWins = await db
+    .select({ count: count() })
+    .from(schema.rooms)
+    .where(eq(schema.rooms.result, "politician_win"))
+    .then((result) => result[0]?.count ?? 0)
 
   return c.json({
     cards: {
       total: totalCards,
       active: activeCards,
     },
-    games: {
-      total: totalGames,
-      detectiveWins,
-      politicianWins,
-      avgQuestions: Math.round(avgQuestions * 100) / 100,
-    },
     rooms: {
       total: totalRooms,
       active: activeRooms,
+      finished: finishedRooms,
+    },
+    games: {
+      total: finishedRooms, // 完了したルーム = ゲーム数
+      detectiveWins,
+      politicianWins,
     },
   })
 })

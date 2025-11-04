@@ -4,5 +4,6 @@
  */
 
 export { getAdminRooms } from "./get-rooms"
+export { getAdminRoomDetail } from "./get-room-detail"
 export { stopMatching } from "./stop-matching"
 export { deleteAdminRoom } from "./delete-room"

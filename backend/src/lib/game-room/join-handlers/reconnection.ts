@@ -7,6 +7,9 @@ import {
 } from "../message-sender"
 import { updateSessionInDB } from "../session-db"
 import { cancelTimerIfNeeded, updatePlayerIdInGameState } from "./helpers"
+import { drizzle } from "drizzle-orm/d1"
+import * as schema from "../../../db/schema"
+import { eq } from "drizzle-orm"
 
 /**
  * 再接続を処理
@@ -18,6 +21,19 @@ export async function handleReconnection(
   message: JoinMessage,
   socket: WebSocket,
 ): Promise<void> {
+  // AI対戦モードを設定（DBから取得して常に同期）
+  const db = drizzle(ctx.env.policy_detective_db, { schema })
+  const room = await db
+    .select()
+    .from(schema.rooms)
+    .where(eq(schema.rooms.id, ctx.roomId))
+    .limit(1)
+
+  if (room.length > 0) {
+    ctx.isAiGame = room[0].isAiGame ?? false
+    console.log(`[RECONNECTION] Set isAiGame to ${ctx.isAiGame} from DB for room ${ctx.roomId}`)
+  }
+
   // 古い接続を切断
   try {
     existingSession.session.socket.close()

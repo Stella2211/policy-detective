@@ -29,8 +29,6 @@ describe("Admin Rooms API", () => {
     db = drizzle(env.policy_detective_db, { schema })
 
     // テーブルをクリーンアップ（依存関係の順に削除）
-    await db.delete(schema.questions)
-    await db.delete(schema.games)
     await db.delete(schema.playerSessions)
     await db.delete(schema.roomCards)
     await db.delete(schema.rooms)
@@ -94,6 +92,9 @@ describe("Admin Rooms API", () => {
       expect(response.status).toBe(200)
 
       const result = await response.json()
+      if ("error" in result) {
+        throw new Error(`Unexpected error: ${result.error}`)
+      }
       expect(result.success).toBe(true)
       expect(result.roomId).toBe("matching-room")
 
@@ -116,6 +117,9 @@ describe("Admin Rooms API", () => {
       expect(response.status).toBe(404)
 
       const result = await response.json()
+      if ("success" in result) {
+        throw new Error("Expected error response")
+      }
       expect(result.error).toBe("ルームが見つかりません")
     })
   })
@@ -134,7 +138,7 @@ describe("Admin Rooms API", () => {
         maxPlayers: 3,
       })
 
-      // カードを作成（ゲームに必要）
+      // カードを作成
       const card = await db
         .insert(schema.cards)
         .values({
@@ -142,26 +146,6 @@ describe("Admin Rooms API", () => {
           description: "Test Description",
         })
         .returning()
-
-      // ゲームを作成
-      const game = await db
-        .insert(schema.games)
-        .values({
-          id: "test-game",
-          roomId,
-          selectedCardId: card[0].id,
-          detectivePlayerIds: JSON.stringify(["player1"]),
-        })
-        .returning()
-
-      // 質問を作成
-      await db.insert(schema.questions).values({
-        id: "test-question",
-        gameId: game[0].id,
-        questionNumber: 1,
-        questionText: "Test question?",
-        askerPlayerId: "player1",
-      })
 
       // プレイヤーセッションを作成
       await db.insert(schema.playerSessions).values({
@@ -184,27 +168,18 @@ describe("Admin Rooms API", () => {
       expect(response.status).toBe(200)
 
       const result = await response.json()
+      if ("error" in result) {
+        throw new Error(`Unexpected error: ${result.error}`)
+      }
       expect(result.success).toBe(true)
       expect(result.roomId).toBe(roomId)
 
-      // 関連データが削除されたことを確認
+      // 関連データが削除されたことを確認（CASCADE DELETEにより）
       const remainingRooms = await db
         .select()
         .from(schema.rooms)
         .where(eq(schema.rooms.id, roomId))
       expect(remainingRooms).toHaveLength(0)
-
-      const remainingGames = await db
-        .select()
-        .from(schema.games)
-        .where(eq(schema.games.roomId, roomId))
-      expect(remainingGames).toHaveLength(0)
-
-      const remainingQuestions = await db
-        .select()
-        .from(schema.questions)
-        .where(eq(schema.questions.gameId, game[0].id))
-      expect(remainingQuestions).toHaveLength(0)
 
       const remainingSessions = await db
         .select()
@@ -227,11 +202,14 @@ describe("Admin Rooms API", () => {
       expect(response.status).toBe(404)
 
       const result = await response.json()
+      if ("success" in result) {
+        throw new Error("Expected error response")
+      }
       expect(result.error).toBe("ルームが見つかりません")
     })
 
-    it("should handle rooms with no games gracefully", async () => {
-      // ゲームのないルームを作成
+    it("should handle rooms with no related data gracefully", async () => {
+      // 関連データのないルームを作成
       await db.insert(schema.rooms).values({
         id: "empty-room",
         name: "Empty Room",
@@ -247,6 +225,9 @@ describe("Admin Rooms API", () => {
       expect(response.status).toBe(200)
 
       const result = await response.json()
+      if ("error" in result) {
+        throw new Error(`Unexpected error: ${result.error}`)
+      }
       expect(result.success).toBe(true)
     })
   })

@@ -12,6 +12,9 @@ import {
   sendError,
   sendToPlayer,
 } from "./message-sender"
+import { createDb } from "../database"
+import { eq } from "drizzle-orm"
+import * as schema from "../../db/schema"
 
 /**
  * マッチング終了を処理
@@ -257,6 +260,21 @@ export async function handleGuess(
   ctx.gameState.guessedCardId = message.cardId
   ctx.gameState.status = "finished"
   await ctx.persistGameState()
+
+  // DBのroomsテーブルを更新（結果を保存）
+  try {
+    const db = createDb(ctx.env.policy_detective_db)
+    await db
+      .update(schema.rooms)
+      .set({
+        status: "finished",
+        result: ctx.gameState.result,
+        closedAt: new Date(),
+      })
+      .where(eq(schema.rooms.id, ctx.roomId))
+  } catch (error) {
+    console.error("Failed to update room result:", error)
+  }
 
   // 全員に結果を通知
   broadcast(ctx, {

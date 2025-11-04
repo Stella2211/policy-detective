@@ -98,6 +98,16 @@ export class GameRoom extends DurableObject {
       return await this.handleAdminDisband()
     }
 
+    // 管理者からのゲーム状態取得リクエストを処理
+    if (pathname === "/admin-get-state" && request.method === "GET") {
+      return new Response(
+        JSON.stringify({ gameState: this.gameState }),
+        {
+          headers: { "Content-Type": "application/json" },
+        },
+      )
+    }
+
     // WebSocketアップグレードのチェック
     const upgradeHeader = request.headers.get("Upgrade")
     if (!upgradeHeader || upgradeHeader !== "websocket") {

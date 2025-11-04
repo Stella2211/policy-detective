@@ -8,7 +8,7 @@ import {
   CardHeader,
   CardTitle,
 } from "../components/ui/card"
-import { BarChart3, CreditCard, GamepadIcon, TrendingUp } from "lucide-react"
+import { BarChart3, DoorOpen, Target, TrendingUp } from "lucide-react"
 
 export const Route = createFileRoute("/")({ component: Dashboard })
 
@@ -57,70 +57,74 @@ function Dashboard() {
           <Card>
             <CardHeader className="flex flex-row items-center justify-between pb-2">
               <CardTitle className="text-sm font-medium text-gray-600">
-                総カード数
+                総ルーム数
               </CardTitle>
-              <CreditCard className="h-4 w-4 text-gray-400" />
+              <DoorOpen className="h-4 w-4 text-gray-400" />
             </CardHeader>
             <CardContent>
               <div className="text-2xl font-bold">
-                {stats?.cards.total ?? 0}
+                {stats?.rooms.total ?? 0}
               </div>
-              <p className="text-xs text-gray-500 mt-1">
-                アクティブ: {stats?.cards.active ?? 0}
-              </p>
+              <p className="text-xs text-gray-500 mt-1">作成されたルーム</p>
             </CardContent>
           </Card>
 
           <Card>
             <CardHeader className="flex flex-row items-center justify-between pb-2">
               <CardTitle className="text-sm font-medium text-gray-600">
-                総ゲーム数
-              </CardTitle>
-              <GamepadIcon className="h-4 w-4 text-gray-400" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold">
-                {stats?.games.total ?? 0}
-              </div>
-              <p className="text-xs text-gray-500 mt-1">完了したゲーム</p>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between pb-2">
-              <CardTitle className="text-sm font-medium text-gray-600">
-                探偵勝利率
-              </CardTitle>
-              <TrendingUp className="h-4 w-4 text-gray-400" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold">
-                {stats?.games.total
-                  ? Math.round(
-                      (stats.games.detectiveWins / stats.games.total) * 100,
-                    )
-                  : 0}
-                %
-              </div>
-              <p className="text-xs text-gray-500 mt-1">
-                {stats?.games.detectiveWins ?? 0} / {stats?.games.total ?? 0}{" "}
-                勝利
-              </p>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between pb-2">
-              <CardTitle className="text-sm font-medium text-gray-600">
-                平均質問回数
+                完了ゲーム数
               </CardTitle>
               <BarChart3 className="h-4 w-4 text-gray-400" />
             </CardHeader>
             <CardContent>
               <div className="text-2xl font-bold">
-                {stats?.games.avgQuestions ?? 0}
+                {stats?.games.total ?? 0}
               </div>
-              <p className="text-xs text-gray-500 mt-1">質問/ゲーム</p>
+              <p className="text-xs text-gray-500 mt-1">終了したゲーム</p>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between pb-2">
+              <CardTitle className="text-sm font-medium text-gray-600">
+                探偵勝利
+              </CardTitle>
+              <Target className="h-4 w-4 text-blue-400" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold text-blue-600">
+                {stats?.games.detectiveWins ?? 0}
+              </div>
+              <p className="text-xs text-gray-500 mt-1">
+                {stats?.games.total
+                  ? Math.round(
+                      (stats.games.detectiveWins / stats.games.total) * 100,
+                    )
+                  : 0}
+                % 勝率
+              </p>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between pb-2">
+              <CardTitle className="text-sm font-medium text-gray-600">
+                政治家勝利
+              </CardTitle>
+              <TrendingUp className="h-4 w-4 text-green-400" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold text-green-600">
+                {stats?.games.politicianWins ?? 0}
+              </div>
+              <p className="text-xs text-gray-500 mt-1">
+                {stats?.games.total
+                  ? Math.round(
+                      (stats.games.politicianWins / stats.games.total) * 100,
+                    )
+                  : 0}
+                % 勝率
+              </p>
             </CardContent>
           </Card>
         </div>
@@ -182,23 +186,49 @@ function Dashboard() {
           <Card>
             <CardHeader>
               <CardTitle>ルーム統計</CardTitle>
-              <CardDescription>現在のルーム状況</CardDescription>
+              <CardDescription>ルームの状態別集計</CardDescription>
             </CardHeader>
             <CardContent>
               <div className="space-y-4">
-                <div className="flex items-center justify-between">
-                  <span className="text-sm font-medium">総ルーム数</span>
-                  <span className="text-2xl font-bold">
-                    {stats?.rooms.total ?? 0}
-                  </span>
+                <div>
+                  <div className="flex items-center justify-between mb-2">
+                    <span className="text-sm font-medium">アクティブ</span>
+                    <span className="text-sm text-gray-500">
+                      {stats?.rooms.active ?? 0}
+                    </span>
+                  </div>
+                  <div className="w-full bg-gray-200 rounded-full h-2">
+                    <div
+                      className="bg-blue-600 h-2 rounded-full"
+                      style={{
+                        width: `${
+                          stats?.rooms.total
+                            ? (stats.rooms.active / stats.rooms.total) * 100
+                            : 0
+                        }%`,
+                      }}
+                    />
+                  </div>
                 </div>
-                <div className="flex items-center justify-between">
-                  <span className="text-sm font-medium">
-                    アクティブなルーム
-                  </span>
-                  <span className="text-2xl font-bold text-green-600">
-                    {stats?.rooms.active ?? 0}
-                  </span>
+                <div>
+                  <div className="flex items-center justify-between mb-2">
+                    <span className="text-sm font-medium">完了</span>
+                    <span className="text-sm text-gray-500">
+                      {stats?.rooms.finished ?? 0}
+                    </span>
+                  </div>
+                  <div className="w-full bg-gray-200 rounded-full h-2">
+                    <div
+                      className="bg-green-600 h-2 rounded-full"
+                      style={{
+                        width: `${
+                          stats?.rooms.total
+                            ? (stats.rooms.finished / stats.rooms.total) * 100
+                            : 0
+                        }%`,
+                      }}
+                    />
+                  </div>
                 </div>
               </div>
             </CardContent>
