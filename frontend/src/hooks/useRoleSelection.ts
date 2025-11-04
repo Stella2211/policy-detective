@@ -31,14 +31,16 @@ export interface UseRoleSelectionReturn {
   handleSubmit: () => Promise<void>
 }
 
-export function useRoleSelection(): UseRoleSelectionReturn {
+export function useRoleSelection(
+  initialAiMode = false,
+): UseRoleSelectionReturn {
   const navigate = useNavigate()
   const [displayName, setDisplayName] = useState("")
   const [role, setRole] = useState<Role | null>(null)
   const [withPassword, setWithPassword] = useState(false)
   const [detectiveMode, setDetectiveMode] = useState<DetectiveMode>("random")
   const [password, setPassword] = useState("")
-  const [isAiMode, setIsAiMode] = useState(false)
+  const [isAiMode, setIsAiMode] = useState(initialAiMode)
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState("")
 

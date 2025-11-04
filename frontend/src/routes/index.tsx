@@ -21,6 +21,12 @@ export const Route = createFileRoute("/")({ component: HomePage })
 
 function HomePage() {
   const [isDialogOpen, setIsDialogOpen] = useState(false)
+  const [selectedMode, setSelectedMode] = useState<"ai" | "online">("online")
+
+  const handleModeSelect = (mode: "ai" | "online") => {
+    setSelectedMode(mode)
+    setIsDialogOpen(true)
+  }
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-gray-50 via-white to-gray-50">
@@ -51,7 +57,11 @@ function HomePage() {
         </div>
       </section>
 
-      <RoleSelectionDialog open={isDialogOpen} onOpenChange={setIsDialogOpen} />
+      <RoleSelectionDialog
+        open={isDialogOpen}
+        onOpenChange={setIsDialogOpen}
+        initialMode={selectedMode}
+      />
 
       <section className="py-16 px-6 max-w-7xl mx-auto">
         <h2 className="text-3xl font-bold text-gray-900 text-center mb-12">
@@ -114,7 +124,10 @@ function HomePage() {
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {/* AI対戦 */}
-          <Card className="bg-gradient-to-br from-blue-50 to-purple-50 border-2 border-blue-300 shadow-lg hover:shadow-xl transition-all duration-300 relative overflow-hidden">
+          <Card
+            className="bg-gradient-to-br from-blue-50 to-purple-50 border-2 border-blue-300 shadow-lg hover:shadow-xl transition-all duration-300 relative overflow-hidden cursor-pointer"
+            onClick={() => handleModeSelect("ai")}
+          >
             <div className="absolute top-0 right-0 w-32 h-32 bg-blue-200 rounded-full -mr-16 -mt-16 opacity-20"></div>
             <CardHeader className="relative">
               <div className="flex items-center gap-3 mb-3">
@@ -166,7 +179,10 @@ function HomePage() {
           </Card>
 
           {/* オンラインマッチ */}
-          <Card className="bg-white border-2 border-gray-200 shadow-md hover:shadow-lg transition-all duration-300">
+          <Card
+            className="bg-white border-2 border-gray-200 shadow-md hover:shadow-lg transition-all duration-300 cursor-pointer"
+            onClick={() => handleModeSelect("online")}
+          >
             <CardHeader>
               <div className="flex items-center gap-3 mb-3">
                 <div className="w-12 h-12 rounded-full bg-blue-100 flex items-center justify-center">
