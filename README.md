@@ -54,12 +54,13 @@
   - 🤖 Google Gemini 2.0 Flash API（実装済み） - AI対戦機能
   - 🎯 [Vercel AI SDK](https://sdk.vercel.ai/) - 構造化出力によるAI応答生成
 
-- **画像ホスティング（images/）**（実装済み）
+- **画像ホスティング（images/）**（2025-11-04リファクタリング済み）
   - 🔥 [Hono](https://hono.dev/) - 軽量なAPIサーバー
   - 📦 Cloudflare R2 - オブジェクトストレージ（カード画像保存）
   - ☁️ Cloudflare Workers - エッジコンピューティング
   - 🖼️ 画像アップロード（5MB制限、PNG/JPG/WEBP/GIF対応）
   - 🔐 ユニークなファイルキー生成（nanoid使用）
+  - 🏗️ backendと同じfactory構造（1ファイル1エンドポイント、完全な型安全性）
 
 - **開発環境**
   - 🐰 [Bun](https://bun.com) - 高速なJavaScriptランタイム
@@ -213,9 +214,12 @@ bun run dev
 │   ├── .env.example       # 環境変数サンプル
 │   └── package.json
 │
-├── images/                # 画像ホスティングサーバー
+├── images/                # 画像ホスティングサーバー（2025-11-04リファクタリング済み）
 │   ├── src/
-│   │   └── index.ts       # Cloudflare R2連携API
+│   │   ├── index.ts       # Honoアプリケーションのエントリー
+│   │   ├── lib/           # 共通ライブラリ（factory、types）
+│   │   ├── routes/        # エンドポイント別のハンドラー（get-root、upload、get-image）
+│   │   └── schemas/       # Zodバリデーションスキーマ
 │   ├── wrangler.jsonc     # Cloudflare Workers設定
 │   └── package.json
 │

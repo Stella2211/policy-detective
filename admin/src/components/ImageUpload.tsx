@@ -1,43 +1,15 @@
 import { Upload, X, Loader2 } from "lucide-react"
 import { useCallback, useState } from "react"
 import { Button } from "./ui/button"
+import { getImagesBaseUrl } from "../lib/images"
+import { validateImageFile } from "../lib/validation"
+import { isErrorResponse, isUploadResponse } from "../lib/type-guards"
 
 interface ImageUploadProps {
   imageUrl?: string | null
   onUpload: (key: string) => void
   onRemove: () => void
 }
-
-interface UploadResponse {
-  key: string
-}
-
-interface ErrorResponse {
-  error?: string
-  message?: string
-}
-
-function isErrorResponse(obj: unknown): obj is ErrorResponse {
-  return (
-    typeof obj === "object" &&
-    obj !== null &&
-    ("error" in obj || "message" in obj)
-  )
-}
-
-function isUploadResponse(obj: unknown): obj is UploadResponse {
-  return (
-    typeof obj === "object" &&
-    obj !== null &&
-    "key" in obj &&
-    typeof (obj as UploadResponse).key === "string"
-  )
-}
-
-const IMAGES_BASE_URL =
-  import.meta.env.MODE === "production"
-    ? "https://images.policy-detective.starry-night.dev"
-    : "http://localhost:3002"
 
 export function ImageUpload({
   imageUrl,
@@ -53,27 +25,12 @@ export function ImageUpload({
     setError(null)
 
     try {
-      // ファイルサイズチェック
-      const maxSize = 5 * 1024 * 1024 // 5MB
-      if (file.size > maxSize) {
-        throw new Error("ファイルサイズが大きすぎます（最大5MB）")
-      }
-
-      // 画像形式チェック
-      const allowedTypes = [
-        "image/jpeg",
-        "image/png",
-        "image/webp",
-        "image/gif",
-      ]
-      if (!allowedTypes.includes(file.type)) {
-        throw new Error("サポートされていないファイル形式です")
-      }
+      validateImageFile(file)
 
       const formData = new FormData()
       formData.append("file", file)
 
-      const response = await fetch(`${IMAGES_BASE_URL}/upload`, {
+      const response = await fetch(`${getImagesBaseUrl()}/upload`, {
         method: "POST",
         body: formData,
       })

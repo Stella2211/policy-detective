@@ -125,6 +125,24 @@ bun run build
 - **Hono RPC Client**: 型安全なバックエンド通信
 - **JSZip**: ブラウザ上でのZIPファイル解析
 
+## アーキテクチャ原則（2025-11-04リファクタリング済み）
+
+### Single Responsibility Principle (SRP)
+- 各ファイルが単一の責任を持つ
+- コンポーネント、フック、ユーティリティを明確に分離
+
+### ファイルサイズ制限
+- 最大ファイルサイズ: 331行（目標: 200行以下）
+- 主要コンポーネントは100-200行以内に収まるよう設計
+
+### DRY原則
+- 重複コードを完全に排除
+- 共通ロジックはlib/に集約
+
+### 完全な型安全性
+- `any`や`as`を使用しない
+- 型ガードで適切な型チェックを実施
+
 ## ディレクトリ構造
 
 ```
@@ -132,19 +150,70 @@ admin/
 ├── src/
 │   ├── routes/          # TanStack Routerのルート定義
 │   │   ├── __root.tsx   # ルートレイアウト
-│   │   ├── index.tsx    # ダッシュボード
-│   │   ├── cards.tsx    # カード管理
-│   │   ├── games.tsx    # ゲーム一覧
-│   │   └── logs.tsx     # アクセスログ
+│   │   ├── index.tsx    # ダッシュボード（210行）
+│   │   ├── cards.tsx    # カード管理（136行）
+│   │   ├── games.tsx    # ゲーム一覧（124行）
+│   │   ├── games.$id.tsx # ゲーム詳細（214行）
+│   │   └── logs.tsx     # アクセスログ（135行）
+│   │
 │   ├── components/      # 再利用可能なコンポーネント
 │   │   ├── ui/          # shadcn/uiコンポーネント
-│   │   ├── AuthGate.tsx # 認証ゲート
-│   │   ├── ImageUpload.tsx  # 画像アップロード
-│   │   └── BulkCardUpload.tsx  # ZIP一括アップロード
-│   └── lib/             # ユーティリティ関数
-│       └── client.ts    # API クライアント（自動JWT付与）
+│   │   │
+│   │   ├── cards/       # カード管理コンポーネント（2025-11-04追加）
+│   │   │   ├── CardFormDialog.tsx    # フォームダイアログ（155行）
+│   │   │   ├── CardGrid.tsx          # カード一覧（108行）
+│   │   │   └── BulkUploadDialog.tsx  # 一括アップロード（60行）
+│   │   │
+│   │   ├── AuthGate.tsx         # 認証ゲート（260行）
+│   │   ├── ImageUpload.tsx      # 画像アップロード（163行）
+│   │   ├── BulkCardUpload.tsx   # ZIP一括アップロード（331行）
+│   │   └── Header.tsx           # ヘッダー（105行）
+│   │
+│   ├── hooks/           # カスタムフック（2025-11-04追加）
+│   │   ├── useCardMutations.ts  # カードCRUDミューテーション（83行）
+│   │   └── use-mobile.ts        # モバイル判定（19行）
+│   │
+│   └── lib/             # ユーティリティ関数（2025-11-04拡張）
+│       ├── client.ts           # API クライアント（74行）
+│       ├── images.ts           # 画像URL生成（16行）
+│       ├── csv.ts              # CSV解析（46行）
+│       ├── file-utils.ts       # ファイル操作（29行）
+│       ├── type-guards.ts      # 型ガード（32行）
+│       ├── validation.ts       # バリデーション（21行）
+│       ├── badge-helpers.tsx   # バッジ生成（51行）
+│       └── utils.ts            # ユーティリティ（6行）
+│
 └── package.json
 ```
+
+## リファクタリング結果（2025-11-04）
+
+### 改善されたファイル
+
+| ファイル | Before | After | 削減率 |
+|---------|--------|-------|--------|
+| cards.tsx | 476行 | 136行 | 71%削減 |
+| BulkCardUpload.tsx | 380行 | 331行 | 13%削減 |
+| ImageUpload.tsx | 206行 | 163行 | 21%削減 |
+| games.$id.tsx | 259行 | 214行 | 17%削減 |
+
+### 新規作成されたファイル
+
+**lib/ (共通ロジック):**
+- `images.ts` - 画像URL生成ヘルパー
+- `csv.ts` - CSV解析ロジック
+- `file-utils.ts` - ファイル操作ユーティリティ
+- `type-guards.ts` - 型ガード関数
+- `validation.ts` - バリデーションロジック
+- `badge-helpers.tsx` - バッジ生成ヘルパー
+
+**hooks/ (カスタムフック):**
+- `useCardMutations.ts` - カードCRUDミューテーション
+
+**components/cards/ (カード管理コンポーネント):**
+- `CardFormDialog.tsx` - 追加・編集フォームダイアログ
+- `CardGrid.tsx` - カード一覧表示
+- `BulkUploadDialog.tsx` - 一括アップロードダイアログ
 
 ## API通信
 

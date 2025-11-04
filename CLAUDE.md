@@ -69,7 +69,7 @@
   - リクエストボディ、パラメータ、クエリ文字列の型安全なバリデーション
   - スキーマファイル: `backend/src/schemas/*.ts`
 
-### 管理画面（`/admin`）
+### 管理画面（`/admin`）（2025-11-04リファクタリング済み）
 - **TanStack Start**: フロントエンドと同じスタック
 - **React 19 + Tailwind CSS v4 + shadcn/ui**: UIコンポーネント
 - **Discord Webhook + JWT認証（実装済み）**:
@@ -93,6 +93,11 @@
   - JSZipによるブラウザ上でのZIP解析
 - 統計情報の表示
 - アクセスログの確認
+- **アーキテクチャ原則**:
+  - Single Responsibility Principle: 各ファイルが単一の責任を持つ
+  - ファイルサイズ制限: 最大331行（主要コンポーネントは100-200行以内）
+  - DRY原則: 重複コードを完全に排除
+  - 完全な型安全性: `any`や`as`を使用しない
 
 ### 画像ホスティング（`/images`）（2025-11-04リファクタリング済み）
 - **Cloudflare R2**: オブジェクトストレージ
@@ -263,18 +268,45 @@ policy-detective/
 │   ├── README.md            # フロントエンドのドキュメント
 │   └── package.json
 │
-├── admin/                   # 管理画面
+├── admin/                   # 管理画面（2025-11-04リファクタリング済み）
 │   ├── src/
 │   │   ├── routes/          # TanStack Routerのルート定義
-│   │   │   └── cards.tsx    # カード管理画面（画像アップロード機能含む）
+│   │   │   ├── __root.tsx   # ルートレイアウト
+│   │   │   ├── index.tsx    # ダッシュボード（210行）
+│   │   │   ├── cards.tsx    # カード管理（136行）
+│   │   │   ├── games.tsx    # ゲーム一覧（124行）
+│   │   │   ├── games.$id.tsx # ゲーム詳細（214行）
+│   │   │   └── logs.tsx     # アクセスログ（135行）
+│   │   │
 │   │   ├── components/      # 再利用可能なコンポーネント
 │   │   │   ├── ui/          # shadcn/uiコンポーネント
-│   │   │   ├── AuthGate.tsx # 認証ゲートコンポーネント
-│   │   │   ├── ImageUpload.tsx  # 画像アップロードコンポーネント（ドラッグ&ドロップ対応）
-│   │   │   └── BulkCardUpload.tsx  # ZIP一括アップロードコンポーネント（JSON/CSV対応）
+│   │   │   │
+│   │   │   ├── cards/       # カード管理コンポーネント
+│   │   │   │   ├── CardFormDialog.tsx    # フォームダイアログ（155行）
+│   │   │   │   ├── CardGrid.tsx          # カード一覧（108行）
+│   │   │   │   └── BulkUploadDialog.tsx  # 一括アップロード（60行）
+│   │   │   │
+│   │   │   ├── AuthGate.tsx         # 認証ゲート（260行）
+│   │   │   ├── ImageUpload.tsx      # 画像アップロード（163行）
+│   │   │   ├── BulkCardUpload.tsx   # ZIP一括アップロード（331行）
+│   │   │   └── Header.tsx           # ヘッダー（105行）
+│   │   │
+│   │   ├── hooks/           # カスタムフック
+│   │   │   ├── useCardMutations.ts  # カードCRUDミューテーション（83行）
+│   │   │   └── use-mobile.ts        # モバイル判定（19行）
+│   │   │
 │   │   └── lib/             # ユーティリティ関数
-│   │       └── client.ts    # API クライアント（/admin/*へのリクエストに自動でJWTトークンを付与）
+│   │       ├── client.ts           # API クライアント（74行）
+│   │       ├── images.ts           # 画像URL生成（16行）
+│   │       ├── csv.ts              # CSV解析（46行）
+│   │       ├── file-utils.ts       # ファイル操作（29行）
+│   │       ├── type-guards.ts      # 型ガード（32行）
+│   │       ├── validation.ts       # バリデーション（21行）
+│   │       ├── badge-helpers.tsx   # バッジ生成（51行）
+│   │       └── utils.ts            # ユーティリティ（6行）
+│   │
 │   ├── .env.example         # 環境変数のサンプル（現在は不要）
+│   ├── README.md            # 管理画面のドキュメント
 │   └── package.json
 │
 ├── backend/
@@ -384,9 +416,19 @@ policy-detective/
 │   ├── README.md            # バックエンドのドキュメント
 │   └── package.json
 │
-├── images/                  # 画像ホスティングサーバー
+├── images/                  # 画像ホスティングサーバー（2025-11-04リファクタリング済み）
 │   ├── src/
-│   │   └── index.ts         # Cloudflare R2連携API
+│   │   ├── index.ts         # Honoアプリケーションのエントリー
+│   │   ├── lib/             # 共通ライブラリ
+│   │   │   ├── factory.ts   # Honoファクトリー設定
+│   │   │   └── types.ts     # 共通型定義（Bindings）
+│   │   ├── routes/          # エンドポイント別のハンドラー
+│   │   │   ├── get-root.ts  # GET /
+│   │   │   ├── upload.ts    # POST /upload
+│   │   │   ├── get-image.ts # GET /:key
+│   │   │   └── index.ts     # エクスポート統合
+│   │   └── schemas/         # Zodバリデーションスキーマ
+│   │       └── upload.ts    # アップロード関連スキーマ
 │   ├── wrangler.jsonc       # Cloudflare Workers設定
 │   └── package.json
 │

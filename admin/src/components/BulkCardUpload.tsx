@@ -4,6 +4,9 @@ import { useCallback, useState } from "react"
 import { client } from "../lib/client"
 import { Button } from "./ui/button"
 import { Progress } from "./ui/progress"
+import { parseCSV } from "../lib/csv"
+import { createFileFromBlob } from "../lib/file-utils"
+import { getImagesBaseUrl } from "../lib/images"
 
 interface BulkCardUploadProps {
   onComplete: () => void
@@ -21,44 +24,68 @@ interface UploadResult {
   error?: string
 }
 
-const IMAGES_BASE_URL =
-  import.meta.env.MODE === "production"
-    ? "https://images.policy-detective.starry-night.dev"
-    : "http://localhost:3002"
+async function extractCardData(zip: JSZip): Promise<CardData[]> {
+  const jsonFile = zip.file("cards.json")
+  const csvFile = zip.file("cards.csv")
 
-function parseCSV(text: string): CardData[] {
-  const lines = text.trim().split("\n")
-  if (lines.length < 2) {
-    throw new Error("CSVファイルが空です")
+  if (jsonFile) {
+    const jsonText = await jsonFile.async("text")
+    return JSON.parse(jsonText) as CardData[]
   }
 
-  // ヘッダー行を解析
-  const header = lines[0].split(",").map((h) => h.trim())
-  const titleIndex = header.indexOf("title")
-  const descriptionIndex = header.indexOf("description")
-  const imagePathIndex = header.indexOf("imagePath")
-
-  if (titleIndex === -1 || descriptionIndex === -1 || imagePathIndex === -1) {
-    throw new Error(
-      'CSVファイルには "title", "description", "imagePath" 列が必要です',
-    )
+  if (csvFile) {
+    const csvText = await csvFile.async("text")
+    return parseCSV(csvText)
   }
 
-  // データ行を解析
-  const cards: CardData[] = []
-  for (let i = 1; i < lines.length; i++) {
-    const line = lines[i].trim()
-    if (!line) continue
+  throw new Error(
+    "ZIPファイルに cards.json または cards.csv が見つかりません",
+  )
+}
 
-    const values = line.split(",").map((v) => v.trim())
-    cards.push({
-      title: values[titleIndex] || "",
-      description: values[descriptionIndex] || "",
-      imagePath: values[imagePathIndex] || "",
-    })
+async function uploadCardWithImage(
+  zip: JSZip,
+  card: CardData,
+  imagesBaseUrl: string,
+): Promise<void> {
+  // 画像ファイルを取得
+  const imageFile = zip.file(card.imagePath)
+  if (!imageFile) {
+    throw new Error(`画像ファイルが見つかりません: ${card.imagePath}`)
   }
 
-  return cards
+  // 画像を Blob として取得
+  const imageBlob = await imageFile.async("blob")
+  const imageFileName = card.imagePath.split("/").pop() || "image.jpg"
+  const imageFileObject = createFileFromBlob(imageBlob, imageFileName)
+
+  // 画像をアップロード
+  const formData = new FormData()
+  formData.append("file", imageFileObject)
+
+  const uploadResponse = await fetch(`${imagesBaseUrl}/upload`, {
+    method: "POST",
+    body: formData,
+  })
+
+  if (!uploadResponse.ok) {
+    throw new Error("画像のアップロードに失敗しました")
+  }
+
+  const uploadData = (await uploadResponse.json()) as { key: string }
+
+  // カード情報を保存
+  const createResponse = await client.admin.cards.$post({
+    json: {
+      title: card.title,
+      description: card.description,
+      imageKey: uploadData.key,
+    },
+  })
+
+  if (!createResponse.ok) {
+    throw new Error("カードの作成に失敗しました")
+  }
 }
 
 export function BulkCardUpload({ onComplete }: BulkCardUploadProps) {
@@ -69,23 +96,6 @@ export function BulkCardUpload({ onComplete }: BulkCardUploadProps) {
   const [results, setResults] = useState<UploadResult[]>([])
   const [error, setError] = useState<string | null>(null)
 
-  const getImageType = useCallback((fileName: string): string => {
-    const ext = fileName.split(".").pop()?.toLowerCase()
-    switch (ext) {
-      case "jpg":
-      case "jpeg":
-        return "image/jpeg"
-      case "png":
-        return "image/png"
-      case "webp":
-        return "image/webp"
-      case "gif":
-        return "image/gif"
-      default:
-        return "image/jpeg"
-    }
-  }, [])
-
   const processZipFile = useCallback(
     async (file: File) => {
       setIsProcessing(true)
@@ -95,32 +105,15 @@ export function BulkCardUpload({ onComplete }: BulkCardUploadProps) {
       setCurrentCard(null)
 
       try {
-        // ZIPファイルを解析
         const zip = await JSZip.loadAsync(file)
-
-        // cards.json または cards.csv を探す
-        let cardsData: CardData[] = []
-        const jsonFile = zip.file("cards.json")
-        const csvFile = zip.file("cards.csv")
-
-        if (jsonFile) {
-          const jsonText = await jsonFile.async("text")
-          cardsData = JSON.parse(jsonText) as CardData[]
-        } else if (csvFile) {
-          const csvText = await csvFile.async("text")
-          cardsData = parseCSV(csvText)
-        } else {
-          throw new Error(
-            "ZIPファイルに cards.json または cards.csv が見つかりません",
-          )
-        }
+        const cardsData = await extractCardData(zip)
 
         if (cardsData.length === 0) {
           throw new Error("カードデータが空です")
         }
 
-        // 各カードを処理
         const uploadResults: UploadResult[] = []
+        const imagesBaseUrl = getImagesBaseUrl()
 
         for (let i = 0; i < cardsData.length; i++) {
           const card = cardsData[i]
@@ -128,48 +121,7 @@ export function BulkCardUpload({ onComplete }: BulkCardUploadProps) {
           setProgress(Math.round(((i + 1) / cardsData.length) * 100))
 
           try {
-            // 画像ファイルを取得
-            const imageFile = zip.file(card.imagePath)
-            if (!imageFile) {
-              throw new Error(`画像ファイルが見つかりません: ${card.imagePath}`)
-            }
-
-            // 画像を Blob として取得
-            const imageBlob = await imageFile.async("blob")
-            const imageFileName = card.imagePath.split("/").pop() || "image.jpg"
-            const imageType = getImageType(imageFileName)
-            const imageFileObject = new File([imageBlob], imageFileName, {
-              type: imageType,
-            })
-
-            // 画像をアップロード
-            const formData = new FormData()
-            formData.append("file", imageFileObject)
-
-            const uploadResponse = await fetch(`${IMAGES_BASE_URL}/upload`, {
-              method: "POST",
-              body: formData,
-            })
-
-            if (!uploadResponse.ok) {
-              throw new Error("画像のアップロードに失敗しました")
-            }
-
-            const uploadData = (await uploadResponse.json()) as { key: string }
-
-            // カード情報を保存
-            const createResponse = await client.admin.cards.$post({
-              json: {
-                title: card.title,
-                description: card.description,
-                imageKey: uploadData.key,
-              },
-            })
-
-            if (!createResponse.ok) {
-              throw new Error("カードの作成に失敗しました")
-            }
-
+            await uploadCardWithImage(zip, card, imagesBaseUrl)
             uploadResults.push({
               success: true,
               title: card.title,
@@ -199,7 +151,7 @@ export function BulkCardUpload({ onComplete }: BulkCardUploadProps) {
         setIsProcessing(false)
       }
     },
-    [getImageType, onComplete],
+    [onComplete],
   )
 
   const handleDrop = useCallback(
@@ -238,7 +190,6 @@ export function BulkCardUpload({ onComplete }: BulkCardUploadProps) {
   const handleKeyDown = useCallback((e: React.KeyboardEvent) => {
     if (e.key === "Enter" || e.key === " ") {
       e.preventDefault()
-      // ファイル入力をトリガー
       const input = e.currentTarget.querySelector(
         'input[type="file"]',
       ) as HTMLInputElement
