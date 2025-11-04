@@ -6,7 +6,10 @@ import { broadcast, broadcastPlayersUpdate } from "../message-sender"
 /**
  * AI政治家を追加
  */
-export async function addAiPolitician(ctx: GameRoomContext): Promise<void> {
+export async function addAiPolitician(
+  ctx: GameRoomContext,
+  onAutoStart?: () => Promise<void>,
+): Promise<void> {
   const aiPlayerId = crypto.randomUUID()
   ctx.aiPoliticianId = aiPlayerId
 
@@ -42,12 +45,20 @@ export async function addAiPolitician(ctx: GameRoomContext): Promise<void> {
   })
 
   broadcastPlayersUpdate(ctx)
+
+  // AI対戦モードの場合、自動的にマッチングを終了
+  if (onAutoStart) {
+    await onAutoStart()
+  }
 }
 
 /**
  * AI探偵を追加
  */
-export async function addAiDetective(ctx: GameRoomContext): Promise<void> {
+export async function addAiDetective(
+  ctx: GameRoomContext,
+  onAutoStart?: () => Promise<void>,
+): Promise<void> {
   const aiPlayerId = crypto.randomUUID()
   ctx.aiDetectiveId = aiPlayerId
 
@@ -78,4 +89,9 @@ export async function addAiDetective(ctx: GameRoomContext): Promise<void> {
   })
 
   broadcastPlayersUpdate(ctx)
+
+  // AI対戦モードの場合、自動的にマッチングを終了
+  if (onAutoStart) {
+    await onAutoStart()
+  }
 }

@@ -367,7 +367,7 @@ WebSocket通信は、Cloudflare Durable Objectsを使用してリアルタイム
 
 ```
 matching
-  ↓ (政治家がカード選択)
+  ↓ (政治家がカード選択) ※AI対戦モードでは自動的にスキップ
 card_selecting
   ↓ (カード選択完了)
 questioning
@@ -375,7 +375,11 @@ questioning
 finished
 ```
 
-**重要**: カード選択後の状態は`"questioning"`であり、`"playing"`ではありません（`backend/src/durable-objects/GameRoom.ts:405`）。
+**重要**:
+- カード選択後の状態は`"questioning"`であり、`"playing"`ではありません（`backend/src/durable-objects/GameRoom.ts:405`）
+- **AI対戦モードでは、AIプレイヤー追加時に自動的にマッチングを終了してゲーム開始**
+  - ユーザーはマッチング画面を見ることなく、直接`card_selecting`状態に遷移
+  - `backend/src/lib/game-room/ai-players/setup.ts`の`addAiPolitician`/`addAiDetective`で実装
 
 ---
 

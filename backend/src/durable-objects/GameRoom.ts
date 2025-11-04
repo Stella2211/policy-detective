@@ -139,10 +139,27 @@ export class GameRoom extends DurableObject {
           message as JoinMessage,
           socket,
           async (role) => {
+            // AI対戦モードの場合、マッチングを自動的に終了
+            const autoStartCallback = async () => {
+              if (ctx.gameState?.status === "matching") {
+                // 政治家プレイヤーIDを取得（ホストプレイヤー）
+                const hostPlayer = Array.from(ctx.sessions.values()).find(
+                  (s) => s.info.isHost,
+                )
+                if (hostPlayer) {
+                  await handleStartMatchingEnd(ctx, hostPlayer.info.id, async () => {
+                    await handleAiCardSelection(ctx, async () => {
+                      await handleAiDetectiveQuestion(ctx)
+                    })
+                  })
+                }
+              }
+            }
+
             if (role === "politician") {
-              await addAiPolitician(ctx)
+              await addAiPolitician(ctx, autoStartCallback)
             } else {
-              await addAiDetective(ctx)
+              await addAiDetective(ctx, autoStartCallback)
             }
           },
         )
@@ -233,6 +250,22 @@ export class GameRoom extends DurableObject {
 
     const ctx = this.getContext()
 
+    // 自動スタートコールバック（マッチングを自動的に終了）
+    const autoStartCallback = async () => {
+      if (ctx.gameState?.status === "matching") {
+        const hostPlayer = Array.from(ctx.sessions.values()).find(
+          (s) => s.info.isHost,
+        )
+        if (hostPlayer) {
+          await handleStartMatchingEnd(ctx, hostPlayer.info.id, async () => {
+            await handleAiCardSelection(ctx, async () => {
+              await handleAiDetectiveQuestion(ctx)
+            })
+          })
+        }
+      }
+    }
+
     // 役割に応じてAIを追加
     try {
       if (
@@ -240,14 +273,14 @@ export class GameRoom extends DurableObject {
         !this.gameState.politicianPlayerId
       ) {
         this.isAiGame = true
-        await addAiPolitician(ctx)
+        await addAiPolitician(ctx, autoStartCallback)
         await updateRoomAiMode(ctx, true)
       } else if (
         timerInfo.role === "detective" &&
         this.gameState.detectivePlayerIds.length === 0
       ) {
         this.isAiGame = true
-        await addAiDetective(ctx)
+        await addAiDetective(ctx, autoStartCallback)
         await updateRoomAiMode(ctx, true)
       }
     } catch (error) {

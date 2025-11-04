@@ -96,6 +96,7 @@ export async function handleNewJoin(
   )
 
   // AI対戦モードで、最初の人間プレイヤーが参加した場合
+  // AIプレイヤーを追加し、自動的にマッチングを終了する
   if (ctx.isAiGame && ctx.sessions.size === 1) {
     if (isHost && playerInfo.role === "detective") {
       await onAddAiPlayer("politician")
