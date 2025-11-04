@@ -47,7 +47,7 @@ export const roomCards = sqliteTable("room_cards", {
   id: integer("id").primaryKey({ autoIncrement: true }),
   roomId: text("room_id")
     .notNull()
-    .references(() => rooms.id),
+    .references(() => rooms.id, { onDelete: "cascade" }),
   cardId: integer("card_id")
     .notNull()
     .references(() => cards.id),
@@ -64,7 +64,7 @@ export const games = sqliteTable("games", {
   id: text("id").primaryKey(), // UUID
   roomId: text("room_id")
     .notNull()
-    .references(() => rooms.id),
+    .references(() => rooms.id, { onDelete: "cascade" }),
   selectedCardId: integer("selected_card_id")
     .notNull()
     .references(() => cards.id), // 政治家が選んだカード
@@ -87,7 +87,7 @@ export const questions = sqliteTable("questions", {
   id: text("id").primaryKey(), // UUID
   gameId: text("game_id")
     .notNull()
-    .references(() => games.id),
+    .references(() => games.id, { onDelete: "cascade" }),
   questionNumber: integer("question_number").notNull(), // 1, 2, 3
   questionText: text("question_text").notNull(), // 質問内容
   askerPlayerId: text("asker_player_id").notNull(), // 質問者のプレイヤーID
@@ -104,7 +104,7 @@ export const questions = sqliteTable("questions", {
  */
 export const playerSessions = sqliteTable("player_sessions", {
   id: text("id").primaryKey(), // UUID（セッションID）
-  roomId: text("room_id").references(() => rooms.id),
+  roomId: text("room_id").references(() => rooms.id, { onDelete: "cascade" }),
   userId: text("user_id"), // ユーザーの永続的なID（localStorage保存）
   displayName: text("display_name").notNull(), // 表示名
   role: text("role"), // politician, detective

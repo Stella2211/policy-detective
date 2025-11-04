@@ -87,9 +87,15 @@ export class GameRoom extends DurableObject {
   async fetch(request: Request): Promise<Response> {
     // URLからルームIDを取得
     const url = new URL(request.url)
-    const roomId = url.pathname.split("/").pop()
-    if (roomId) {
+    const pathname = url.pathname
+    const roomId = pathname.split("/").pop()
+    if (roomId && roomId !== "admin-disband") {
       this.roomId = roomId
+    }
+
+    // 管理者からの解散通知を処理
+    if (pathname === "/admin-disband" && request.method === "POST") {
+      return await this.handleAdminDisband()
     }
 
     // WebSocketアップグレードのチェック
@@ -287,6 +293,41 @@ export class GameRoom extends DurableObject {
     // タイマー情報をクリア
     this.disconnectTimerInfo = null
     await this.ctx.storage.delete("disconnectTimerInfo")
+  }
+
+  /**
+   * 管理者からの解散通知を処理
+   * すべての接続中プレイヤーに解散メッセージを送信
+   */
+  private async handleAdminDisband(): Promise<Response> {
+    const ctx = this.getContext()
+
+    // すべてのプレイヤーに解散通知を送信
+    for (const [playerId, session] of ctx.sessions) {
+      if (session.socket.readyState === WebSocket.OPEN) {
+        try {
+          session.socket.send(
+            JSON.stringify({
+              type: "room_disbanded",
+              reason: "admin",
+              message: "管理者によってルームが解散されました",
+            }),
+          )
+          // WebSocketを閉じる
+          session.socket.close(1000, "Room disbanded by admin")
+        } catch (error) {
+          console.error(`Failed to send disband message to player ${playerId}:`, error)
+        }
+      }
+    }
+
+    // セッションをクリア
+    ctx.sessions.clear()
+
+    return new Response(JSON.stringify({ success: true }), {
+      status: 200,
+      headers: { "Content-Type": "application/json" },
+    })
   }
 
   /**

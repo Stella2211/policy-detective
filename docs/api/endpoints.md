@@ -364,6 +364,69 @@ APIバージョン情報を取得します。
 
 **レスポンス**: ゲーム詳細情報（200 OK）
 
+### GET /admin/rooms
+ルーム一覧を取得します（認証必要）。
+
+**レスポンス**:
+```json
+[
+  {
+    "id": "room-uuid",
+    "name": "部屋1",
+    "hostPlayerId": "player-uuid",
+    "isPublic": true,
+    "password": null,
+    "maxPlayers": 3,
+    "status": "matching",
+    "isAiGame": false,
+    "createdAt": "2024-01-01T00:00:00Z",
+    "closedAt": null
+  }
+]
+```
+
+### POST /admin/rooms/stop-matching
+マッチングを中止します（認証必要）。
+
+**リクエストボディ**:
+```json
+{
+  "roomId": "room-uuid"
+}
+```
+
+**処理内容**:
+- ルームの状態を`matching_failed`に変更
+- `closedAt`を現在時刻に設定
+- Durable ObjectにWebSocket経由で解散通知を送信
+- 接続中のすべてのプレイヤーに`room_disbanded`メッセージを送信
+
+**レスポンス**:
+```json
+{
+  "success": true,
+  "roomId": "room-uuid"
+}
+```
+
+### DELETE /admin/rooms/:roomId
+ルームを削除します（認証必要）。
+
+**処理内容**:
+- 関連する質問を削除（ゲーム経由）
+- 関連するゲームを削除
+- プレイヤーセッションを削除
+- ルームカードを削除
+- ルーム本体を削除
+
+**レスポンス**:
+```json
+{
+  "success": true,
+  "roomId": "room-uuid"
+}
+```
+
 ---
 
 ## 認証API

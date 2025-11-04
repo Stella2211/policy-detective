@@ -6,3 +6,4 @@
 export { getStats } from "./stats"
 export { createLog, getLogs } from "./logs"
 export { getAdminGameDetail, getAdminGames } from "./games"
+export { deleteAdminRoom, getAdminRooms, stopMatching } from "./rooms"
