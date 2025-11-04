@@ -1,4 +1,3 @@
-import { Checkbox } from "../ui/checkbox"
 import { Input } from "../ui/input"
 import { Label } from "../ui/label"
 import { RadioGroup, RadioGroupItem } from "../ui/radio-group"
@@ -7,7 +6,6 @@ type DetectiveMode = "random" | "password"
 
 export interface DetectiveOptionsProps {
   isAiMode: boolean
-  onAiModeChange: (checked: boolean) => void
   detectiveMode: DetectiveMode
   onDetectiveModeChange: (mode: DetectiveMode) => void
   password: string
@@ -16,7 +14,6 @@ export interface DetectiveOptionsProps {
 
 export function DetectiveOptions({
   isAiMode,
-  onAiModeChange,
   detectiveMode,
   onDetectiveModeChange,
   password,
@@ -24,21 +21,6 @@ export function DetectiveOptions({
 }: DetectiveOptionsProps) {
   return (
     <div className="space-y-3 pl-6 border-l-2 border-blue-200">
-      {/* AI対戦モードスイッチ */}
-      <div className="flex items-center space-x-2 pb-2 border-b">
-        <Checkbox
-          id="isAiMode"
-          checked={isAiMode}
-          onCheckedChange={(checked) => onAiModeChange(checked as boolean)}
-        />
-        <Label
-          htmlFor="isAiMode"
-          className="font-medium cursor-pointer text-blue-700"
-        >
-          🤖 AI対戦モード
-        </Label>
-      </div>
-
       {!isAiMode ? (
         <>
           <RadioGroup
