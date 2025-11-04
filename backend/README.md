@@ -314,12 +314,34 @@ http://localhost:8787/test-websocket.html
 - **状態管理**: Durable Object内でゲーム状態を保持し、接続中のすべてのプレイヤーにブロードキャスト
 - **型安全性**: `src/types/websocket.ts`でメッセージ型を定義し、フロント・バック間で型を共有
 
-実装ファイル（2025-11-02リファクタリング済み）:
-- `src/durable-objects/GameRoom.ts` - Durable Object本体
-- `src/types/websocket.ts` - メッセージ型定義
-- `src/routes/websocket/game-room.ts` - GameRoom WebSocket接続エンドポイント
-- `src/routes/websocket/matchmaking-queue.ts` - MatchmakingQueue WebSocket接続エンドポイント
-- `src/index.ts` - ルート統合とエクスポート
+実装ファイル（2025-11-04リファクタリング済み）:
+- **Durable Objects本体**:
+  - `src/durable-objects/GameRoom.ts` (306行) - メインのDurable Objectクラス
+- **共通ライブラリ** (`src/lib/game-room/`):
+  - `types.ts` (25行) - 共通型定義（PlayerSession, DisconnectTimerInfo, GameRoomContext）
+  - `message-sender.ts` (137行) - WebSocket通信（broadcast, sendToPlayer, broadcastPlayersUpdate）
+  - `disconnect-timer-manager.ts` (93行) - 切断タイマー管理（Durable Objects Alarms使用）
+  - `role-manager.ts` (48行) - 役割割り当てロジック
+  - `session-db.ts` (63行) - セッションDB操作
+  - `player-manager.ts` (91行) - プレイヤー管理（参加・切断処理）
+  - `game-flow-manager.ts` (253行) - ゲームフロー管理
+  - `ai-player-manager.ts` (23行) - AIプレイヤー管理の統合エクスポート
+- **参加処理** (`src/lib/game-room/join-handlers/`):
+  - `helpers.ts` (152行) - 参加処理ヘルパー関数
+  - `reconnection.ts` (74行) - 再接続処理
+  - `new-join.ts` (111行) - 新規参加処理
+- **AIプレイヤー** (`src/lib/game-room/ai-players/`):
+  - `setup.ts` (85行) - AIプレイヤーセットアップ
+  - `politician-actions.ts` (153行) - AI政治家のアクション
+  - `detective-actions.ts` (182行) - AI探偵のアクション
+  - `room-db.ts` (27行) - ルームDB操作
+- **WebSocketエンドポイント**:
+  - `src/routes/websocket/game-room.ts` - GameRoom WebSocket接続
+  - `src/routes/websocket/matchmaking-queue.ts` - MatchmakingQueue WebSocket接続
+- **メッセージ型定義**:
+  - `src/types/websocket.ts` - フロント・バック間で共有される型
+- **統合**:
+  - `src/index.ts` - ルート統合とエクスポート
 
 ## データベーススキーマ
 

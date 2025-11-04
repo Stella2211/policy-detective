@@ -1,0 +1,34 @@
+import type { GameState, PlayerInfo } from "../../types/websocket"
+
+/**
+ * WebSocketを持つプレイヤーセッション
+ */
+export interface PlayerSession {
+  socket: WebSocket
+  info: PlayerInfo
+  userId: string // ユーザーの永続的なID
+}
+
+/**
+ * 切断タイマー情報
+ */
+export interface DisconnectTimerInfo {
+  role: "politician" | "detective"
+  scheduledAt: number
+}
+
+/**
+ * GameRoomのコンテキスト
+ * 各マネージャーが必要とする共通の状態とメソッド
+ */
+export interface GameRoomContext {
+  roomId: string
+  sessions: Map<string, PlayerSession>
+  gameState: GameState | null
+  isAiGame: boolean
+  aiPoliticianId: string | null
+  aiDetectiveId: string | null
+  disconnectTimerInfo: DisconnectTimerInfo | null
+  env: Cloudflare.Env
+  ctx: DurableObjectState
+}

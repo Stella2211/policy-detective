@@ -247,7 +247,25 @@ policy-detective/
 │   │   │   ├── images.ts    # 画像URL関連ヘルパー
 │   │   │   ├── auth-code.ts # 認証コード生成・送信
 │   │   │   ├── gemini.ts    # Gemini AI機能（AI政治家の回答、AI探偵の質問・推理）
-│   │   │   └── request-helpers.ts # IPアドレス・User-Agent取得
+│   │   │   ├── request-helpers.ts # IPアドレス・User-Agent取得
+│   │   │   └── game-room/   # GameRoom Durable Object共通ライブラリ（2025-11-04リファクタリング済み）
+│   │   │       ├── types.ts              # 共通型定義（PlayerSession, DisconnectTimerInfo, GameRoomContext）
+│   │   │       ├── message-sender.ts     # WebSocket通信（broadcast, sendToPlayer, broadcastPlayersUpdate）
+│   │   │       ├── disconnect-timer-manager.ts # 切断タイマー管理（Durable Objects Alarms使用）
+│   │   │       ├── role-manager.ts       # 役割割り当てロジック
+│   │   │       ├── session-db.ts         # セッションDB操作
+│   │   │       ├── player-manager.ts     # プレイヤー管理（参加・切断処理）
+│   │   │       ├── game-flow-manager.ts  # ゲームフロー管理
+│   │   │       ├── ai-player-manager.ts  # AIプレイヤー管理の統合エクスポート
+│   │   │       ├── join-handlers/        # 参加処理関連
+│   │   │       │   ├── helpers.ts        # 参加処理ヘルパー関数
+│   │   │       │   ├── reconnection.ts   # 再接続処理
+│   │   │       │   └── new-join.ts       # 新規参加処理
+│   │   │       └── ai-players/           # AIプレイヤー関連
+│   │   │           ├── setup.ts          # AIプレイヤーセットアップ
+│   │   │           ├── politician-actions.ts # AI政治家のアクション
+│   │   │           ├── detective-actions.ts  # AI探偵のアクション
+│   │   │           └── room-db.ts        # ルームDB操作
 │   │   ├── routes/          # エンドポイント別のハンドラー（1ファイル1関数）
 │   │   │   ├── general/     # 汎用API
 │   │   │   │   ├── get-root.ts   # GET /
