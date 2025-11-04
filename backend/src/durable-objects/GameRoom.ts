@@ -303,6 +303,9 @@ export class GameRoom extends DurableObject {
       disconnectTimerInfo: this.disconnectTimerInfo,
       env: this.env,
       ctx: this.ctx,
+      setGameState: (gameState: GameState | null) => {
+        this.gameState = gameState
+      },
       persistGameState: async () => {
         if (this.gameState) {
           await this.ctx.storage.put("gameState", this.gameState)

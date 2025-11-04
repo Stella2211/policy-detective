@@ -106,14 +106,17 @@ export async function initializeOrUpdateGameState(
   isHost: boolean,
 ): Promise<void> {
   if (!ctx.gameState) {
-    ctx.gameState = {
+    const newGameState = {
       gameId: crypto.randomUUID(),
-      status: "matching",
+      status: "matching" as const,
       politicianPlayerId: isHost ? playerId : undefined,
       detectivePlayerIds: isHost ? [] : [playerId],
       questionsCount: 0,
       questions: [],
     }
+    ctx.setGameState(newGameState)
+    // contextのgameStateプロパティも更新（setGameStateだけでは、既に渡されたcontextオブジェクトは更新されない）
+    ctx.gameState = newGameState
     await ctx.persistGameState()
   } else {
     if (isHost) {
