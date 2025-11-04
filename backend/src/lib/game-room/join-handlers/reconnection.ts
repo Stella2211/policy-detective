@@ -18,7 +18,6 @@ export async function handleReconnection(
   message: JoinMessage,
   socket: WebSocket,
 ): Promise<void> {
-
   // 古い接続を切断
   try {
     existingSession.session.socket.close()

@@ -75,7 +75,9 @@ export function useRoleSelection(): UseRoleSelectionReturn {
           withPassword,
           isAiMode,
         )
-        navigate(getRoomNavigateOptions(room.id, displayName, room.password, true))
+        navigate(
+          getRoomNavigateOptions(room.id, displayName, room.password, true),
+        )
       } else if (isAiMode) {
         const room = await createAiDetectiveRoom(userId, displayName)
         navigate(getRoomNavigateOptions(room.id, displayName, null, true))
@@ -96,7 +98,15 @@ export function useRoleSelection(): UseRoleSelectionReturn {
     } finally {
       setIsLoading(false)
     }
-  }, [displayName, role, withPassword, detectiveMode, password, isAiMode, navigate])
+  }, [
+    displayName,
+    role,
+    withPassword,
+    detectiveMode,
+    password,
+    isAiMode,
+    navigate,
+  ])
 
   return {
     displayName,

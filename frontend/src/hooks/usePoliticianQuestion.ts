@@ -12,7 +12,9 @@ export function usePoliticianQuestion(
   myRole: PlayerRole | null,
   gameState: GameState | null,
 ): UsePoliticianQuestionReturn {
-  const [currentQuestion, setCurrentQuestion] = useState<QuestionInfo | null>(null)
+  const [currentQuestion, setCurrentQuestion] = useState<QuestionInfo | null>(
+    null,
+  )
   const shownQuestionIds = useRef<Set<string>>(new Set())
 
   // 政治家の場合、新しい未回答の質問が来たらダイアログに表示

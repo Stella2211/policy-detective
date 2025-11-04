@@ -49,10 +49,7 @@ export function DetectiveOptions({
           >
             <div className="flex items-center space-x-2">
               <RadioGroupItem value="random" id="random" />
-              <Label
-                htmlFor="random"
-                className="font-normal cursor-pointer"
-              >
+              <Label htmlFor="random" className="font-normal cursor-pointer">
                 ランダムマッチング
               </Label>
             </div>
@@ -73,9 +70,7 @@ export function DetectiveOptions({
               <Input
                 id="password"
                 value={password}
-                onChange={(e) =>
-                  onPasswordChange(e.target.value.toUpperCase())
-                }
+                onChange={(e) => onPasswordChange(e.target.value.toUpperCase())}
                 placeholder="例: A1B2C3D4"
                 maxLength={8}
                 className="font-mono uppercase"

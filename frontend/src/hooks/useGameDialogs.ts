@@ -20,10 +20,14 @@ export interface UseGameDialogsReturn {
   handleCloseResult: () => void
 }
 
-export function useGameDialogs(gameState: GameState | null): UseGameDialogsReturn {
+export function useGameDialogs(
+  gameState: GameState | null,
+): UseGameDialogsReturn {
   const [showCardSelectDialog, setShowCardSelectDialog] = useState(false)
   const [showGuessDialog, setShowGuessDialog] = useState(false)
-  const [selectedCardForAction, setSelectedCardForAction] = useState<number | null>(null)
+  const [selectedCardForAction, setSelectedCardForAction] = useState<
+    number | null
+  >(null)
   const [showGameResult, setShowGameResult] = useState(false)
 
   const resultDismissed = useRef(false)
@@ -34,13 +38,16 @@ export function useGameDialogs(gameState: GameState | null): UseGameDialogsRetur
     setShowCardSelectDialog(true)
   }, [])
 
-  const handleCardSelectConfirm = useCallback((selectCard: (cardId: number) => void) => {
-    if (selectedCardForAction !== null) {
-      selectCard(selectedCardForAction)
-      setShowCardSelectDialog(false)
-      setSelectedCardForAction(null)
-    }
-  }, [selectedCardForAction])
+  const handleCardSelectConfirm = useCallback(
+    (selectCard: (cardId: number) => void) => {
+      if (selectedCardForAction !== null) {
+        selectCard(selectedCardForAction)
+        setShowCardSelectDialog(false)
+        setSelectedCardForAction(null)
+      }
+    },
+    [selectedCardForAction],
+  )
 
   const handleCardSelectCancel = useCallback(() => {
     setShowCardSelectDialog(false)
@@ -53,13 +60,16 @@ export function useGameDialogs(gameState: GameState | null): UseGameDialogsRetur
     setShowGuessDialog(true)
   }, [])
 
-  const handleGuessConfirm = useCallback((guessCard: (cardId: number) => void) => {
-    if (selectedCardForAction !== null) {
-      guessCard(selectedCardForAction)
-      setShowGuessDialog(false)
-      setSelectedCardForAction(null)
-    }
-  }, [selectedCardForAction])
+  const handleGuessConfirm = useCallback(
+    (guessCard: (cardId: number) => void) => {
+      if (selectedCardForAction !== null) {
+        guessCard(selectedCardForAction)
+        setShowGuessDialog(false)
+        setSelectedCardForAction(null)
+      }
+    },
+    [selectedCardForAction],
+  )
 
   const handleGuessCancel = useCallback(() => {
     setShowGuessDialog(false)

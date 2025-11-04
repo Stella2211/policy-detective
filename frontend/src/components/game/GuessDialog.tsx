@@ -27,9 +27,8 @@ export function GuessDialog({
   onConfirm,
   onCancel,
 }: GuessDialogProps) {
-  const selectedCard = selectedCardId !== null
-    ? cards.find((c) => c.id === selectedCardId)
-    : null
+  const selectedCard =
+    selectedCardId !== null ? cards.find((c) => c.id === selectedCardId) : null
 
   return (
     <AlertDialog open={open}>

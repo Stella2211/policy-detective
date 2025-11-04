@@ -64,7 +64,6 @@ export async function handleAiDetectiveQuestion(
       previousQuestions,
     })
 
-
     // 質問を作成
     const question: QuestionInfo = {
       id: crypto.randomUUID(),
@@ -145,7 +144,6 @@ export async function handleAiDetectiveGuess(
       availableCards: cards,
       previousQuestions,
     })
-
 
     // 結果を判定
     const isCorrect = guessedCardId === ctx.gameState.selectedCardId

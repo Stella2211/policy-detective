@@ -15,7 +15,7 @@ interface BulkCardUploadProps {
 interface CardData {
   title: string
   description: string
-  imagePath: string
+  imagePath?: string
 }
 
 interface UploadResult {
@@ -38,48 +38,52 @@ async function extractCardData(zip: JSZip): Promise<CardData[]> {
     return parseCSV(csvText)
   }
 
-  throw new Error(
-    "ZIPファイルに cards.json または cards.csv が見つかりません",
-  )
+  throw new Error("ZIPファイルに cards.json または cards.csv が見つかりません")
 }
 
-async function uploadCardWithImage(
+async function uploadCard(
   zip: JSZip,
   card: CardData,
   imagesBaseUrl: string,
 ): Promise<void> {
-  // 画像ファイルを取得
-  const imageFile = zip.file(card.imagePath)
-  if (!imageFile) {
-    throw new Error(`画像ファイルが見つかりません: ${card.imagePath}`)
+  let imageKey: string | undefined
+
+  // 画像パスが指定されている場合のみ画像をアップロード
+  if (card.imagePath) {
+    // 画像ファイルを取得
+    const imageFile = zip.file(card.imagePath)
+    if (!imageFile) {
+      throw new Error(`画像ファイルが見つかりません: ${card.imagePath}`)
+    }
+
+    // 画像を Blob として取得
+    const imageBlob = await imageFile.async("blob")
+    const imageFileName = card.imagePath.split("/").pop() || "image.jpg"
+    const imageFileObject = createFileFromBlob(imageBlob, imageFileName)
+
+    // 画像をアップロード
+    const formData = new FormData()
+    formData.append("file", imageFileObject)
+
+    const uploadResponse = await fetch(`${imagesBaseUrl}/upload`, {
+      method: "POST",
+      body: formData,
+    })
+
+    if (!uploadResponse.ok) {
+      throw new Error("画像のアップロードに失敗しました")
+    }
+
+    const uploadData = (await uploadResponse.json()) as { key: string }
+    imageKey = uploadData.key
   }
-
-  // 画像を Blob として取得
-  const imageBlob = await imageFile.async("blob")
-  const imageFileName = card.imagePath.split("/").pop() || "image.jpg"
-  const imageFileObject = createFileFromBlob(imageBlob, imageFileName)
-
-  // 画像をアップロード
-  const formData = new FormData()
-  formData.append("file", imageFileObject)
-
-  const uploadResponse = await fetch(`${imagesBaseUrl}/upload`, {
-    method: "POST",
-    body: formData,
-  })
-
-  if (!uploadResponse.ok) {
-    throw new Error("画像のアップロードに失敗しました")
-  }
-
-  const uploadData = (await uploadResponse.json()) as { key: string }
 
   // カード情報を保存
   const createResponse = await client.admin.cards.$post({
     json: {
       title: card.title,
       description: card.description,
-      imageKey: uploadData.key,
+      imageKey,
     },
   })
 
@@ -121,7 +125,7 @@ export function BulkCardUpload({ onComplete }: BulkCardUploadProps) {
           setProgress(Math.round(((i + 1) / cardsData.length) * 100))
 
           try {
-            await uploadCardWithImage(zip, card, imagesBaseUrl)
+            await uploadCard(zip, card, imagesBaseUrl)
             uploadResults.push({
               success: true,
               title: card.title,

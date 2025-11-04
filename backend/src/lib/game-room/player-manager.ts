@@ -57,10 +57,12 @@ export async function handleDisconnect(
     if (ctx.gameState.politicianPlayerId === playerId) {
       ctx.gameState.politicianPlayerId = undefined
     }
-    ctx.gameState.detectivePlayerIds =
-      ctx.gameState.detectivePlayerIds.filter((id) => id !== playerId)
-    ctx.gameState.spectatorPlayerIds =
-      ctx.gameState.spectatorPlayerIds.filter((id) => id !== playerId)
+    ctx.gameState.detectivePlayerIds = ctx.gameState.detectivePlayerIds.filter(
+      (id) => id !== playerId,
+    )
+    ctx.gameState.spectatorPlayerIds = ctx.gameState.spectatorPlayerIds.filter(
+      (id) => id !== playerId,
+    )
 
     // 役割を再割り当て
     assignRoles(ctx)
@@ -76,11 +78,7 @@ export async function handleDisconnect(
   broadcastPlayersUpdate(ctx)
 
   // 切断タイマーのチェック（AI対戦モードでない & ゲーム終了していない場合のみ）
-  if (
-    !ctx.isAiGame &&
-    ctx.gameState &&
-    ctx.gameState.status !== "finished"
-  ) {
+  if (!ctx.isAiGame && ctx.gameState && ctx.gameState.status !== "finished") {
     await checkAndScheduleDisconnectTimer(ctx, disconnectedRole)
   }
 }

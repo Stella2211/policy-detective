@@ -11,11 +11,7 @@ import { GuessDialog } from "./GuessDialog"
 import { Card, CardContent, CardHeader, CardTitle } from "../ui/card"
 import { useGameDialogs } from "../../hooks/useGameDialogs"
 import { usePoliticianQuestion } from "../../hooks/usePoliticianQuestion"
-import type {
-  PlayerInfo,
-  GameState,
-  PlayerRole,
-} from "../../types/websocket"
+import type { PlayerInfo, GameState, PlayerRole } from "../../types/websocket"
 
 export interface GamePlayProps {
   roomId: string

@@ -25,9 +25,8 @@ export function CardSelectionDialog({
   onConfirm,
   onCancel,
 }: CardSelectionDialogProps) {
-  const selectedCard = selectedCardId !== null
-    ? cards.find((c) => c.id === selectedCardId)
-    : null
+  const selectedCard =
+    selectedCardId !== null ? cards.find((c) => c.id === selectedCardId) : null
 
   return (
     <AlertDialog open={open}>

@@ -141,8 +141,7 @@ export async function cancelTimerIfNeeded(
   if (!ctx.disconnectTimerInfo) return
 
   const shouldCancel =
-    (ctx.disconnectTimerInfo.role === "politician" &&
-      role === "politician") ||
+    (ctx.disconnectTimerInfo.role === "politician" && role === "politician") ||
     (ctx.disconnectTimerInfo.role === "detective" && role === "detective")
 
   if (shouldCancel) {

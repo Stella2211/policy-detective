@@ -8,7 +8,10 @@ export interface PasswordDisplayProps {
   variant?: "inline" | "card"
 }
 
-export function PasswordDisplay({ password, variant = "inline" }: PasswordDisplayProps) {
+export function PasswordDisplay({
+  password,
+  variant = "inline",
+}: PasswordDisplayProps) {
   const [copied, setCopied] = useState(false)
 
   const handleCopy = async () => {

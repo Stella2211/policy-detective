@@ -32,7 +32,6 @@ export async function addAiPolitician(ctx: GameRoomContext): Promise<void> {
     ctx.gameState.politicianPlayerId = aiPlayerId
   }
 
-
   // 役割を再割り当て
   assignRoles(ctx)
 
@@ -68,7 +67,6 @@ export async function addAiDetective(ctx: GameRoomContext): Promise<void> {
     info: aiPlayerInfo,
     userId: `ai-detective-${aiPlayerId}`,
   })
-
 
   // 役割を再割り当て
   assignRoles(ctx)

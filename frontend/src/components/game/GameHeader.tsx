@@ -28,16 +28,16 @@ export function GameHeader({
               {roomName}
             </h1>
             <div className="flex items-center gap-2 flex-wrap">
-              <Badge variant="outline" className={getStatusBadgeColor(gameState)}>
+              <Badge
+                variant="outline"
+                className={getStatusBadgeColor(gameState)}
+              >
                 {getStatusMessage(gameState, myRole)}
               </Badge>
               {myRole && <RoleBadge role={myRole} />}
             </div>
           </div>
-          <ConnectionStatus
-            isConnected={isConnected}
-            error={connectionError}
-          />
+          <ConnectionStatus isConnected={isConnected} error={connectionError} />
         </div>
       </div>
     </div>

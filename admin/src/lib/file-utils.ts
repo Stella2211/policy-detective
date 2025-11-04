@@ -21,10 +21,7 @@ export function getImageType(fileName: string): string {
 /**
  * Blobから指定したファイル名・タイプのFileオブジェクトを作成
  */
-export function createFileFromBlob(
-  blob: Blob,
-  fileName: string,
-): File {
+export function createFileFromBlob(blob: Blob, fileName: string): File {
   const imageType = getImageType(fileName)
   return new File([blob], fileName, { type: imageType })
 }

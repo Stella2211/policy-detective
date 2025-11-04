@@ -30,10 +30,7 @@ import {
   handleStartMatchingEnd,
 } from "../lib/game-room/game-flow-manager"
 import { sendError } from "../lib/game-room/message-sender"
-import {
-  handleDisconnect,
-  handleJoin,
-} from "../lib/game-room/player-manager"
+import { handleDisconnect, handleJoin } from "../lib/game-room/player-manager"
 
 /**
  * GameRoom Durable Object
@@ -213,8 +210,9 @@ export class GameRoom extends DurableObject {
    */
   async alarm(): Promise<void> {
     // ストレージから情報を取得
-    const timerInfo =
-      await this.ctx.storage.get<DisconnectTimerInfo>("disconnectTimerInfo")
+    const timerInfo = await this.ctx.storage.get<DisconnectTimerInfo>(
+      "disconnectTimerInfo",
+    )
     if (!timerInfo) {
       return
     }
@@ -237,7 +235,10 @@ export class GameRoom extends DurableObject {
 
     // 役割に応じてAIを追加
     try {
-      if (timerInfo.role === "politician" && !this.gameState.politicianPlayerId) {
+      if (
+        timerInfo.role === "politician" &&
+        !this.gameState.politicianPlayerId
+      ) {
         this.isAiGame = true
         await addAiPolitician(ctx)
         await updateRoomAiMode(ctx, true)

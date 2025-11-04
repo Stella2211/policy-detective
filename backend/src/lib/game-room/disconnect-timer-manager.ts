@@ -15,10 +15,7 @@ export async function checkAndScheduleDisconnectTimer(
   if (!ctx.gameState) return
 
   // 政治家が切断した場合
-  if (
-    disconnectedRole === "politician" &&
-    !ctx.gameState.politicianPlayerId
-  ) {
+  if (disconnectedRole === "politician" && !ctx.gameState.politicianPlayerId) {
     await scheduleAiReplacement(ctx, "politician")
     return
   }
@@ -66,7 +63,10 @@ export async function scheduleAiReplacement(
       waitTimeSeconds: 300, // 5分 = 300秒
     })
   } catch (error) {
-    console.error("[DISCONNECT-TIMER] Failed to schedule AI replacement:", error)
+    console.error(
+      "[DISCONNECT-TIMER] Failed to schedule AI replacement:",
+      error,
+    )
     // タイマー情報をクリア
     ctx.disconnectTimerInfo = null
   }

@@ -94,7 +94,10 @@ export function sendToPlayer(
  * @param socket WebSocketインスタンス
  * @param message エラーメッセージ
  */
-export function sendError(socket: WebSocket | undefined, message: string): void {
+export function sendError(
+  socket: WebSocket | undefined,
+  message: string,
+): void {
   if (socket) {
     try {
       socket.send(

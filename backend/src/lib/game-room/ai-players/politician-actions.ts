@@ -36,7 +36,6 @@ export async function handleAiCardSelection(
   const randomIndex = Math.floor(Math.random() * roomCardsData.length)
   const selectedCardId = roomCardsData[randomIndex].cardId
 
-
   // ゲーム状態を更新
   ctx.gameState.selectedCardId = selectedCardId
   ctx.gameState.status = "questioning"
@@ -121,7 +120,6 @@ export async function handleAiAnswer(
       questionText: question.questionText,
       previousQuestions,
     })
-
 
     // 回答を記録
     question.answer = answer

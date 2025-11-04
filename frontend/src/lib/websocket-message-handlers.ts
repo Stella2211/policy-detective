@@ -8,7 +8,9 @@ import type {
 export interface MessageHandlerContext {
   setMyRole: (role: PlayerRole) => void
   setPlayers: (players: PlayerInfo[]) => void
-  setGameState: (state: GameState | null | ((prev: GameState | null) => GameState | null)) => void
+  setGameState: (
+    state: GameState | null | ((prev: GameState | null) => GameState | null),
+  ) => void
   setConnectionError: (error: string | null) => void
   myPlayerIdRef: React.MutableRefObject<string | null>
   setMyPlayerId: (id: string | null) => void
@@ -105,7 +107,9 @@ function handlePlayersUpdate(
     }
   } else {
     // IDが既に設定されている場合でも、役割を更新
-    const me = message.players.find((p) => p.id === context.myPlayerIdRef.current)
+    const me = message.players.find(
+      (p) => p.id === context.myPlayerIdRef.current,
+    )
     if (me) {
       context.setMyRole(me.role)
     }

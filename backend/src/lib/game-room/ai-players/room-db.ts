@@ -17,7 +17,6 @@ export async function updateRoomAiMode(
       .update(schema.rooms)
       .set({ isAiGame })
       .where(eq(schema.rooms.id, ctx.roomId))
-
   } catch (error) {
     console.error("Failed to update room AI mode in DB:", error)
   }

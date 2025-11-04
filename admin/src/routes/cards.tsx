@@ -126,9 +126,7 @@ function CardsPage() {
           }}
           card={editingCard}
           onSubmit={handleSubmit}
-          isSubmitting={
-            createMutation.isPending || updateMutation.isPending
-          }
+          isSubmitting={createMutation.isPending || updateMutation.isPending}
         />
       </div>
     </div>
