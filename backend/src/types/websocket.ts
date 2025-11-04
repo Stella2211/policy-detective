@@ -21,6 +21,9 @@ export type MessageType =
   | "game_finished" // ゲーム終了通知
   | "error" // エラー通知
   | "players_update" // プレイヤーリスト更新
+  | "disconnect_timer_started" // 切断タイマー開始通知
+  | "disconnect_timer_canceled" // 切断タイマーキャンセル通知
+  | "room_converted_to_ai" // AI対戦モードへの変換通知
 
 /**
  * プレイヤー情報
@@ -230,6 +233,30 @@ export interface WaitingCardSelectionNotification {
 }
 
 /**
+ * 切断タイマー開始通知
+ */
+export interface DisconnectTimerStartedNotification {
+  type: "disconnect_timer_started"
+  role: "politician" | "detective"
+  waitTimeSeconds: number
+}
+
+/**
+ * 切断タイマーキャンセル通知
+ */
+export interface DisconnectTimerCanceledNotification {
+  type: "disconnect_timer_canceled"
+}
+
+/**
+ * AI対戦モードへの変換通知
+ */
+export interface RoomConvertedToAiNotification {
+  type: "room_converted_to_ai"
+  addedRole: "politician" | "detective"
+}
+
+/**
  * サーバーからクライアントに送信されるメッセージ
  */
 export type ServerMessage =
@@ -245,3 +272,6 @@ export type ServerMessage =
   | GameFinishedNotification
   | ErrorNotification
   | PlayersUpdateNotification
+  | DisconnectTimerStartedNotification
+  | DisconnectTimerCanceledNotification
+  | RoomConvertedToAiNotification

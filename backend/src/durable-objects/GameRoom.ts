@@ -19,6 +19,11 @@ import type {
 const UUID_REGEX =
   /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
 
+interface DisconnectTimerInfo {
+  role: "politician" | "detective"
+  scheduledAt: number
+}
+
 interface PlayerSession {
   socket: WebSocket
   info: PlayerInfo
@@ -36,12 +41,27 @@ export class GameRoom extends DurableObject {
   private isAiGame: boolean = false
   private aiPoliticianId: string | null = null
   private aiDetectiveId: string | null = null
+  private disconnectTimerInfo: DisconnectTimerInfo | null = null
 
   constructor(ctx: DurableObjectState, env: Cloudflare.Env) {
     super(ctx, env)
     this.sessions = new Map()
     this.gameState = null
     this.roomId = ""
+    this.disconnectTimerInfo = null
+
+    // Durable Objectが再起動した際、ストレージからタイマー情報を復元
+    this.ctx.blockConcurrencyWhile(async () => {
+      const timerInfo = await this.ctx.storage.get<DisconnectTimerInfo>(
+        "disconnectTimerInfo",
+      )
+      if (timerInfo) {
+        this.disconnectTimerInfo = timerInfo
+        console.log(
+          `[INIT] Restored disconnect timer info for ${timerInfo.role}`,
+        )
+      }
+    })
   }
 
   async fetch(request: Request): Promise<Response> {
@@ -249,6 +269,22 @@ export class GameRoom extends DurableObject {
         playerId,
       )
 
+      // 切断タイマーをキャンセル（該当する役割の場合）
+      if (this.disconnectTimerInfo) {
+        const shouldCancel =
+          (this.disconnectTimerInfo.role === "politician" &&
+            updatedPlayerInfo.role === "politician") ||
+          (this.disconnectTimerInfo.role === "detective" &&
+            updatedPlayerInfo.role === "detective")
+
+        if (shouldCancel) {
+          console.log(
+            `[JOIN] Canceling disconnect timer due to ${updatedPlayerInfo.role} reconnection`,
+          )
+          await this.cancelDisconnectTimer()
+        }
+      }
+
       return
     }
 
@@ -416,6 +452,22 @@ export class GameRoom extends DurableObject {
         // 政治家役ホスト → AI探偵を追加
         console.log(`[JOIN] Adding AI detective for AI game mode`)
         await this.addAiDetective()
+      }
+    }
+
+    // 新規参加で切断タイマーをキャンセル（該当する役割の場合）
+    if (this.disconnectTimerInfo && !this.isAiGame) {
+      const shouldCancel =
+        (this.disconnectTimerInfo.role === "politician" &&
+          playerInfo.role === "politician") ||
+        (this.disconnectTimerInfo.role === "detective" &&
+          playerInfo.role === "detective")
+
+      if (shouldCancel) {
+        console.log(
+          `[JOIN] Canceling disconnect timer due to new ${playerInfo.role} joining`,
+        )
+        await this.cancelDisconnectTimer()
       }
     }
   }
@@ -663,7 +715,7 @@ export class GameRoom extends DurableObject {
   /**
    * プレイヤーの切断を処理
    */
-  private handleDisconnect(playerId: string): void {
+  private async handleDisconnect(playerId: string): Promise<void> {
     console.log(`[DISCONNECT] Handling disconnect for playerId=${playerId}`)
     const session = this.sessions.get(playerId)
     if (!session) {
@@ -674,6 +726,8 @@ export class GameRoom extends DurableObject {
     console.log(
       `[DISCONNECT] Disconnecting user: displayName=${session.info.displayName}, userId=${session.userId}, role=${session.info.role}`,
     )
+
+    const disconnectedRole = session.info.role
 
     // セッションから削除
     this.sessions.delete(playerId)
@@ -704,6 +758,187 @@ export class GameRoom extends DurableObject {
 
     // プレイヤーリストを更新
     this.broadcastPlayersUpdate()
+
+    // 切断タイマーのチェック（AI対戦モードでない & ゲーム終了していない場合のみ）
+    if (
+      !this.isAiGame &&
+      this.gameState &&
+      this.gameState.status !== "finished"
+    ) {
+      await this.checkAndScheduleDisconnectTimer(disconnectedRole)
+    }
+  }
+
+  /**
+   * 切断タイマーのチェックとスケジュール
+   */
+  private async checkAndScheduleDisconnectTimer(
+    disconnectedRole: PlayerRole,
+  ): Promise<void> {
+    if (!this.gameState) return
+
+    // 政治家が切断した場合
+    if (
+      disconnectedRole === "politician" &&
+      !this.gameState.politicianPlayerId
+    ) {
+      console.log("[DISCONNECT] Politician is gone, scheduling AI replacement")
+      await this.scheduleAiReplacement("politician")
+      return
+    }
+
+    // 全探偵が切断した場合
+    if (
+      disconnectedRole === "detective" &&
+      this.gameState.detectivePlayerIds.length === 0
+    ) {
+      console.log(
+        "[DISCONNECT] All detectives are gone, scheduling AI replacement",
+      )
+      await this.scheduleAiReplacement("detective")
+      return
+    }
+  }
+
+  /**
+   * AI置換のスケジュール（5分後）
+   */
+  private async scheduleAiReplacement(
+    role: "politician" | "detective",
+  ): Promise<void> {
+    // 既存のタイマーを上書き（setAlarmは自動的に既存アラームを置き換える）
+    if (this.disconnectTimerInfo) {
+      console.log(
+        `[DISCONNECT-TIMER] Replacing existing timer for ${this.disconnectTimerInfo.role} with new timer for ${role}`,
+      )
+    }
+
+    const scheduledAt = Date.now()
+    this.disconnectTimerInfo = {
+      role,
+      scheduledAt,
+    }
+
+    try {
+      // Durable Objects Alarmを設定（5分後）
+      const alarmTime = scheduledAt + 5 * 60 * 1000
+      await this.ctx.storage.setAlarm(alarmTime)
+
+      // ストレージに情報を保存
+      await this.ctx.storage.put("disconnectTimerInfo", this.disconnectTimerInfo)
+
+      console.log(
+        `[DISCONNECT-TIMER] Scheduled AI replacement for ${role} in 5 minutes`,
+      )
+
+      // 他のプレイヤーに通知
+      this.broadcast({
+        type: "disconnect_timer_started",
+        role,
+        waitTimeSeconds: 300, // 5分 = 300秒
+      })
+    } catch (error) {
+      console.error("[DISCONNECT-TIMER] Failed to schedule AI replacement:", error)
+      // タイマー情報をクリア
+      this.disconnectTimerInfo = null
+    }
+  }
+
+  /**
+   * 切断タイマーのキャンセル
+   */
+  private async cancelDisconnectTimer(): Promise<void> {
+    if (!this.disconnectTimerInfo) return
+
+    console.log(
+      `[DISCONNECT-TIMER] Canceling timer for ${this.disconnectTimerInfo.role}`,
+    )
+
+    this.disconnectTimerInfo = null
+    await this.ctx.storage.delete("disconnectTimerInfo")
+    await this.ctx.storage.deleteAlarm()
+
+    // 他のプレイヤーに通知
+    this.broadcast({
+      type: "disconnect_timer_canceled",
+    })
+  }
+
+  /**
+   * Alarmが発火したときの処理（5分後）
+   */
+  async alarm(): Promise<void> {
+    console.log("[DISCONNECT-TIMER] Alarm fired")
+
+    // ストレージから情報を取得
+    const timerInfo =
+      await this.ctx.storage.get<DisconnectTimerInfo>("disconnectTimerInfo")
+    if (!timerInfo) {
+      console.log("[DISCONNECT-TIMER] No timer info found")
+      return
+    }
+
+    // ゲーム状態をチェック
+    if (!this.gameState || this.gameState.status === "finished") {
+      console.log("[DISCONNECT-TIMER] Game is finished or not started")
+      this.disconnectTimerInfo = null
+      await this.ctx.storage.delete("disconnectTimerInfo")
+      return
+    }
+
+    // 既にAI対戦モードの場合は何もしない
+    if (this.isAiGame) {
+      console.log("[DISCONNECT-TIMER] Already in AI mode")
+      this.disconnectTimerInfo = null
+      await this.ctx.storage.delete("disconnectTimerInfo")
+      return
+    }
+
+    // 役割に応じてAIを追加
+    try {
+      if (timerInfo.role === "politician" && !this.gameState.politicianPlayerId) {
+        console.log("[DISCONNECT-TIMER] Adding AI politician")
+        this.isAiGame = true
+        await this.addAiPolitician()
+
+        // DBを更新してAI対戦モードに変換
+        await this.updateRoomAiMode(true)
+
+        // 全員に通知
+        this.broadcast({
+          type: "room_converted_to_ai",
+          addedRole: "politician",
+        })
+      } else if (
+        timerInfo.role === "detective" &&
+        this.gameState.detectivePlayerIds.length === 0
+      ) {
+        console.log("[DISCONNECT-TIMER] Adding AI detective")
+        this.isAiGame = true
+        await this.addAiDetective()
+
+        // DBを更新してAI対戦モードに変換
+        await this.updateRoomAiMode(true)
+
+        // 全員に通知
+        this.broadcast({
+          type: "room_converted_to_ai",
+          addedRole: "detective",
+        })
+      } else {
+        console.log(
+          "[DISCONNECT-TIMER] Player reconnected, no need to add AI",
+        )
+      }
+    } catch (error) {
+      console.error("[DISCONNECT-TIMER] Failed to add AI player:", error)
+      // AI追加に失敗した場合は、isAiGameフラグを元に戻す
+      this.isAiGame = false
+    }
+
+    // タイマー情報をクリア
+    this.disconnectTimerInfo = null
+    await this.ctx.storage.delete("disconnectTimerInfo")
   }
 
   /**
@@ -933,6 +1168,24 @@ export class GameRoom extends DurableObject {
       })
     } catch (error) {
       console.error("Failed to update session in DB:", error)
+    }
+  }
+
+  /**
+   * DBのルームのAI対戦モードフラグを更新
+   */
+  private async updateRoomAiMode(isAiGame: boolean): Promise<void> {
+    try {
+      const db = drizzle(this.env.policy_detective_db, { schema })
+
+      await db
+        .update(schema.rooms)
+        .set({ isAiGame })
+        .where(eq(schema.rooms.id, this.roomId))
+
+      console.log(`[DB] Room AI mode updated: ${isAiGame}`)
+    } catch (error) {
+      console.error("Failed to update room AI mode in DB:", error)
     }
   }
 
