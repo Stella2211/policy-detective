@@ -50,6 +50,13 @@
       "when": 1762163056353,
       "tag": "0006_glamorous_carlie_cooper",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "6",
+      "when": 1730728800000,
+      "tag": "0007_add_cascade_delete",
+      "breakpoints": true
     }
   ]
 }

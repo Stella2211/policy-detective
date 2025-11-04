@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm"
+import { eq, inArray } from "drizzle-orm"
 import { zValidator } from "@hono/zod-validator"
 import { z } from "zod"
 import { factory } from "../../../lib/factory"
@@ -30,30 +30,36 @@ export const deleteAdminRoom = factory.createHandlers(
       return c.json({ error: "ルームが見つかりません" }, 404)
     }
 
-    // 関連するゲームIDを取得
-    const games = await db
-      .select({ id: schema.games.id })
-      .from(schema.games)
-      .where(eq(schema.games.roomId, roomId))
+    // トランザクションで関連データを削除
+    await db.transaction(async (tx) => {
+      // 関連するゲームIDを取得
+      const games = await tx
+        .select({ id: schema.games.id })
+        .from(schema.games)
+        .where(eq(schema.games.roomId, roomId))
 
-    // 質問を削除（ゲームに紐づく）
-    for (const game of games) {
-      await db.delete(schema.questions).where(eq(schema.questions.gameId, game.id))
-    }
+      // 質問を一括削除（IN句を使用してN+1クエリを回避）
+      const gameIds = games.map((g) => g.id)
+      if (gameIds.length > 0) {
+        await tx
+          .delete(schema.questions)
+          .where(inArray(schema.questions.gameId, gameIds))
+      }
 
-    // ゲームを削除
-    await db.delete(schema.games).where(eq(schema.games.roomId, roomId))
+      // ゲームを削除
+      await tx.delete(schema.games).where(eq(schema.games.roomId, roomId))
 
-    // プレイヤーセッションを削除
-    await db
-      .delete(schema.playerSessions)
-      .where(eq(schema.playerSessions.roomId, roomId))
+      // プレイヤーセッションを削除
+      await tx
+        .delete(schema.playerSessions)
+        .where(eq(schema.playerSessions.roomId, roomId))
 
-    // ルームカードを削除
-    await db.delete(schema.roomCards).where(eq(schema.roomCards.roomId, roomId))
+      // ルームカードを削除
+      await tx.delete(schema.roomCards).where(eq(schema.roomCards.roomId, roomId))
 
-    // ルーム本体を削除
-    await db.delete(schema.rooms).where(eq(schema.rooms.id, roomId))
+      // ルーム本体を削除
+      await tx.delete(schema.rooms).where(eq(schema.rooms.id, roomId))
+    })
 
     return c.json({ success: true, roomId })
   },

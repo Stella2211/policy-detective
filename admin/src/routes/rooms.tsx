@@ -94,7 +94,7 @@ function Rooms() {
         json: { roomId },
       })
       if (!res.ok) {
-        const error = await res.json()
+        const error = (await res.json()) as { error: string }
         throw new Error(error.error || "Failed to stop matching")
       }
       return await res.json()
@@ -115,7 +115,7 @@ function Rooms() {
         param: { roomId },
       })
       if (!res.ok) {
-        const error = await res.json()
+        const error = (await res.json()) as { error: string }
         throw new Error(error.error || "Failed to delete room")
       }
       return await res.json()

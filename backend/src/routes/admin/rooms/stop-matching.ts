@@ -40,6 +40,7 @@ export const stopMatching = factory.createHandlers(
       .where(eq(schema.rooms.id, roomId))
 
     // Durable Objectへの通知（WebSocketでプレイヤーに解散通知）
+    let notificationSuccess = true
     try {
       const durableObjectId = c.env.GAME_ROOM.idFromName(roomId)
       const durableObject = c.env.GAME_ROOM.get(durableObjectId)
@@ -52,9 +53,19 @@ export const stopMatching = factory.createHandlers(
       )
     } catch (error) {
       console.error("Failed to notify Durable Object:", error)
+      notificationSuccess = false
       // Durable Object通知に失敗してもDBは更新済みなのでエラーにはしない
     }
 
-    return c.json({ success: true, roomId })
+    return c.json({
+      success: true,
+      roomId,
+      ...(notificationSuccess
+        ? {}
+        : {
+            warning:
+              "ルームステータスは更新されましたが、プレイヤーへの通知に失敗しました",
+          }),
+    })
   },
 )
