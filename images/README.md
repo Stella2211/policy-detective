@@ -30,13 +30,27 @@
 bunx wrangler r2 bucket create policy-detective-card-images
 ```
 
-### 2. 依存関係のインストール
+### 2. 環境変数の設定
+
+`.dev.vars.example`をコピーして`.dev.vars`を作成し、JWT_SECRETを設定します。
+
+```bash
+cp .dev.vars.example .dev.vars
+```
+
+`.dev.vars`を編集して、backendと同じJWT_SECRETを設定してください：
+
+```bash
+JWT_SECRET=your_jwt_secret_key_at_least_64_characters_long
+```
+
+### 3. 依存関係のインストール
 
 ```bash
 bun install
 ```
 
-### 3. 開発サーバーの起動
+### 4. 開発サーバーの起動
 
 ```bash
 bun run dev
@@ -50,9 +64,12 @@ bun run dev
 
 画像をR2にアップロードし、ファイルキーを返します。
 
+**認証**: JWT認証が必要です。Authorizationヘッダーに有効なトークンを含める必要があります。
+
 **リクエスト**:
 - Content-Type: `multipart/form-data`
 - フィールド名: `file`
+- Authorization: `Bearer {JWT_TOKEN}`
 
 **バリデーション**:
 - 最大ファイルサイズ: 5MB
@@ -69,6 +86,18 @@ bun run dev
 ```json
 {
   "error": "ファイルサイズが大きすぎます（最大5MB）"
+}
+```
+
+```json
+{
+  "message": "認証が必要です: Authorizationヘッダーが見つかりません"
+}
+```
+
+```json
+{
+  "message": "無効または期限切れのトークンです"
 }
 ```
 
@@ -98,6 +127,16 @@ GET /cards/abc123xyz789.jpg
 
 ### 本番環境へのデプロイ
 
+デプロイ前に、本番環境のシークレットを設定する必要があります：
+
+```bash
+bunx wrangler secret put JWT_SECRET
+```
+
+プロンプトが表示されたら、backendと同じJWT_SECRETの値を入力してください。
+
+デプロイコマンド：
+
 ```bash
 bunx wrangler deploy
 ```
@@ -106,10 +145,17 @@ bunx wrangler deploy
 
 ## 🔒 セキュリティ
 
+- **JWT認証**: アップロードエンドポイントはJWT認証で保護されています
 - CORS設定済み（すべてのオリジンを許可）
 - ファイルサイズ制限（5MB）
 - 画像形式チェック
 - ユニークなファイルキー生成でファイル名の衝突を防止
+
+### JWT認証について
+
+`/upload` エンドポイントは、不正な画像アップロードを防ぐため、JWT認証で保護されています。これにより、第三者による巨大なファイルのアップロードやR2使用料の爆増を防止します。
+
+認証トークンは、backendの `/auth/verify-code` エンドポイントで取得できます。詳細は[backend/README.md](../backend/README.md)を参照してください。
 
 ## 📦 依存関係
 
@@ -139,11 +185,23 @@ bunx wrangler deploy
 ### 管理画面からのアップロード
 
 ```typescript
+// まずJWTトークンを取得（backendから）
+const authResponse = await fetch("http://localhost:8787/auth/verify-code", {
+  method: "POST",
+  headers: { "Content-Type": "application/json" },
+  body: JSON.stringify({ code: "your-auth-code" }),
+})
+const { token } = await authResponse.json()
+
+// 画像をアップロード
 const formData = new FormData()
 formData.append("file", file)
 
 const response = await fetch("http://localhost:3002/upload", {
   method: "POST",
+  headers: {
+    Authorization: `Bearer ${token}`,
+  },
   body: formData,
 })
 
