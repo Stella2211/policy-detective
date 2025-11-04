@@ -36,4 +36,5 @@ export interface GameRoomContext {
   disconnectTimerInfo: DisconnectTimerInfo | null
   env: Cloudflare.Env
   ctx: DurableObjectState
+  persistGameState: () => Promise<void>
 }

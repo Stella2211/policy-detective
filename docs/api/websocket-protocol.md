@@ -339,6 +339,28 @@ WebSocket通信は、Cloudflare Durable Objectsを使用してリアルタイム
 
 ---
 
+### matching_failed - マッチング失敗通知
+
+マッチング中にメンバーが不足し、マッチングが失敗したことを通知します。
+
+```typescript
+{
+  "type": "matching_failed",
+  "reason": "全てのプレイヤーが退出したため、マッチングが失敗しました"
+}
+```
+
+**送信タイミング**: マッチング中に以下の条件を満たした時
+- 全プレイヤーが退出した
+- 政治家役が退出した
+
+**処理内容**:
+- ゲーム状態を`matching_failed`に更新
+- DBのルーム状態を更新
+- フロントエンドではトップページにリダイレクト
+
+---
+
 ### error - エラー通知
 
 エラーが発生したことを通知します。
@@ -368,6 +390,7 @@ WebSocket通信は、Cloudflare Durable Objectsを使用してリアルタイム
 ```
 matching
   ↓ (政治家がカード選択) ※AI対戦モードでは自動的にスキップ
+  ↓ (マッチング失敗時 → matching_failed)
 card_selecting
   ↓ (カード選択完了)
 questioning
@@ -380,6 +403,7 @@ finished
 - **AI対戦モードでは、AIプレイヤー追加時に自動的にマッチングを終了してゲーム開始**
   - ユーザーはマッチング画面を見ることなく、直接`card_selecting`状態に遷移
   - `backend/src/lib/game-room/ai-players/setup.ts`の`addAiPolitician`/`addAiDetective`で実装
+- **マッチング失敗**: マッチング中に全プレイヤーまたは政治家が退出した場合、`matching_failed`状態に遷移
 
 ---
 

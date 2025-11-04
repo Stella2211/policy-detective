@@ -6,6 +6,9 @@ import { assignRoles } from "./role-manager"
 import { findExistingSession, UUID_REGEX } from "./join-handlers/helpers"
 import { handleReconnection } from "./join-handlers/reconnection"
 import { handleNewJoin } from "./join-handlers/new-join"
+import { createDb } from "../database"
+import * as schema from "../../db/schema"
+import { eq } from "drizzle-orm"
 
 /**
  * プレイヤーの参加を処理
@@ -74,10 +77,57 @@ export async function handleDisconnect(
   // プレイヤーリストを更新
   broadcastPlayersUpdate(ctx)
 
+  // マッチング中の失敗条件をチェック
+  if (ctx.gameState && ctx.gameState.status === "matching") {
+    const hasPlayers = ctx.sessions.size > 0
+    const hasPolitician = ctx.gameState.politicianPlayerId !== undefined
+
+    // メンバーが0人、または政治家がいなくなった場合はマッチング失敗
+    if (!hasPlayers || !hasPolitician) {
+      await handleMatchingFailed(ctx, !hasPlayers ? "no_players" : "no_politician")
+      return
+    }
+  }
+
   // 切断タイマーのチェック（AI対戦モードでない & ゲーム終了していない場合のみ）
   if (!ctx.isAiGame && ctx.gameState && ctx.gameState.status !== "finished") {
     await checkAndScheduleDisconnectTimer(ctx, disconnectedRole)
   }
+}
+
+/**
+ * マッチング失敗を処理
+ */
+async function handleMatchingFailed(
+  ctx: GameRoomContext,
+  reason: "no_players" | "no_politician",
+): Promise<void> {
+  if (!ctx.gameState) {
+    return
+  }
+
+  // ゲーム状態をmatching_failedに更新
+  ctx.gameState.status = "matching_failed"
+  await ctx.persistGameState()
+
+  // DBのルーム状態を更新
+  const db = createDb(ctx.env.policy_detective_db)
+  await db
+    .update(schema.rooms)
+    .set({ status: "matching_failed" })
+    .where(eq(schema.rooms.id, ctx.roomId))
+
+  // 理由メッセージを作成
+  const reasonMessage =
+    reason === "no_players"
+      ? "全てのプレイヤーが退出したため、マッチングが失敗しました"
+      : "政治家役のプレイヤーが退出したため、マッチングが失敗しました"
+
+  // 残りのプレイヤーにマッチング失敗を通知
+  broadcast(ctx, {
+    type: "matching_failed",
+    reason: reasonMessage,
+  })
 }
 
 // 公開APIとして再エクスポート

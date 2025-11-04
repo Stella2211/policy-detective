@@ -15,7 +15,7 @@ export const randomMatch = factory.createHandlers(
     const db = createDb(c.env.policy_detective_db)
     const body = c.req.valid("json")
 
-    // matching状態の公開ルームを検索
+    // matching状態の公開ルームを検索（AI対戦用の部屋を除外）
     const availableRooms = await db
       .select()
       .from(schema.rooms)
@@ -23,6 +23,7 @@ export const randomMatch = factory.createHandlers(
         and(
           eq(schema.rooms.status, "matching"),
           eq(schema.rooms.isPublic, true),
+          eq(schema.rooms.isAiGame, false),
         ),
       )
 

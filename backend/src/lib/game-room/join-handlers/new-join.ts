@@ -62,7 +62,7 @@ export async function handleNewJoin(
     .limit(1)
 
   if (existingDbSession.length > 0) {
-    // データベースにセッションがある場合、その役割を使用
+    // データベースにセッションがある場合、その役割を使用（再接続）
     role = existingDbSession[0].role as "politician" | "detective"
     hasExistingSession = true
     console.log(`[NEW-JOIN] Found existing session for user ${message.userId} in room ${ctx.roomId}, skipping DB save`)
@@ -107,7 +107,7 @@ export async function handleNewJoin(
   })
 
   // ゲーム状態を初期化または更新
-  initializeOrUpdateGameState(ctx, playerId, isHost)
+  await initializeOrUpdateGameState(ctx, playerId, isHost)
 
   // 役割を自動割り当て
   assignRoles(ctx)

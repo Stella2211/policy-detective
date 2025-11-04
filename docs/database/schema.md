@@ -67,6 +67,7 @@
 - `card_selecting`: 政治家がカード選択中
 - `questioning`: 質問・回答フェーズ
 - `finished`: ゲーム終了
+- `matching_failed`: マッチング失敗（全プレイヤーまたは政治家が退出）
 
 #### AI対戦モード
 

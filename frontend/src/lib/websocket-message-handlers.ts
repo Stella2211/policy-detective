@@ -15,6 +15,7 @@ export interface MessageHandlerContext {
   myPlayerIdRef: React.MutableRefObject<string | null>
   setMyPlayerId: (id: string | null) => void
   displayNameRef: React.MutableRefObject<string>
+  onMatchingFailed?: (reason: string) => void
 }
 
 /**
@@ -43,6 +44,10 @@ export function handleWebSocketMessage(
 
     case "matching_ended":
       handleMatchingEnded(context)
+      break
+
+    case "matching_failed":
+      handleMatchingFailed(message, context)
       break
 
     case "waiting_card_selection":
@@ -129,6 +134,33 @@ function handleMatchingEnded(context: MessageHandlerContext): void {
     }
     return prevState
   })
+}
+
+/**
+ * マッチング失敗通知
+ */
+function handleMatchingFailed(
+  message: Extract<ServerMessage, { type: "matching_failed" }>,
+  context: MessageHandlerContext,
+): void {
+  // エラーメッセージを表示
+  context.setConnectionError(message.reason)
+
+  // ゲーム状態をmatching_failedに更新
+  context.setGameState((prevState) => {
+    if (prevState) {
+      return {
+        ...prevState,
+        status: "matching_failed",
+      }
+    }
+    return prevState
+  })
+
+  // コールバックが設定されている場合は実行
+  if (context.onMatchingFailed) {
+    context.onMatchingFailed(message.reason)
+  }
 }
 
 /**

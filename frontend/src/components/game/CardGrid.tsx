@@ -22,7 +22,7 @@ export interface CardGridProps {
   onCardClick?: (cardId: number) => void
   isClickable?: boolean
   myRole?: "politician" | "detective" | null
-  gameStatus?: "matching" | "card_selecting" | "questioning" | "finished"
+  gameStatus?: "matching" | "card_selecting" | "questioning" | "finished" | "matching_failed"
 }
 
 export function CardGrid({

@@ -81,6 +81,12 @@ function RoomDetailPage() {
     onClose: () => {
       setShowDisconnectDialog(true)
     },
+    onMatchingFailed: (reason) => {
+      // マッチング失敗時はトップページに戻る
+      console.log("Matching failed:", reason)
+      disconnect()
+      navigate({ to: "/" })
+    },
   })
 
   // displayNameがない場合はトップページにリダイレクト

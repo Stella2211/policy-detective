@@ -21,25 +21,39 @@ export async function handleStartMatchingEnd(
   playerId: string,
   onAiCardSelection: () => Promise<void>,
 ): Promise<void> {
+  console.log("[START_MATCHING_END] Called for playerId:", playerId)
+
   const session = ctx.sessions.get(playerId)
+  console.log("[START_MATCHING_END] Session exists:", !!session, "isHost:", session?.info.isHost)
+
   if (!session || !session.info.isHost) {
+    console.log("[START_MATCHING_END] ERROR: Not host")
     sendError(session?.socket, "Only host can end matching")
     return
   }
 
+  console.log("[START_MATCHING_END] GameState exists:", !!ctx.gameState, "status:", ctx.gameState?.status)
+
   if (!ctx.gameState || ctx.gameState.status !== "matching") {
+    console.log("[START_MATCHING_END] ERROR: Not in matching phase")
     sendError(session.socket, "Not in matching phase")
     return
   }
 
+  console.log("[START_MATCHING_END] Detective count:", ctx.gameState.detectivePlayerIds.length)
+
   // 探偵が1人以上参加しているか確認
   if (ctx.gameState.detectivePlayerIds.length === 0) {
+    console.log("[START_MATCHING_END] ERROR: No detectives")
     sendError(session.socket, "At least one detective is required")
     return
   }
 
+  console.log("[START_MATCHING_END] All checks passed, transitioning to card_selecting")
+
   // ゲーム状態をカード選択段階に移行
   ctx.gameState.status = "card_selecting"
+  await ctx.persistGameState()
 
   // 全員にマッチング終了を通知
   broadcast(ctx, {
@@ -88,6 +102,7 @@ export async function handleCardSelected(
   // ゲーム状態を更新
   ctx.gameState.selectedCardId = message.cardId
   ctx.gameState.status = "questioning"
+  await ctx.persistGameState()
 
   // 政治家にのみカードIDを通知（他のプレイヤーには通知しない）
   sendToPlayer(ctx, playerId, {
@@ -146,6 +161,7 @@ export async function handleQuestion(
   // ゲーム状態を更新
   ctx.gameState.questions.push(question)
   ctx.gameState.questionsCount++
+  await ctx.persistGameState()
 
   // 全員に質問を通知
   broadcast(ctx, {
@@ -196,6 +212,7 @@ export async function handleAnswer(
   // 回答を記録
   question.answer = message.answer
   question.answeredAt = new Date().toISOString()
+  await ctx.persistGameState()
 
   // 全員に回答を通知
   broadcast(ctx, {
@@ -213,11 +230,11 @@ export async function handleAnswer(
 /**
  * 推理を処理
  */
-export function handleGuess(
+export async function handleGuess(
   ctx: GameRoomContext,
   playerId: string,
   message: GuessMessage,
-): void {
+): Promise<void> {
   const session = ctx.sessions.get(playerId)
   if (!session || session.info.role !== "detective") {
     sendError(session?.socket, "Only detectives can make a guess")
@@ -239,6 +256,7 @@ export function handleGuess(
   ctx.gameState.result = isCorrect ? "detective_win" : "politician_win"
   ctx.gameState.guessedCardId = message.cardId
   ctx.gameState.status = "finished"
+  await ctx.persistGameState()
 
   // 全員に結果を通知
   broadcast(ctx, {

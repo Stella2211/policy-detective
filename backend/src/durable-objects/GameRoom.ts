@@ -53,13 +53,33 @@ export class GameRoom extends DurableObject {
     this.roomId = ""
     this.disconnectTimerInfo = null
 
-    // Durable Objectが再起動した際、ストレージからタイマー情報を復元
+    // Durable Objectが再起動した際、ストレージから状態を復元
     this.ctx.blockConcurrencyWhile(async () => {
       const timerInfo = await this.ctx.storage.get<DisconnectTimerInfo>(
         "disconnectTimerInfo",
       )
       if (timerInfo) {
         this.disconnectTimerInfo = timerInfo
+      }
+
+      const gameState = await this.ctx.storage.get<GameState>("gameState")
+      if (gameState) {
+        this.gameState = gameState
+      }
+
+      const isAiGame = await this.ctx.storage.get<boolean>("isAiGame")
+      if (isAiGame !== undefined) {
+        this.isAiGame = isAiGame
+      }
+
+      const aiPoliticianId = await this.ctx.storage.get<string>("aiPoliticianId")
+      if (aiPoliticianId) {
+        this.aiPoliticianId = aiPoliticianId
+      }
+
+      const aiDetectiveId = await this.ctx.storage.get<string>("aiDetectiveId")
+      if (aiDetectiveId) {
+        this.aiDetectiveId = aiDetectiveId
       }
     })
   }
@@ -130,6 +150,7 @@ export class GameRoom extends DurableObject {
     message: ClientMessage,
     socket: WebSocket,
   ): Promise<void> {
+    console.log("[GameRoom] handleMessage called:", { playerId, messageType: message.type })
     const ctx = this.getContext()
 
     switch (message.type) {
@@ -196,7 +217,7 @@ export class GameRoom extends DurableObject {
         )
         break
       case "guess":
-        handleGuess(ctx, playerId, message as GuessMessage)
+        await handleGuess(ctx, playerId, message as GuessMessage)
         break
     }
   }
@@ -282,6 +303,18 @@ export class GameRoom extends DurableObject {
       disconnectTimerInfo: this.disconnectTimerInfo,
       env: this.env,
       ctx: this.ctx,
+      persistGameState: async () => {
+        if (this.gameState) {
+          await this.ctx.storage.put("gameState", this.gameState)
+        }
+        await this.ctx.storage.put("isAiGame", this.isAiGame)
+        if (this.aiPoliticianId) {
+          await this.ctx.storage.put("aiPoliticianId", this.aiPoliticianId)
+        }
+        if (this.aiDetectiveId) {
+          await this.ctx.storage.put("aiDetectiveId", this.aiDetectiveId)
+        }
+      },
     }
   }
 }

@@ -12,6 +12,7 @@ export type MessageType =
   | "role_assigned" // 役割が割り当てられた通知
   | "start_matching_end" // マッチング終了リクエスト（政治家のみ）
   | "matching_ended" // マッチング終了通知
+  | "matching_failed" // マッチング失敗通知
   | "waiting_card_selection" // カード選択待ち通知
   | "game_started" // ゲーム開始通知
   | "card_selected" // 政治家がカードを選択
@@ -54,7 +55,7 @@ export interface QuestionInfo {
  */
 export interface GameState {
   gameId: string
-  status: "matching" | "card_selecting" | "questioning" | "playing" | "finished"
+  status: "matching" | "card_selecting" | "questioning" | "playing" | "finished" | "matching_failed"
   politicianPlayerId?: string
   detectivePlayerIds: string[]
   selectedCardId?: number
@@ -256,6 +257,14 @@ export interface RoomConvertedToAiNotification {
 }
 
 /**
+ * マッチング失敗通知
+ */
+export interface MatchingFailedNotification {
+  type: "matching_failed"
+  reason: string
+}
+
+/**
  * サーバーからクライアントに送信されるメッセージ
  */
 export type ServerMessage =
@@ -263,6 +272,7 @@ export type ServerMessage =
   | PlayerLeftNotification
   | RoleAssignedNotification
   | MatchingEndedNotification
+  | MatchingFailedNotification
   | WaitingCardSelectionNotification
   | GameStartedNotification
   | CardSelectedNotification

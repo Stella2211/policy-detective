@@ -100,11 +100,11 @@ export async function getHostRole(
 /**
  * ゲーム状態を初期化または更新
  */
-export function initializeOrUpdateGameState(
+export async function initializeOrUpdateGameState(
   ctx: GameRoomContext,
   playerId: string,
   isHost: boolean,
-): void {
+): Promise<void> {
   if (!ctx.gameState) {
     ctx.gameState = {
       gameId: crypto.randomUUID(),
@@ -114,12 +114,14 @@ export function initializeOrUpdateGameState(
       questionsCount: 0,
       questions: [],
     }
+    await ctx.persistGameState()
   } else {
     if (isHost) {
       ctx.gameState.politicianPlayerId = playerId
     } else {
       ctx.gameState.detectivePlayerIds.push(playerId)
     }
+    await ctx.persistGameState()
   }
 }
 

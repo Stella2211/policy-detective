@@ -15,6 +15,7 @@ export interface UseGameWebSocketOptions {
   onOpen?: () => void
   onClose?: () => void
   onError?: (error: Event) => void
+  onMatchingFailed?: (reason: string) => void
 }
 
 export interface UseGameWebSocketReturn {
@@ -46,12 +47,13 @@ export interface UseGameWebSocketReturn {
 export function useGameWebSocket(
   options: UseGameWebSocketOptions,
 ): UseGameWebSocketReturn {
-  const { roomId, displayName, onOpen, onClose, onError } = options
+  const { roomId, displayName, onOpen, onClose, onError, onMatchingFailed } = options
 
   const wsRef = useRef<WebSocket | null>(null)
   const onOpenRef = useRef(onOpen)
   const onCloseRef = useRef(onClose)
   const onErrorRef = useRef(onError)
+  const onMatchingFailedRef = useRef(onMatchingFailed)
   const myPlayerIdRef = useRef<string | null>(null)
   const displayNameRef = useRef(displayName)
 
@@ -68,12 +70,18 @@ export function useGameWebSocket(
     onOpenRef.current = onOpen
     onCloseRef.current = onClose
     onErrorRef.current = onError
+    onMatchingFailedRef.current = onMatchingFailed
     displayNameRef.current = displayName
-  }, [onOpen, onClose, onError, displayName])
+  }, [onOpen, onClose, onError, onMatchingFailed, displayName])
 
   const sendMessage = useCallback((message: ClientMessage) => {
+    console.log("[useGameWebSocket] sendMessage called:", message)
+    console.log("[useGameWebSocket] WebSocket state:", wsRef.current?.readyState)
     if (wsRef.current?.readyState === WebSocket.OPEN) {
+      console.log("[useGameWebSocket] Sending message via WebSocket")
       wsRef.current.send(JSON.stringify(message))
+    } else {
+      console.error("[useGameWebSocket] WebSocket is not OPEN. Current state:", wsRef.current?.readyState)
     }
   }, [])
 
@@ -136,7 +144,11 @@ export function useGameWebSocket(
     let isActive = true
 
     ws.onopen = () => {
-      if (!isActive) return
+      console.log("[useGameWebSocket] WebSocket onopen called")
+      if (!isActive) {
+        console.log("[useGameWebSocket] WebSocket is not active, skipping")
+        return
+      }
 
       setIsConnected(true)
       setConnectionError(null)
@@ -145,6 +157,7 @@ export function useGameWebSocket(
       const userId = getUserId()
 
       // 参加メッセージを送信
+      console.log("[useGameWebSocket] Sending join message")
       ws.send(
         JSON.stringify({
           type: "join",
@@ -167,6 +180,7 @@ export function useGameWebSocket(
           myPlayerIdRef,
           setMyPlayerId,
           displayNameRef,
+          onMatchingFailed: onMatchingFailedRef.current,
         })
       } catch (error) {
         console.error("Failed to parse WebSocket message:", error)
