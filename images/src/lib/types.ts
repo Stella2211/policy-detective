@@ -7,4 +7,5 @@
  */
 export type Bindings = {
   CARD_IMAGES: R2Bucket
+  JWT_SECRET: string
 }
