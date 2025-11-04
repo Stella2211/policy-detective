@@ -1286,6 +1286,40 @@ export function GamePlay({ roomId, roomName, displayName, cards }: GamePlayProps
 - ネットワーク切断後の復帰がスムーズ
 - 役割の自動再割り当てを防止
 
+#### プレイヤー離脱時のAI対戦モード自動切替（実装済み）
+
+プレイヤーが切断した際に、5分後に自動的にAI対戦モードに切り替わる機能を実装しています。
+
+**仕組み**:
+1. **切断検知**:
+   - `handleDisconnect()`: 政治家または全探偵が切断した場合を検知
+   - AI対戦モードでない、かつゲーム終了していない場合のみタイマーを開始
+
+2. **Durable Objects Alarmsの活用**:
+   - `ctx.storage.setAlarm(Date.now() + 5 * 60 * 1000)` で5分後のアラームを設定
+   - `alarm()` メソッドでタイマー発火時の処理を実装
+   - ストレージに切断情報（`DisconnectTimerInfo`）を永続化
+
+3. **再接続時のタイマーキャンセル**:
+   - `handleJoin()`: プレイヤーが再接続または新規参加した場合
+   - 該当する役割のタイマーをキャンセル（`cancelDisconnectTimer()`）
+   - アラーム削除とストレージクリア
+
+4. **AI追加**:
+   - タイマー発火時に、切断した役割に応じてAI政治家またはAI探偵を追加
+   - `isAiGame` フラグを `true` に設定し、AI対戦モードに移行
+   - 既存のAI対戦機能（`addAiPolitician()`, `addAiDetective()`）を再利用
+
+**WebSocketメッセージ**:
+- `disconnect_timer_started`: タイマー開始通知（役割と待機時間300秒）
+- `disconnect_timer_canceled`: タイマーキャンセル通知
+- `room_converted_to_ai`: AI対戦モードへの変換通知（追加された役割）
+
+**利点**:
+- プレイヤーが一時的に切断しても、5分以内に再接続すればゲームを継続可能
+- 5分経過後は自動的にAIプレイヤーが補充され、ゲームが進行可能
+- 既存のAI対戦機能と統合され、一貫したゲーム体験を提供
+
 ## 📝 コーディング規約
 
 1. **命名規則**
