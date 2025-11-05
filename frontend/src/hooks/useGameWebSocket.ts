@@ -198,17 +198,21 @@ export function useGameWebSocket(
         // チャットメッセージを処理
         if (message.type === "chat_message") {
           const chatMsg = message as ChatMessageNotification
-          setChatMessages((prev) => [
-            ...prev,
-            {
-              id: chatMsg.id,
-              playerId: chatMsg.playerId,
-              displayName: chatMsg.displayName,
-              role: chatMsg.role,
-              message: chatMsg.message,
-              createdAt: new Date(chatMsg.createdAt),
-            },
-          ])
+          setChatMessages((prev) => {
+            const newMessages = [
+              ...prev,
+              {
+                id: chatMsg.id,
+                playerId: chatMsg.playerId,
+                displayName: chatMsg.displayName,
+                role: chatMsg.role,
+                message: chatMsg.message,
+                createdAt: new Date(chatMsg.createdAt),
+              },
+            ]
+            // メモリ対策：最新100件のみ保持
+            return newMessages.slice(-100)
+          })
         } else {
           handleWebSocketMessage(message, {
             setMyRole,

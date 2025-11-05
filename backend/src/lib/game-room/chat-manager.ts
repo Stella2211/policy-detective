@@ -38,25 +38,36 @@ export async function handleChatMessage(
 
   // データベースに保存
   const db = createDb(ctx.env.policy_detective_db)
-  const result = await db
-    .insert(schema.chatMessages)
-    .values({
-      roomId: ctx.roomId,
+
+  try {
+    const result = await db
+      .insert(schema.chatMessages)
+      .values({
+        roomId: ctx.roomId,
+        playerId: playerId,
+        displayName: session.info.displayName,
+        role: session.info.role || "detective",
+        message: message.message,
+      })
+      .returning()
+
+    if (!result || result.length === 0) {
+      sendError(session.socket, "Failed to save message")
+      return
+    }
+
+    // 全員にブロードキャスト
+    broadcast(ctx, {
+      type: "chat_message",
+      id: result[0].id,
       playerId: playerId,
       displayName: session.info.displayName,
       role: session.info.role || "detective",
       message: message.message,
+      createdAt: result[0].createdAt,
     })
-    .returning()
-
-  // 全員にブロードキャスト
-  broadcast(ctx, {
-    type: "chat_message",
-    id: result[0].id,
-    playerId: playerId,
-    displayName: session.info.displayName,
-    role: session.info.role || "detective",
-    message: message.message,
-    createdAt: result[0].createdAt,
-  })
+  } catch (error) {
+    console.error("Failed to save chat message:", error)
+    sendError(session.socket, "Failed to send message")
+  }
 }

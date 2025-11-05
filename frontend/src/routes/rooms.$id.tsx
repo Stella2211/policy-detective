@@ -69,10 +69,13 @@ function RoomDetailPage() {
         param: { roomId: id },
       })
       if (!res.ok) {
-        return { messages: [] }
+        throw new Error("Failed to fetch chat history")
       }
       return await res.json()
     },
+    // エラー時は空配列を返す（チャット履歴の取得失敗はゲーム進行を妨げない）
+    retry: 1,
+    placeholderData: { messages: [] },
   })
 
   // WebSocket接続

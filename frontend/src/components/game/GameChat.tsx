@@ -97,6 +97,16 @@ export function GameChat({
                         >
                           {msg.role === "politician" ? "政治家" : "探偵"}
                         </span>
+                        <span
+                          className={`text-xs ${
+                            isMyMessage ? "text-blue-200" : "text-gray-400"
+                          }`}
+                        >
+                          {new Date(msg.createdAt).toLocaleTimeString("ja-JP", {
+                            hour: "2-digit",
+                            minute: "2-digit",
+                          })}
+                        </span>
                       </div>
                       <p className="text-sm break-words">{msg.message}</p>
                     </div>
@@ -120,11 +130,13 @@ export function GameChat({
               placeholder="メッセージを入力..."
               className="bg-white border-gray-300 text-gray-900 flex-1"
               maxLength={500}
+              aria-label="チャットメッセージ入力"
             />
             <Button
               type="submit"
               disabled={!messageText.trim()}
               className="bg-blue-600 hover:bg-blue-700"
+              aria-label="メッセージを送信"
             >
               <Send className="w-4 h-4" />
             </Button>

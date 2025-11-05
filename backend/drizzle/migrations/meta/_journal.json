@@ -71,6 +71,20 @@
       "when": 1762267124469,
       "tag": "0009_short_loners",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "6",
+      "when": 1730790000000,
+      "tag": "0010_add_chat_messages",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "6",
+      "when": 1730790060000,
+      "tag": "0011_add_chat_messages_indexes",
+      "breakpoints": true
     }
   ]
 }
