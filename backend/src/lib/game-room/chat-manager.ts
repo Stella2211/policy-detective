@@ -3,6 +3,7 @@ import type { GameRoomContext } from "./types"
 import { broadcast, sendError } from "./message-sender"
 import { createDb } from "../database"
 import * as schema from "../../db/schema"
+import { sendChatMessageSchema } from "../../schemas/chat"
 
 /**
  * チャットメッセージを処理
@@ -23,15 +24,15 @@ export async function handleChatMessage(
     return
   }
 
-  // メッセージが空でないことを確認
-  if (!message.message || message.message.trim().length === 0) {
-    sendError(session.socket, "Message cannot be empty")
-    return
-  }
+  // Zodスキーマでバリデーション
+  const validationResult = sendChatMessageSchema.safeParse({
+    message: message.message,
+  })
 
-  // メッセージの長さ制限（500文字）
-  if (message.message.length > 500) {
-    sendError(session.socket, "Message is too long (max 500 characters)")
+  if (!validationResult.success) {
+    const errorMessage =
+      validationResult.error.errors[0]?.message || "Invalid message"
+    sendError(session.socket, errorMessage)
     return
   }
 

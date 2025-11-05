@@ -15,6 +15,7 @@ import type { ChatMessageInfo } from "../components/game/GameChat"
 export interface UseGameWebSocketOptions {
   roomId: string
   displayName: string
+  initialChatMessages?: ChatMessageInfo[]
   onOpen?: () => void
   onClose?: () => void
   onError?: (error: Event) => void
@@ -54,8 +55,15 @@ export interface UseGameWebSocketReturn {
 export function useGameWebSocket(
   options: UseGameWebSocketOptions,
 ): UseGameWebSocketReturn {
-  const { roomId, displayName, onOpen, onClose, onError, onMatchingFailed } =
-    options
+  const {
+    roomId,
+    displayName,
+    initialChatMessages = [],
+    onOpen,
+    onClose,
+    onError,
+    onMatchingFailed,
+  } = options
 
   const wsRef = useRef<WebSocket | null>(null)
   const onOpenRef = useRef(onOpen)
@@ -72,7 +80,9 @@ export function useGameWebSocket(
   const [myRole, setMyRole] = useState<PlayerRole | null>(null)
   const [players, setPlayers] = useState<PlayerInfo[]>([])
   const [gameState, setGameState] = useState<GameState | null>(null)
-  const [chatMessages, setChatMessages] = useState<ChatMessageInfo[]>([])
+  const [chatMessages, setChatMessages] = useState<ChatMessageInfo[]>(
+    initialChatMessages,
+  )
 
   // コールバック関数とdisplayNameを最新の状態に保つ
   useEffect(() => {

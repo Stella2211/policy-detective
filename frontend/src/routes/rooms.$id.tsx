@@ -61,6 +61,20 @@ function RoomDetailPage() {
     },
   })
 
+  // チャット履歴を取得
+  const { data: chatHistory } = useQuery({
+    queryKey: ["chat-history", id],
+    async queryFn() {
+      const res = await client.rooms[":roomId"].chat.$get({
+        param: { roomId: id },
+      })
+      if (!res.ok) {
+        return { messages: [] }
+      }
+      return await res.json()
+    },
+  })
+
   // WebSocket接続
   const {
     isConnected,
@@ -80,6 +94,10 @@ function RoomDetailPage() {
   } = useGameWebSocket({
     roomId: id,
     displayName: displayName || "プレイヤー",
+    initialChatMessages: chatHistory?.messages.map((msg) => ({
+      ...msg,
+      createdAt: new Date(msg.createdAt),
+    })),
     onClose: () => {
       setShowDisconnectDialog(true)
     },

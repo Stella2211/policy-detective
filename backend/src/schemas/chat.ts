@@ -7,7 +7,11 @@ export const sendChatMessageSchema = z.object({
   message: z
     .string()
     .min(1, "メッセージは必須です")
-    .max(500, "メッセージは500文字以内で入力してください"),
+    .max(500, "メッセージは500文字以内で入力してください")
+    .refine(
+      (val) => !/<script|<iframe|javascript:/i.test(val),
+      "不正な文字列が含まれています",
+    ),
 })
 
 /**

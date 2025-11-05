@@ -1,5 +1,5 @@
 import { zValidator } from "@hono/zod-validator"
-import { eq, desc } from "drizzle-orm"
+import { eq } from "drizzle-orm"
 import { factory } from "../../lib/factory"
 import { createDb } from "../../lib/database"
 import { getChatHistoryParamSchema } from "../../schemas/chat"
@@ -7,6 +7,11 @@ import * as schema from "../../db/schema"
 
 /**
  * GET /rooms/:roomId/chat - チャット履歴を取得
+ *
+ * TODO: 認証の追加を検討
+ * 現在、ルームIDを知っていれば誰でもチャット履歴を取得できます。
+ * 将来的には、プレイヤーがそのルームに参加しているかを検証する
+ * 認証メカニズムの追加を検討してください。
  */
 export const getChatHistory = factory.createHandlers(
   zValidator("param", getChatHistoryParamSchema),
