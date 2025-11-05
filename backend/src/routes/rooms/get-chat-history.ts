@@ -5,6 +5,9 @@ import { createDb } from "../../lib/database"
 import { getChatHistoryParamSchema } from "../../schemas/chat"
 import * as schema from "../../db/schema"
 
+// チャット履歴の最大取得件数
+const MAX_CHAT_HISTORY = 100
+
 /**
  * GET /rooms/:roomId/chat - チャット履歴を取得
  *
@@ -19,7 +22,7 @@ export const getChatHistory = factory.createHandlers(
     const db = createDb(c.env.policy_detective_db)
     const { roomId } = c.req.valid("param")
 
-    // チャットメッセージを古い順に取得
+    // チャットメッセージを古い順に取得（最新100件のみ）
     const messages = await db
       .select({
         id: schema.chatMessages.id,
@@ -32,6 +35,7 @@ export const getChatHistory = factory.createHandlers(
       .from(schema.chatMessages)
       .where(eq(schema.chatMessages.roomId, roomId))
       .orderBy(schema.chatMessages.createdAt)
+      .limit(MAX_CHAT_HISTORY)
 
     return c.json({ messages })
   },

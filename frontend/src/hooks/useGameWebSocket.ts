@@ -12,6 +12,9 @@ import type {
 } from "../types/websocket"
 import type { ChatMessageInfo } from "../components/game/GameChat"
 
+// チャットメッセージの最大保持件数（メモリ対策）
+const MAX_CHAT_MESSAGES = 100
+
 export interface UseGameWebSocketOptions {
   roomId: string
   displayName: string
@@ -210,8 +213,8 @@ export function useGameWebSocket(
                 createdAt: new Date(chatMsg.createdAt),
               },
             ]
-            // メモリ対策：最新100件のみ保持
-            return newMessages.slice(-100)
+            // メモリ対策：最新MAX_CHAT_MESSAGES件のみ保持
+            return newMessages.slice(-MAX_CHAT_MESSAGES)
           })
         } else {
           handleWebSocketMessage(message, {

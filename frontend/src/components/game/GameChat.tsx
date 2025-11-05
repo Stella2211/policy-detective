@@ -33,10 +33,20 @@ export function GameChat({
   const scrollContainerRef = useRef<HTMLDivElement>(null)
   const bottomRef = useRef<HTMLDivElement>(null)
 
-  // 新しいメッセージが追加されたら自動で最下部にスクロール
+  // 新しいメッセージが追加されたら、最下部付近にいる場合のみ自動スクロール
   useEffect(() => {
-    if (bottomRef.current) {
-      bottomRef.current.scrollIntoView({ behavior: "smooth" })
+    const container = scrollContainerRef.current
+    const bottom = bottomRef.current
+
+    if (container && bottom) {
+      // 最下部から100px以内にいる場合のみ自動スクロール
+      const isNearBottom =
+        container.scrollHeight - container.scrollTop - container.clientHeight <
+        100
+
+      if (isNearBottom) {
+        bottom.scrollIntoView({ behavior: "smooth" })
+      }
     }
   }, [messages])
 

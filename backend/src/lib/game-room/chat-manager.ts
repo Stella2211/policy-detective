@@ -36,6 +36,13 @@ export async function handleChatMessage(
     return
   }
 
+  // 役職が設定されているか確認
+  if (!session.info.role) {
+    console.error("Player role not set for chat message", playerId)
+    sendError(session.socket, "役職が設定されていません")
+    return
+  }
+
   // データベースに保存
   const db = createDb(ctx.env.policy_detective_db)
 
@@ -46,7 +53,7 @@ export async function handleChatMessage(
         roomId: ctx.roomId,
         playerId: playerId,
         displayName: session.info.displayName,
-        role: session.info.role || "detective",
+        role: session.info.role,
         message: message.message,
       })
       .returning()
@@ -62,7 +69,7 @@ export async function handleChatMessage(
       id: result[0].id,
       playerId: playerId,
       displayName: session.info.displayName,
-      role: session.info.role || "detective",
+      role: session.info.role,
       message: message.message,
       createdAt: result[0].createdAt,
     })
