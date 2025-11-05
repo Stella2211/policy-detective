@@ -333,7 +333,83 @@ export async function addAiPolitician(ctx: GameRoomContext, ...): Promise<void> 
 
 ---
 
-## 9. 認証実装（Discord Webhook + JWT）
+## 9. 定数管理
+
+### 概要
+
+すべてのURL定数（API、画像サービス、WebSocketなど）は各サービスの`config/constants.ts`ファイルに集約されています。環境変数による分岐は行わず、常に本番環境のURLを使用します。
+
+### フロントエンド
+
+**ファイル**: `frontend/src/config/constants.ts`
+
+**定数**:
+- `BACKEND_URL` - バックエンドAPIのURL
+- `IMAGES_BASE_URL` - 画像サービスのURL
+- `WS_PROTOCOL` - WebSocketプロトコル（wss:）
+- `WS_HOST` - WebSocketサーバーのホスト
+- `WS_BASE_URL` - WebSocketのベースURL
+
+**使用例**:
+```typescript
+// frontend/src/lib/client.ts
+import { BACKEND_URL } from "../config/constants"
+export const client = hc<AppType>(BACKEND_URL)
+
+// frontend/src/lib/websocket.ts
+import { WS_BASE_URL } from "../config/constants"
+export function buildWebSocketUrl(path: string, params?: Record<string, string>): string {
+  return `${WS_BASE_URL}${path}${params ? '?' + new URLSearchParams(params) : ''}`
+}
+```
+
+### 管理画面
+
+**ファイル**: `admin/src/config/constants.ts`
+
+**定数**:
+- `BACKEND_URL` - バックエンドAPIのURL
+- `IMAGES_BASE_URL` - 画像サービスのURL
+- `AUTH_TOKEN_KEY` - 認証トークンのlocalStorageキー
+
+**使用例**:
+```typescript
+// admin/src/lib/client.ts
+import { BACKEND_URL, AUTH_TOKEN_KEY } from "../config/constants"
+export const client = hc<AppType>(BACKEND_URL)
+
+// admin/src/lib/images.ts
+import { IMAGES_BASE_URL } from "../config/constants"
+export function getImageUrl(imageKey: string | null): string | null {
+  if (!imageKey) return null
+  return `${IMAGES_BASE_URL}/${imageKey}`
+}
+```
+
+### バックエンド
+
+**ファイル**: `backend/src/config/constants.ts`
+
+**定数**:
+- `IMAGES_BASE_URL` - 画像サービスのURL
+
+**使用例**:
+```typescript
+// backend/src/lib/images.ts
+import { IMAGES_BASE_URL } from "../config/constants"
+export function getImagesBaseUrl(): string {
+  return IMAGES_BASE_URL
+}
+```
+
+**ポイント**:
+- 環境による分岐を行わない（`import.meta.env.MODE`や`env.ENVIRONMENT`を使用しない）
+- すべてのURL定数は本番環境のものを使用
+- 開発環境では、ローカルプロキシや`wrangler dev`を通じて本番URLにアクセス
+
+---
+
+## 10. 認証実装（Discord Webhook + JWT）
 
 ### バックエンド
 

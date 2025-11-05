@@ -177,24 +177,42 @@ AI対戦機能は、Google Gemini 2.0 Flash APIを使用して実装されてい
 
 ---
 
-### 5. 画像管理（imageKey vs imageUrl）
+### 5. 定数管理
+
+**基本原則**:
+- すべてのURL定数は各サービスの`config/constants.ts`に集約
+- **環境による分岐は行わない**（常に本番環境のURLを使用）
+- `import.meta.env.MODE`や`env.ENVIRONMENT`による条件分岐は使用しない
+
+**定数ファイル**:
+- `frontend/src/config/constants.ts` - フロントエンド用定数（API、画像、WebSocket URL）
+- `admin/src/config/constants.ts` - 管理画面用定数（API、画像URL、認証トークンキー）
+- `backend/src/config/constants.ts` - バックエンド用定数（画像URL）
+
+**重要**: 開発環境では、ローカルプロキシや`wrangler dev`を通じて本番URLにアクセスします。
+
+**詳細**: [実装パターン集](./docs/guides/implementation-patterns.md#9-定数管理)
+
+---
+
+### 6. 画像管理（imageKey vs imageUrl）
 
 **新方式**（推奨）:
 - DBには`imageKey`のみを保存（R2のファイルパス、例: `cards/abc123.jpg`）
 - APIレスポンス時に`imageUrl`を動的生成（`{IMAGES_BASE_URL}/{imageKey}`）
-- 環境に応じてベースURLを切り替え（開発/本番）
+- `IMAGES_BASE_URL`は定数ファイルから取得
 
 **旧方式**（非推奨）:
 - DBに完全な`imageUrl`を保存
 - 移行期間中のみ保持
 
-**実装ファイル**: `backend/src/lib/images.ts`
+**実装ファイル**: `backend/src/lib/images.ts`、`backend/src/config/constants.ts`
 
 **詳細**: [実装パターン集](./docs/guides/implementation-patterns.md#5-画像アップロード実装)
 
 ---
 
-### 6. バリデーション（Zod）
+### 7. バリデーション（Zod）
 
 **すべての外部入力を検証**:
 - リクエストボディ、パラメータ、クエリ文字列を型安全にバリデーション
@@ -224,7 +242,7 @@ export const createCard = factory.createHandlers(
 
 ---
 
-### 7. ゲーム状態フロー（重要）
+### 8. ゲーム状態フロー（重要）
 
 ```
 matching
@@ -240,7 +258,7 @@ finished
 
 ---
 
-### 8. 環境変数
+### 9. 環境変数
 
 **開発環境**: `backend/.dev.vars`、`images/.dev.vars`
 
@@ -258,7 +276,7 @@ GEMINI_API_KEY=your_gemini_api_key_here  # AI対戦機能用
 
 ---
 
-### 9. コーディング規約（簡潔版）
+### 10. コーディング規約（簡潔版）
 
 - **命名規則**: PascalCase（コンポーネント）、camelCase（関数・変数）、UPPER_SNAKE_CASE（定数）
 - **ファイルサイズ**: 200行以下を目標

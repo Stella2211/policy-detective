@@ -1,12 +1,6 @@
 import { hc } from "hono/client"
 import type { AppType } from "../../../backend/src/index"
-
-const BACKEND_URL =
-  import.meta.env.MODE === "production"
-    ? "https://api.policy-detective.starry-night.dev"
-    : "http://localhost:8787"
-
-const AUTH_TOKEN_KEY = "admin_auth_token"
+import { BACKEND_URL, AUTH_TOKEN_KEY } from "../config/constants"
 
 /**
  * JWTトークンを取得するヘルパー関数
@@ -70,5 +64,3 @@ export const client = hc<AppType>(BACKEND_URL, {
     })
   },
 })
-
-export { AUTH_TOKEN_KEY }

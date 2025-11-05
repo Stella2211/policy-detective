@@ -3,6 +3,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router"
 import { Loader2, Users } from "lucide-react"
 import { Button } from "../components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "../components/ui/card"
+import { buildWebSocketUrl } from "../lib/websocket"
 
 export const Route = createFileRoute("/waiting")({
   validateSearch: (
@@ -41,8 +42,10 @@ function WaitingPage() {
     }
 
     // WebSocket接続
-    const protocol = window.location.protocol === "https:" ? "wss:" : "ws:"
-    const wsUrl = `${protocol}//${window.location.hostname}:8787/ws/matchmaking/queue?userId=${userId}&displayName=${encodeURIComponent(displayName)}`
+    const wsUrl = buildWebSocketUrl("/ws/matchmaking/queue", {
+      userId,
+      displayName,
+    })
 
     const ws = new WebSocket(wsUrl)
 
