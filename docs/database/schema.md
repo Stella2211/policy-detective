@@ -166,6 +166,30 @@ Discord Webhook経由の管理画面認証コードを管理します。
 
 ---
 
+### chatMessages（チャットメッセージ）
+
+ゲーム中のテキストチャットログを管理します。
+
+#### カラム
+
+| カラム名 | 型 | 制約 | 説明 |
+|---------|-----|------|------|
+| id | INTEGER | PRIMARY KEY, AUTO INCREMENT | メッセージID |
+| roomId | TEXT | NOT NULL, FOREIGN KEY → rooms(id) | ルームID |
+| playerId | TEXT | NOT NULL | 送信プレイヤーのセッションID |
+| displayName | TEXT | NOT NULL | 送信プレイヤーの表示名 |
+| role | TEXT | NOT NULL | 送信時の役職（`politician` | `detective`） |
+| message | TEXT | NOT NULL | チャットメッセージ本文（最大500文字） |
+| createdAt | TIMESTAMP | NOT NULL, DEFAULT (unixepoch()) | 作成日時 |
+
+#### 注意事項
+
+- チャットメッセージはゲーム中（`questioning`または`finished`状態）にのみ送信可能
+- メッセージは1文字以上500文字以内に制限されています
+- 全プレイヤー（探偵・政治家）がチャットを閲覧・送信可能
+
+---
+
 ## ER図
 
 ```

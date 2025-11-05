@@ -195,6 +195,30 @@ APIバージョン情報を取得します。
 
 **レスポンス**: 参加したルーム情報（200 OK）
 
+### GET /rooms/:roomId/chat
+ルームのチャット履歴を取得します。
+
+**パラメータ**:
+- `roomId`: ルームID（UUID）
+
+**レスポンス**:
+```json
+{
+  "messages": [
+    {
+      "id": 1,
+      "playerId": "player-uuid",
+      "displayName": "プレイヤー1",
+      "role": "detective",
+      "message": "こんにちは！",
+      "createdAt": "2025-11-05T08:00:00Z"
+    }
+  ]
+}
+```
+
+**実装ファイル**: `backend/src/routes/rooms/get-chat-history.ts`
+
 ### POST /rooms/:id/start-game
 ゲームを開始します（ホストのみ）。
 
