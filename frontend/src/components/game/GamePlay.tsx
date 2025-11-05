@@ -1,4 +1,4 @@
-import { useCallback } from "react"
+import { useCallback, useState } from "react"
 import { useNavigate } from "@tanstack/react-router"
 import { CardGrid, type CardData } from "./CardGrid"
 import { QuestionChat } from "./QuestionChat"
@@ -52,6 +52,9 @@ export function GamePlay({
 }: GamePlayProps) {
   const navigate = useNavigate()
 
+  // フラグ管理（探偵用ローカル状態）
+  const [flaggedCardIds, setFlaggedCardIds] = useState<Set<number>>(new Set())
+
   // ダイアログ管理
   const {
     showCardSelectDialog,
@@ -89,6 +92,19 @@ export function GamePlay({
     disconnect()
     navigate({ to: "/" })
   }, [disconnect, navigate])
+
+  // フラグトグルハンドラー
+  const handleToggleFlag = useCallback((cardId: number) => {
+    setFlaggedCardIds((prev) => {
+      const newSet = new Set(prev)
+      if (newSet.has(cardId)) {
+        newSet.delete(cardId)
+      } else {
+        newSet.add(cardId)
+      }
+      return newSet
+    })
+  }, [])
 
   // 質問ダイアログを閉じる（政治家用）
   const handleCloseQuestionDialog = useCallback(() => {
@@ -153,6 +169,8 @@ export function GamePlay({
                       }
                       myRole={myRole}
                       gameStatus={gameState?.status}
+                      flaggedCardIds={flaggedCardIds}
+                      onToggleFlag={handleToggleFlag}
                     />
                   </CardContent>
                 </Card>
