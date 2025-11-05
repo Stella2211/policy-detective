@@ -1,0 +1,33 @@
+import { zValidator } from "@hono/zod-validator"
+import { eq, desc } from "drizzle-orm"
+import { factory } from "../../lib/factory"
+import { createDb } from "../../lib/database"
+import { getChatHistoryParamSchema } from "../../schemas/chat"
+import * as schema from "../../db/schema"
+
+/**
+ * GET /rooms/:roomId/chat - チャット履歴を取得
+ */
+export const getChatHistory = factory.createHandlers(
+  zValidator("param", getChatHistoryParamSchema),
+  async (c) => {
+    const db = createDb(c.env.policy_detective_db)
+    const { roomId } = c.req.valid("param")
+
+    // チャットメッセージを古い順に取得
+    const messages = await db
+      .select({
+        id: schema.chatMessages.id,
+        playerId: schema.chatMessages.playerId,
+        displayName: schema.chatMessages.displayName,
+        role: schema.chatMessages.role,
+        message: schema.chatMessages.message,
+        createdAt: schema.chatMessages.createdAt,
+      })
+      .from(schema.chatMessages)
+      .where(eq(schema.chatMessages.roomId, roomId))
+      .orderBy(schema.chatMessages.createdAt)
+
+    return c.json({ messages })
+  },
+)

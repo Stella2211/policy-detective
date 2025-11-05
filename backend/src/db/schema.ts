@@ -106,3 +106,21 @@ export const authCodes = sqliteTable("auth_codes", {
     .notNull()
     .default(sql`(unixepoch())`),
 })
+
+/**
+ * チャットメッセージテーブル
+ * ゲーム中のテキストチャットログを管理
+ */
+export const chatMessages = sqliteTable("chat_messages", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  roomId: text("room_id")
+    .notNull()
+    .references(() => rooms.id, { onDelete: "cascade" }),
+  playerId: text("player_id").notNull(), // 送信プレイヤーのセッションID
+  displayName: text("display_name").notNull(), // 送信プレイヤーの表示名
+  role: text("role").notNull(), // 送信時の役職（politician, detective）
+  message: text("message").notNull(), // チャットメッセージ本文
+  createdAt: integer("created_at", { mode: "timestamp" })
+    .notNull()
+    .default(sql`(unixepoch())`),
+})

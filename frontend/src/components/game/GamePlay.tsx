@@ -2,6 +2,7 @@ import { useCallback, useState } from "react"
 import { useNavigate } from "@tanstack/react-router"
 import { CardGrid, type CardData } from "./CardGrid"
 import { QuestionChat } from "./QuestionChat"
+import { GameChat, type ChatMessageInfo } from "./GameChat"
 import { QuestionDialog } from "./QuestionDialog"
 import { PlayerList } from "./PlayerList"
 import { GameResult } from "./GameResult"
@@ -24,6 +25,7 @@ export interface GamePlayProps {
   myRole: PlayerRole | null
   players: PlayerInfo[]
   gameState: GameState | null
+  chatMessages: ChatMessageInfo[]
   selectCard: (cardId: number) => void
   askQuestion: (questionText: string) => void
   answerQuestion: (
@@ -31,6 +33,7 @@ export interface GamePlayProps {
     answer: "yes" | "probably_yes" | "probably_no" | "no",
   ) => void
   guessCard: (cardId: number) => void
+  sendChatMessage: (message: string) => void
   disconnect: () => void
 }
 
@@ -44,10 +47,12 @@ export function GamePlay({
   myRole,
   players,
   gameState,
+  chatMessages,
   selectCard,
   askQuestion,
   answerQuestion,
   guessCard,
+  sendChatMessage,
   disconnect,
 }: GamePlayProps) {
   const navigate = useNavigate()
@@ -127,19 +132,31 @@ export function GamePlay({
           <div className="h-full max-w-[1920px] mx-auto px-4 py-6">
             {/* PC: 左右レイアウト、スマホ: 上下レイアウト */}
             <div className="h-full flex flex-col lg:flex-row gap-6">
-              {/* 左側（PC）/ 下側（スマホ）: 質問・回答 */}
+              {/* 左側（PC）/ 下側（スマホ）: 質問・回答とチャット */}
               <div className="flex-1 min-h-0 order-2 lg:order-1">
                 <div className="h-full flex flex-col gap-4">
-                  <div className="flex-1 min-h-0">
-                    <QuestionChat
-                      questions={gameState?.questions || []}
-                      myRole={myRole}
-                      myPlayerId={myPlayerId}
-                      gameStatus={gameState?.status}
-                      questionsCount={gameState?.questionsCount || 0}
-                      onAskQuestion={askQuestion}
-                      onAnswerQuestion={answerQuestion}
-                    />
+                  {/* 質問とチャットを横並び */}
+                  <div className="flex-1 min-h-0 flex flex-col md:flex-row gap-4">
+                    <div className="flex-1 min-h-0">
+                      <QuestionChat
+                        questions={gameState?.questions || []}
+                        myRole={myRole}
+                        myPlayerId={myPlayerId}
+                        gameStatus={gameState?.status}
+                        questionsCount={gameState?.questionsCount || 0}
+                        onAskQuestion={askQuestion}
+                        onAnswerQuestion={answerQuestion}
+                      />
+                    </div>
+                    <div className="flex-1 min-h-0">
+                      <GameChat
+                        messages={chatMessages}
+                        myRole={myRole}
+                        myPlayerId={myPlayerId}
+                        gameStatus={gameState?.status}
+                        onSendMessage={sendChatMessage}
+                      />
+                    </div>
                   </div>
                   <div className="flex-shrink-0 hidden lg:block">
                     <PlayerList players={players} myPlayerId={myPlayerId} />

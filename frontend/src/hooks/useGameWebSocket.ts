@@ -3,12 +3,14 @@ import { getUserId } from "../lib/userId"
 import { buildWebSocketUrl } from "../lib/websocket"
 import { handleWebSocketMessage } from "../lib/websocket-message-handlers"
 import type {
+  ChatMessageNotification,
   ClientMessage,
   GameState,
   PlayerInfo,
   PlayerRole,
   ServerMessage,
 } from "../types/websocket"
+import type { ChatMessageInfo } from "../components/game/GameChat"
 
 export interface UseGameWebSocketOptions {
   roomId: string
@@ -32,6 +34,9 @@ export interface UseGameWebSocketReturn {
   // ゲーム状態
   gameState: GameState | null
 
+  // チャット
+  chatMessages: ChatMessageInfo[]
+
   // アクション
   sendMessage: (message: ClientMessage) => void
   startMatchingEnd: () => void
@@ -42,6 +47,7 @@ export interface UseGameWebSocketReturn {
     answer: "yes" | "probably_yes" | "probably_no" | "no",
   ) => void
   guessCard: (cardId: number) => void
+  sendChatMessage: (message: string) => void
   disconnect: () => void
 }
 
@@ -66,6 +72,7 @@ export function useGameWebSocket(
   const [myRole, setMyRole] = useState<PlayerRole | null>(null)
   const [players, setPlayers] = useState<PlayerInfo[]>([])
   const [gameState, setGameState] = useState<GameState | null>(null)
+  const [chatMessages, setChatMessages] = useState<ChatMessageInfo[]>([])
 
   // コールバック関数とdisplayNameを最新の状態に保つ
   useEffect(() => {
@@ -122,6 +129,13 @@ export function useGameWebSocket(
     [sendMessage],
   )
 
+  const sendChatMessage = useCallback(
+    (message: string) => {
+      sendMessage({ type: "chat_message", message })
+    },
+    [sendMessage],
+  )
+
   const disconnect = useCallback(() => {
     if (wsRef.current) {
       wsRef.current.close()
@@ -170,16 +184,33 @@ export function useGameWebSocket(
     ws.onmessage = (event: MessageEvent) => {
       try {
         const message = JSON.parse(event.data) as ServerMessage
-        handleWebSocketMessage(message, {
-          setMyRole,
-          setPlayers,
-          setGameState,
-          setConnectionError,
-          myPlayerIdRef,
-          setMyPlayerId,
-          displayNameRef,
-          onMatchingFailed: onMatchingFailedRef.current,
-        })
+
+        // チャットメッセージを処理
+        if (message.type === "chat_message") {
+          const chatMsg = message as ChatMessageNotification
+          setChatMessages((prev) => [
+            ...prev,
+            {
+              id: chatMsg.id,
+              playerId: chatMsg.playerId,
+              displayName: chatMsg.displayName,
+              role: chatMsg.role,
+              message: chatMsg.message,
+              createdAt: new Date(chatMsg.createdAt),
+            },
+          ])
+        } else {
+          handleWebSocketMessage(message, {
+            setMyRole,
+            setPlayers,
+            setGameState,
+            setConnectionError,
+            myPlayerIdRef,
+            setMyPlayerId,
+            displayNameRef,
+            onMatchingFailed: onMatchingFailedRef.current,
+          })
+        }
       } catch (error) {
         console.error("Failed to parse WebSocket message:", error)
       }
@@ -218,12 +249,14 @@ export function useGameWebSocket(
     myRole,
     players,
     gameState,
+    chatMessages,
     sendMessage,
     startMatchingEnd,
     selectCard,
     askQuestion,
     answerQuestion,
     guessCard,
+    sendChatMessage,
     disconnect,
   }
 }

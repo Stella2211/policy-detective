@@ -20,6 +20,7 @@ export type MessageType =
   | "answer" // 政治家が回答を送信
   | "guess" // 探偵が推理を実行
   | "game_finished" // ゲーム終了通知
+  | "chat_message" // チャットメッセージ送信
   | "error" // エラー通知
   | "players_update" // プレイヤーリスト更新
   | "disconnect_timer_started" // 切断タイマー開始通知
@@ -128,6 +129,14 @@ export interface StartMatchingEndMessage {
 }
 
 /**
+ * チャットメッセージ
+ */
+export interface ChatMessage {
+  type: "chat_message"
+  message: string
+}
+
+/**
  * クライアントから送信されるメッセージ
  */
 export type ClientMessage =
@@ -138,6 +147,7 @@ export type ClientMessage =
   | QuestionMessage
   | AnswerMessage
   | GuessMessage
+  | ChatMessage
 
 /**
  * プレイヤー参加通知
@@ -271,6 +281,19 @@ export interface MatchingFailedNotification {
 }
 
 /**
+ * チャットメッセージ通知
+ */
+export interface ChatMessageNotification {
+  type: "chat_message"
+  id: number
+  playerId: string
+  displayName: string
+  role: PlayerRole
+  message: string
+  createdAt: Date
+}
+
+/**
  * サーバーからクライアントに送信されるメッセージ
  */
 export type ServerMessage =
@@ -285,6 +308,7 @@ export type ServerMessage =
   | QuestionNotification
   | AnswerNotification
   | GameFinishedNotification
+  | ChatMessageNotification
   | ErrorNotification
   | PlayersUpdateNotification
   | DisconnectTimerStartedNotification

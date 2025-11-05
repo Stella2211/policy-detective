@@ -69,11 +69,13 @@ function RoomDetailPage() {
     myRole,
     players,
     gameState,
+    chatMessages,
     startMatchingEnd,
     selectCard,
     askQuestion,
     answerQuestion,
     guessCard,
+    sendChatMessage,
     disconnect,
   } = useGameWebSocket({
     roomId: id,
@@ -209,10 +211,12 @@ function RoomDetailPage() {
             myRole={myRole}
             players={players}
             gameState={gameState}
+            chatMessages={chatMessages}
             selectCard={selectCard}
             askQuestion={askQuestion}
             answerQuestion={answerQuestion}
             guessCard={guessCard}
+            sendChatMessage={sendChatMessage}
             disconnect={disconnect}
           />
         )}
