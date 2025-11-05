@@ -1,16 +1,12 @@
 import type * as schema from "../db/schema"
-import type { Bindings } from "./types"
+import { IMAGES_BASE_URL } from "../config/constants"
 
 /**
  * 画像サービスのベースURLを取得
- * @param env - Cloudflare環境変数
  * @returns 画像サービスのベースURL
  */
-export function getImagesBaseUrl(env: Bindings): string {
-  const isProduction = env.ENVIRONMENT !== "development"
-  return isProduction
-    ? "https://images.policy-detective.starry-night.dev"
-    : "http://localhost:3002"
+export function getImagesBaseUrl(): string {
+  return IMAGES_BASE_URL
 }
 
 /**

@@ -1,10 +1,10 @@
+import { IMAGES_BASE_URL } from "../config/constants"
+
 /**
- * 画像URLを生成するヘルパー関数
+ * 画像サービスのベースURLを取得
  */
 export function getImagesBaseUrl(): string {
-  return import.meta.env.MODE === "production"
-    ? "https://images.policy-detective.starry-night.dev"
-    : "http://localhost:3002"
+  return IMAGES_BASE_URL
 }
 
 /**
@@ -12,5 +12,5 @@ export function getImagesBaseUrl(): string {
  */
 export function getImageUrl(imageKey: string | null): string | null {
   if (!imageKey) return null
-  return `${getImagesBaseUrl()}/${imageKey}`
+  return `${IMAGES_BASE_URL}/${imageKey}`
 }

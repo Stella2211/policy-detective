@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react"
 import { getUserId } from "../lib/userId"
+import { buildWebSocketUrl } from "../lib/websocket"
 import { handleWebSocketMessage } from "../lib/websocket-message-handlers"
 import type {
   ClientMessage,
@@ -131,8 +132,7 @@ export function useGameWebSocket(
     }
 
     // WebSocket接続を確立
-    const protocol = window.location.protocol === "https:" ? "wss:" : "ws:"
-    const wsUrl = `${protocol}//${window.location.hostname}:8787/ws/${roomId}`
+    const wsUrl = buildWebSocketUrl(`/ws/${roomId}`)
 
     const ws = new WebSocket(wsUrl)
     wsRef.current = ws
