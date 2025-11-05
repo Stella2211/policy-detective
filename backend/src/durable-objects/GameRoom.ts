@@ -72,7 +72,8 @@ export class GameRoom extends DurableObject {
         this.isAiGame = isAiGame
       }
 
-      const aiPoliticianId = await this.ctx.storage.get<string>("aiPoliticianId")
+      const aiPoliticianId =
+        await this.ctx.storage.get<string>("aiPoliticianId")
       if (aiPoliticianId) {
         this.aiPoliticianId = aiPoliticianId
       }
@@ -100,12 +101,9 @@ export class GameRoom extends DurableObject {
 
     // 管理者からのゲーム状態取得リクエストを処理
     if (pathname === "/admin-get-state" && request.method === "GET") {
-      return new Response(
-        JSON.stringify({ gameState: this.gameState }),
-        {
-          headers: { "Content-Type": "application/json" },
-        },
-      )
+      return new Response(JSON.stringify({ gameState: this.gameState }), {
+        headers: { "Content-Type": "application/json" },
+      })
     }
 
     // WebSocketアップグレードのチェック
@@ -328,7 +326,10 @@ export class GameRoom extends DurableObject {
           // WebSocketを閉じる
           session.socket.close(1000, "Room disbanded by admin")
         } catch (error) {
-          console.error(`Failed to send disband message to player ${playerId}:`, error)
+          console.error(
+            `Failed to send disband message to player ${playerId}:`,
+            error,
+          )
         }
       }
     }

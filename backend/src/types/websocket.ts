@@ -55,7 +55,13 @@ export interface QuestionInfo {
  */
 export interface GameState {
   gameId: string
-  status: "matching" | "card_selecting" | "questioning" | "playing" | "finished" | "matching_failed"
+  status:
+    | "matching"
+    | "card_selecting"
+    | "questioning"
+    | "playing"
+    | "finished"
+    | "matching_failed"
   politicianPlayerId?: string
   detectivePlayerIds: string[]
   selectedCardId?: number

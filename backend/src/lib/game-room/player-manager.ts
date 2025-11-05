@@ -84,7 +84,10 @@ export async function handleDisconnect(
 
     // メンバーが0人、または政治家がいなくなった場合はマッチング失敗
     if (!hasPlayers || !hasPolitician) {
-      await handleMatchingFailed(ctx, !hasPlayers ? "no_players" : "no_politician")
+      await handleMatchingFailed(
+        ctx,
+        !hasPlayers ? "no_players" : "no_politician",
+      )
       return
     }
   }

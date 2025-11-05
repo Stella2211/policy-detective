@@ -11,7 +11,8 @@ export const BACKEND_URL = "https://api.policy-detective.starry-night.dev"
 /**
  * 画像サービスのベースURL
  */
-export const IMAGES_BASE_URL = "https://images.policy-detective.starry-night.dev"
+export const IMAGES_BASE_URL =
+  "https://images.policy-detective.starry-night.dev"
 
 /**
  * 認証トークンのローカルストレージキー

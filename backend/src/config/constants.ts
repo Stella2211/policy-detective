@@ -6,4 +6,5 @@
 /**
  * 画像サービスのベースURL
  */
-export const IMAGES_BASE_URL = "https://images.policy-detective.starry-night.dev"
+export const IMAGES_BASE_URL =
+  "https://images.policy-detective.starry-night.dev"

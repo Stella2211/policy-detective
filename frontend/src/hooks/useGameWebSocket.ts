@@ -48,7 +48,8 @@ export interface UseGameWebSocketReturn {
 export function useGameWebSocket(
   options: UseGameWebSocketOptions,
 ): UseGameWebSocketReturn {
-  const { roomId, displayName, onOpen, onClose, onError, onMatchingFailed } = options
+  const { roomId, displayName, onOpen, onClose, onError, onMatchingFailed } =
+    options
 
   const wsRef = useRef<WebSocket | null>(null)
   const onOpenRef = useRef(onOpen)
@@ -79,7 +80,10 @@ export function useGameWebSocket(
     if (wsRef.current?.readyState === WebSocket.OPEN) {
       wsRef.current.send(JSON.stringify(message))
     } else {
-      console.error("[useGameWebSocket] WebSocket is not OPEN. Current state:", wsRef.current?.readyState)
+      console.error(
+        "[useGameWebSocket] WebSocket is not OPEN. Current state:",
+        wsRef.current?.readyState,
+      )
     }
   }, [])
 

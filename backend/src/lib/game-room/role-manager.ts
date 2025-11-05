@@ -17,7 +17,10 @@ export function assignRoles(ctx: GameRoomContext): void {
     if (!session) continue
 
     // 政治家プレイヤーはスキップ
-    if (playerId === ctx.gameState.politicianPlayerId || session.info.role === "politician") {
+    if (
+      playerId === ctx.gameState.politicianPlayerId ||
+      session.info.role === "politician"
+    ) {
       continue
     }
 

@@ -73,7 +73,7 @@ export async function handleNewJoin(
   } else {
     // ホストでない場合、探偵が3人以上いるかチェック
     const detectiveCount = Array.from(ctx.sessions.values()).filter(
-      (s) => s.info.role === "detective"
+      (s) => s.info.role === "detective",
     ).length
 
     if (detectiveCount >= 3) {
@@ -140,7 +140,12 @@ export async function handleNewJoin(
   // AI対戦モードで、最初の人間プレイヤーが参加した場合
   // AIプレイヤーを追加し、自動的にマッチングを終了する
   // AIプレイヤーがまだ追加されていない場合のみ実行
-  if (ctx.isAiGame && ctx.sessions.size === 1 && !ctx.aiPoliticianId && !ctx.aiDetectiveId) {
+  if (
+    ctx.isAiGame &&
+    ctx.sessions.size === 1 &&
+    !ctx.aiPoliticianId &&
+    !ctx.aiDetectiveId
+  ) {
     // プレイヤーの役職を渡すことで、対戦相手のAIが追加される
     await onAddAiPlayer(playerInfo.role)
   }

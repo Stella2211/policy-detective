@@ -9,43 +9,42 @@ export { GameRoom } from "./durable-objects/GameRoom"
 export { MatchmakingQueue } from "./durable-objects/MatchmakingQueue"
 
 // General routes
-import { getHealth, getRoot } from "./routes/general"
+import { getHealth } from "./routes/general/get-health"
+import { getRoot } from "./routes/general/get-root"
 
 // Cards routes
-import { createCard, deleteCard, getCards, updateCard } from "./routes/cards"
+import { createCard } from "./routes/cards/create-card"
+import { deleteCard } from "./routes/cards/delete-card"
+import { getCards } from "./routes/cards/get-cards"
+import { updateCard } from "./routes/cards/update-card"
 
 // Rooms routes
-import {
-  createRoom,
-  deleteRoom,
-  getRoom,
-  getRooms,
-  joinRoomByPassword,
-  randomMatch,
-  startGame,
-} from "./routes/rooms"
+import { createRoom } from "./routes/rooms/create-room"
+import { deleteRoom } from "./routes/rooms/delete-room"
+import { getRoom } from "./routes/rooms/get-room"
+import { getRooms } from "./routes/rooms/get-rooms"
+import { joinRoomByPassword } from "./routes/rooms/join-by-password"
+import { randomMatch } from "./routes/rooms/random-match"
+import { startGame } from "./routes/rooms/start-game"
 
 // Auth routes
-import {
-  cleanupAuthCodes,
-  requestAuthCode,
-  verifyAuthCode,
-  verifyToken,
-} from "./routes/auth"
+import { cleanupAuthCodes } from "./routes/auth/cleanup-codes"
+import { requestAuthCode } from "./routes/auth/request-code"
+import { verifyAuthCode } from "./routes/auth/verify-code"
+import { verifyToken } from "./routes/auth/verify-token"
 
 // Admin routes
-import {
-  createLog,
-  deleteAdminRoom,
-  getAdminRoomDetail,
-  getAdminRooms,
-  getLogs,
-  getStats,
-  stopMatching,
-} from "./routes/admin"
+import { createLog } from "./routes/admin/logs/create-log"
+import { getLogs } from "./routes/admin/logs/get-logs"
+import { deleteAdminRoom } from "./routes/admin/rooms/delete-room"
+import { getAdminRoomDetail } from "./routes/admin/rooms/get-room-detail"
+import { getAdminRooms } from "./routes/admin/rooms/get-rooms"
+import { stopMatching } from "./routes/admin/rooms/stop-matching"
+import { getStats } from "./routes/admin/stats/get-stats"
 
 // WebSocket routes
-import { connectGameRoom, connectMatchmakingQueue } from "./routes/websocket"
+import { connectGameRoom } from "./routes/websocket/game-room"
+import { connectMatchmakingQueue } from "./routes/websocket/matchmaking-queue"
 
 const app = new Hono<{ Bindings: Bindings }>()
 
