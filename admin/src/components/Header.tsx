@@ -8,10 +8,18 @@ import {
   FileText,
   X,
   Users,
+  LogOut,
 } from "lucide-react"
+import { useAuth } from "./AuthGate"
 
 export default function Header() {
   const [isOpen, setIsOpen] = useState(false)
+  const { logout } = useAuth()
+
+  const handleLogout = () => {
+    setIsOpen(false)
+    logout()
+  }
 
   return (
     <>
@@ -99,6 +107,17 @@ export default function Header() {
             <span className="font-medium">ログ</span>
           </Link>
         </nav>
+
+        <div className="p-4 border-t border-gray-700">
+          <button
+            onClick={handleLogout}
+            className="flex items-center gap-3 p-3 rounded-lg hover:bg-gray-800 transition-colors w-full text-left"
+            type="button"
+          >
+            <LogOut size={20} />
+            <span className="font-medium">ログアウト</span>
+          </button>
+        </div>
       </aside>
     </>
   )

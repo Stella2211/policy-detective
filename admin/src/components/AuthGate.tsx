@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react"
+import { useEffect, useState, createContext, useContext } from "react"
 import { useMutation } from "@tanstack/react-query"
 import { client, AUTH_TOKEN_KEY } from "../lib/client"
 import { Button } from "./ui/button"
@@ -30,6 +30,20 @@ interface VerifyTokenResponse {
 
 interface AuthGateProps {
   children: React.ReactNode
+}
+
+interface AuthContextType {
+  logout: () => void
+}
+
+const AuthContext = createContext<AuthContextType | null>(null)
+
+export function useAuth() {
+  const context = useContext(AuthContext)
+  if (!context) {
+    throw new Error("useAuth must be used within AuthGate")
+  }
+  return context
 }
 
 export function AuthGate({ children }: AuthGateProps) {
@@ -146,16 +160,9 @@ export function AuthGate({ children }: AuthGateProps) {
   // 認証済み
   if (isAuthenticated) {
     return (
-      <>
+      <AuthContext.Provider value={{ logout: handleLogout }}>
         {children}
-        <button
-          onClick={handleLogout}
-          className="fixed bottom-4 right-4 text-xs text-gray-400 hover:text-gray-600"
-          type="button"
-        >
-          ログアウト
-        </button>
-      </>
+      </AuthContext.Provider>
     )
   }
 

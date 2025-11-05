@@ -166,7 +166,6 @@ function RoomDetailPage() {
           </Button>
           <div className="flex items-center justify-between">
             <div>
-              <h1 className="text-2xl font-bold text-gray-900">{room.name}</h1>
               <p className="text-sm text-gray-600">
                 接続状態:{" "}
                 <span className="text-green-600 font-medium">接続中</span>
@@ -202,7 +201,6 @@ function RoomDetailPage() {
           gameState.status === "finished") && (
           <GamePlay
             roomId={id}
-            roomName={room.name}
             displayName={displayName}
             cards={room.cards}
             isConnected={isConnected}

@@ -15,7 +15,6 @@ import type { PlayerInfo, GameState, PlayerRole } from "../../types/websocket"
 
 export interface GamePlayProps {
   roomId: string
-  roomName: string
   displayName: string
   cards: CardData[]
   // WebSocket状態とアクションを親から受け取る
@@ -37,7 +36,6 @@ export interface GamePlayProps {
 
 export function GamePlay({
   roomId: _roomId,
-  roomName,
   displayName: _displayName,
   cards,
   isConnected,
@@ -102,7 +100,6 @@ export function GamePlay({
       <div className="h-screen flex flex-col">
         {/* ヘッダー */}
         <GameHeader
-          roomName={roomName}
           isConnected={isConnected}
           connectionError={connectionError}
           gameState={gameState}
