@@ -25,6 +25,14 @@ jobs:
       - name: Install dependencies
         run: bun install
 
+      - name: Install frontend dependencies
+        run: bun install
+        working-directory: frontend
+
+      - name: Generate Cloudflare types
+        run: bun run cf-typegen
+        working-directory: frontend
+
       - name: Build frontend
         run: bun run build
         working-directory: frontend

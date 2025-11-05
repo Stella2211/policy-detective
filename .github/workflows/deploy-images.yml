@@ -25,10 +25,18 @@ jobs:
       - name: Install dependencies
         run: bun install
 
+      - name: Install images dependencies
+        run: bun install
+        working-directory: images
+
+      - name: Generate Cloudflare types
+        run: bun run cf-typegen
+        working-directory: images
+
       - name: Deploy to Cloudflare Workers
         uses: cloudflare/wrangler-action@v3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           workingDirectory: images
-          command: deploy --env production
+          command: deploy --env production --minify
