@@ -22,6 +22,11 @@
     ],
     "declaration": true,
     "emitDeclarationOnly": true,
-    "outDir": "./dist"
+    "outDir": "./dist",
+    "baseUrl": ".",
+    "paths": {
+      "@/*": ["./src/routes/*"],
+      "~/*": ["./src/*"]
+    }
   }
 }

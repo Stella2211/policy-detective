@@ -1,50 +1,50 @@
 import { Hono } from "hono"
 import { cors } from "hono/cors"
 import { logger } from "hono/logger"
-import { jwtAuth } from "./middleware/jwtAuth"
-import type { Bindings } from "./lib/types"
+import { jwtAuth } from "~/middleware/jwtAuth"
+import type { Bindings } from "~/lib/types"
 
 // Durable Objectsをエクスポート
-export { GameRoom } from "./durable-objects/GameRoom"
-export { MatchmakingQueue } from "./durable-objects/MatchmakingQueue"
+export { GameRoom } from "~/durable-objects/GameRoom"
+export { MatchmakingQueue } from "~/durable-objects/MatchmakingQueue"
 
 // General routes
-import { getHealth } from "./routes/general/get-health"
-import { getRoot } from "./routes/general/get-root"
+import { getHealth } from "@/general/get-health"
+import { getRoot } from "@/general/get-root"
 
 // Cards routes
-import { createCard } from "./routes/cards/create-card"
-import { deleteCard } from "./routes/cards/delete-card"
-import { getCards } from "./routes/cards/get-cards"
-import { updateCard } from "./routes/cards/update-card"
+import { createCard } from "@/cards/create-card"
+import { deleteCard } from "@/cards/delete-card"
+import { getCards } from "@/cards/get-cards"
+import { updateCard } from "@/cards/update-card"
 
 // Rooms routes
-import { createRoom } from "./routes/rooms/create-room"
-import { deleteRoom } from "./routes/rooms/delete-room"
-import { getRoom } from "./routes/rooms/get-room"
-import { getRooms } from "./routes/rooms/get-rooms"
-import { joinRoomByPassword } from "./routes/rooms/join-by-password"
-import { randomMatch } from "./routes/rooms/random-match"
-import { startGame } from "./routes/rooms/start-game"
+import { createRoom } from "@/rooms/create-room"
+import { deleteRoom } from "@/rooms/delete-room"
+import { getRoom } from "@/rooms/get-room"
+import { getRooms } from "@/rooms/get-rooms"
+import { joinRoomByPassword } from "@/rooms/join-by-password"
+import { randomMatch } from "@/rooms/random-match"
+import { startGame } from "@/rooms/start-game"
 
 // Auth routes
-import { cleanupAuthCodes } from "./routes/auth/cleanup-codes"
-import { requestAuthCode } from "./routes/auth/request-code"
-import { verifyAuthCode } from "./routes/auth/verify-code"
-import { verifyToken } from "./routes/auth/verify-token"
+import { cleanupAuthCodes } from "@/auth/cleanup-codes"
+import { requestAuthCode } from "@/auth/request-code"
+import { verifyAuthCode } from "@/auth/verify-code"
+import { verifyToken } from "@/auth/verify-token"
 
 // Admin routes
-import { createLog } from "./routes/admin/logs/create-log"
-import { getLogs } from "./routes/admin/logs/get-logs"
-import { deleteAdminRoom } from "./routes/admin/rooms/delete-room"
-import { getAdminRoomDetail } from "./routes/admin/rooms/get-room-detail"
-import { getAdminRooms } from "./routes/admin/rooms/get-rooms"
-import { stopMatching } from "./routes/admin/rooms/stop-matching"
-import { getStats } from "./routes/admin/stats/get-stats"
+import { createLog } from "@/admin/logs/create-log"
+import { getLogs } from "@/admin/logs/get-logs"
+import { deleteAdminRoom } from "@/admin/rooms/delete-room"
+import { getAdminRoomDetail } from "@/admin/rooms/get-room-detail"
+import { getAdminRooms } from "@/admin/rooms/get-rooms"
+import { stopMatching } from "@/admin/rooms/stop-matching"
+import { getStats } from "@/admin/stats/get-stats"
 
 // WebSocket routes
-import { connectGameRoom } from "./routes/websocket/game-room"
-import { connectMatchmakingQueue } from "./routes/websocket/matchmaking-queue"
+import { connectGameRoom } from "@/websocket/game-room"
+import { connectMatchmakingQueue } from "@/websocket/matchmaking-queue"
 
 const app = new Hono<{ Bindings: Bindings }>()
 

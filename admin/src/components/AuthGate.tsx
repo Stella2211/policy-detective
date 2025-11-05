@@ -1,6 +1,6 @@
 import { useEffect, useState, createContext, useContext } from "react"
 import { useMutation } from "@tanstack/react-query"
-import { client, AUTH_TOKEN_KEY } from "../lib/client"
+import { client } from "../lib/client"
 import { Button } from "./ui/button"
 import { Input } from "./ui/input"
 import {
@@ -14,6 +14,7 @@ import {
 import { Alert, AlertDescription } from "./ui/alert"
 import { Loader2, Shield } from "lucide-react"
 import { toast } from "sonner"
+import { AUTH_TOKEN_KEY } from "@/config/constants"
 
 interface VerifyCodeResponse {
   message: string
