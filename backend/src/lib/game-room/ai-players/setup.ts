@@ -62,6 +62,8 @@ export async function addAiPolitician(
   onAutoStart?: AutoStartCallback,
 ): Promise<void> {
   const aiPlayerId = crypto.randomUUID()
+  ctx.setAiPoliticianId(aiPlayerId)
+  // コンテキストオブジェクトのプロパティも直接更新
   ctx.aiPoliticianId = aiPlayerId
 
   // AI政治家のプレイヤー情報を作成
@@ -116,6 +118,8 @@ export async function addAiDetective(
   onAutoStart?: AutoStartCallback,
 ): Promise<void> {
   const aiPlayerId = crypto.randomUUID()
+  ctx.setAiDetectiveId(aiPlayerId)
+  // コンテキストオブジェクトのプロパティも直接更新
   ctx.aiDetectiveId = aiPlayerId
 
   // AI探偵のプレイヤー情報を作成

@@ -13,7 +13,7 @@
 - `sql`タグ関数で`(unixepoch())`をデフォルト値に使用
 - `notNull()`や`default()`で制約を明示
 
-**参考**: `backend/src/db/schema.ts:1-150` (cards、rooms、gamesテーブルなど)
+**参考**: `backend/src/db/schema.ts` (cards、rooms、playerSessions、roomCardsテーブルなど)
 
 ---
 
@@ -289,6 +289,35 @@ cards.zip
 - **AI対戦モードでは、AIプレイヤー追加時に自動的にマッチングを終了してゲーム開始**
   - `addAiPolitician`/`addAiDetective`に`onAutoStart`コールバックを渡すことで実現
   - ユーザーはマッチング画面を見ることなく、直接カード選択画面に遷移
+
+**重要な実装パターン - GameRoomContextプロパティの更新**:
+
+`GameRoomContext`は`getContext()`メソッドで作成されるため、セッターメソッド（`setAiPoliticianId`、`setAiDetectiveId`、`setIsAiGame`）を呼び出すだけでは、コンテキストオブジェクト自体のプロパティは更新されません。**必ずセッター呼び出しと直接代入の両方を行ってください**。
+
+```typescript
+// backend/src/lib/game-room/ai-players/setup.ts
+export async function addAiPolitician(ctx: GameRoomContext, ...): Promise<void> {
+  const aiPlayerId = crypto.randomUUID()
+
+  // 1. セッターメソッドを呼び出す（Durable Objectのプロパティを更新）
+  ctx.setAiPoliticianId(aiPlayerId)
+
+  // 2. コンテキストオブジェクトのプロパティも直接更新（重要！）
+  ctx.aiPoliticianId = aiPlayerId
+
+  // ...
+}
+```
+
+このパターンは以下の場所で必要です:
+- `addAiPolitician`: `ctx.aiPoliticianId`の更新
+- `addAiDetective`: `ctx.aiDetectiveId`の更新
+- `handleNewJoin`: `ctx.isAiGame`の更新
+
+**参考ファイル**:
+- `backend/src/lib/game-room/ai-players/setup.ts:67-69`
+- `backend/src/lib/game-room/ai-players/setup.ts:124-126`
+- `backend/src/lib/game-room/join-handlers/new-join.ts:44-48`
 
 ### 役職選択ダイアログ
 

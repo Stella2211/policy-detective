@@ -207,89 +207,6 @@ APIバージョン情報を取得します。
 
 ---
 
-## ゲーム管理
-
-### GET /games
-ゲーム一覧を取得します。
-
-**クエリパラメータ**:
-- `limit` (optional): 取得件数（デフォルト: 50）
-- `offset` (optional): オフセット（デフォルト: 0）
-
-**レスポンス**:
-```json
-[
-  {
-    "id": "game-uuid",
-    "roomId": "room-uuid",
-    "selectedCardId": 1,
-    "politicianPlayerId": "player-uuid",
-    "detectivePlayerIds": ["player1-uuid", "player2-uuid"],
-    "questionsCount": 3,
-    "result": "detective_win",
-    "guessedCardId": 1,
-    "startedAt": "2024-01-01T00:00:00Z",
-    "finishedAt": "2024-01-01T00:10:00Z"
-  }
-]
-```
-
-### GET /games/:id
-ゲーム詳細を取得します。
-
-**レスポンス**: ゲーム情報（200 OK）
-
-### POST /games
-ゲームを作成します。
-
-**リクエストボディ**:
-```json
-{
-  "roomId": "room-uuid",
-  "selectedCardId": 1,
-  "politicianPlayerId": "player-uuid",
-  "detectivePlayerIds": ["player1-uuid", "player2-uuid"]
-}
-```
-
-**レスポンス**: 作成されたゲーム情報（201 Created）
-
-### PUT /games/:id
-ゲームを更新します（結果記録）。
-
-**リクエストボディ**:
-```json
-{
-  "questionsCount": 3,
-  "result": "detective_win", // "detective_win" | "politician_win"
-  "guessedCardId": 1,
-  "finishedAt": "2024-01-01T00:10:00Z"
-}
-```
-
-**レスポンス**: 更新されたゲーム情報（200 OK）
-
-### GET /games/:id/questions
-ゲームの質問・回答一覧を取得します。
-
-**レスポンス**:
-```json
-[
-  {
-    "id": "question-uuid",
-    "gameId": "game-uuid",
-    "questionNumber": 1,
-    "questionText": "これは環境政策ですか？",
-    "askerPlayerId": "player-uuid",
-    "answer": "yes", // "yes" | "probably_yes" | "probably_no" | "no"
-    "answeredAt": "2024-01-01T00:01:00Z",
-    "createdAt": "2024-01-01T00:00:50Z"
-  }
-]
-```
-
----
-
 ## 管理画面API
 
 ### GET /admin/stats
@@ -305,15 +222,17 @@ APIバージョン情報を取得します。
   "games": {
     "total": 100,
     "detectiveWins": 60,
-    "politicianWins": 40,
-    "avgQuestions": 2.5
+    "politicianWins": 40
   },
   "rooms": {
-    "total": 30,
-    "active": 5
+    "total": 120,
+    "active": 5,
+    "finished": 100
   }
 }
 ```
+
+**注意**: `games.total`は`rooms.finished`（ゲーム終了済みの部屋数）と同じ値です。ゲーム状態はDurable Objectで管理され、結果のみDBに保存されます。
 
 ### GET /admin/logs
 管理ログ一覧を取得します（認証必要）。
@@ -354,16 +273,6 @@ APIバージョン情報を取得します。
 
 **レスポンス**: 作成されたログ情報（201 Created）
 
-### GET /admin/games
-ゲーム一覧を取得します（認証必要、詳細情報含む）。
-
-**レスポンス**: ゲーム一覧（200 OK）
-
-### GET /admin/games/:id
-ゲーム詳細を取得します（認証必要、質問・回答情報含む）。
-
-**レスポンス**: ゲーム詳細情報（200 OK）
-
 ### GET /admin/rooms
 ルーム一覧を取得します（認証必要）。
 
@@ -384,6 +293,58 @@ APIバージョン情報を取得します。
   }
 ]
 ```
+
+### GET /admin/rooms/:roomId
+ルーム詳細を取得します（認証必要）。
+
+**レスポンス**:
+```json
+{
+  "id": "room-uuid",
+  "name": "部屋1",
+  "hostPlayerId": "player-uuid",
+  "isPublic": true,
+  "password": null,
+  "maxPlayers": 3,
+  "status": "finished",
+  "isAiGame": false,
+  "result": "detective_win",
+  "createdAt": "2024-01-01T00:00:00Z",
+  "closedAt": "2024-01-01T00:10:00Z",
+  "players": [
+    {
+      "id": "session-uuid",
+      "userId": "user-uuid",
+      "displayName": "プレイヤー1",
+      "role": "politician",
+      "isHost": true,
+      "isConnected": false
+    }
+  ],
+  "cards": [
+    // 11枚のカード情報
+  ],
+  "gameState": {
+    "selectedCardId": 1,
+    "questions": [
+      {
+        "questionNumber": 1,
+        "questionText": "これは環境政策ですか？",
+        "answer": "yes",
+        "askerPlayerId": "player-uuid",
+        "askerDisplayName": "プレイヤー2",
+        "answeredAt": 1234567890
+      }
+    ],
+    "questionsCount": 3,
+    "result": "detective_win",
+    "guessedCardId": 1,
+    "status": "finished"
+  }
+}
+```
+
+**注意**: `gameState`はDurable Objectから取得したリアルタイムゲーム状態です。ルームが存在しない場合は`null`になります。
 
 ### POST /admin/rooms/stop-matching
 マッチングを中止します（認証必要）。
@@ -413,11 +374,8 @@ APIバージョン情報を取得します。
 ルームを削除します（認証必要）。
 
 **処理内容**:
-- 関連する質問を削除（ゲーム経由）
-- 関連するゲームを削除
-- プレイヤーセッションを削除
-- ルームカードを削除
-- ルーム本体を削除
+- ルームを削除
+- CASCADE DELETE により、関連する`playerSessions`と`roomCards`が自動的に削除されます
 
 **レスポンス**:
 ```json
@@ -496,7 +454,6 @@ JWTトークンを検証します（未保護）。
 - `general/` - 汎用API
 - `cards/` - カード管理
 - `rooms/` - ルーム管理
-- `games/` - ゲーム管理
 - `admin/` - 管理画面API
 - `auth/` - 認証API
 - `websocket/` - WebSocket接続

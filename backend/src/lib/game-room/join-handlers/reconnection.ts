@@ -31,7 +31,6 @@ export async function handleReconnection(
 
   if (room.length > 0) {
     ctx.isAiGame = room[0].isAiGame ?? false
-    console.log(`[RECONNECTION] Set isAiGame to ${ctx.isAiGame} from DB for room ${ctx.roomId}`)
   }
 
   // 古い接続を切断

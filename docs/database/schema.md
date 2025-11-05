@@ -58,6 +58,7 @@
 | maxPlayers | INTEGER | NOT NULL, DEFAULT 3 | 最大プレイヤー数 |
 | status | TEXT | NOT NULL, DEFAULT 'matching' | ゲームステータス |
 | isAiGame | BOOLEAN | NOT NULL, DEFAULT false | AI対戦モードフラグ |
+| result | TEXT | NULLABLE | ゲーム結果（`detective_win` または `politician_win`） |
 | createdAt | TIMESTAMP | NOT NULL, DEFAULT (unixepoch()) | 作成日時 |
 | closedAt | TIMESTAMP | NULLABLE | 閉鎖日時 |
 
@@ -73,6 +74,15 @@
 
 - `isAiGame: true`の場合、AI対戦モード用の部屋として識別されます
 - AI対戦モードでは、AIプレイヤーが自動的に追加されます
+
+#### ゲーム結果
+
+ゲーム終了時に`result`カラムに勝敗結果が保存されます：
+
+- `detective_win`: 探偵の勝利（正解カードを当てた）
+- `politician_win`: 政治家の勝利（探偵が間違ったカードを選んだ）
+
+ゲーム状態（質問履歴、選択されたカード、推理されたカードなど）はDurable Objectのストレージに保存され、リアルタイムで管理されます。
 
 ---
 
@@ -93,58 +103,6 @@
 
 - 部屋作成時にアクティブなカードから自動的に11枚をランダム選択（Fisher-Yatesシャッフル）
 - 選択されたカードは`room_cards`テーブルに保存され、そのゲームで使用されます
-
----
-
-### games（ゲーム記録）
-
-各ゲームの詳細情報と結果を記録します。
-
-#### カラム
-
-| カラム名 | 型 | 制約 | 説明 |
-|---------|-----|------|------|
-| id | TEXT | PRIMARY KEY | ゲームID（UUID） |
-| roomId | TEXT | NOT NULL, FOREIGN KEY → rooms(id) | ルームID |
-| selectedCardId | INTEGER | NOT NULL, FOREIGN KEY → cards(id) | 正解カードID |
-| politicianPlayerId | TEXT | NOT NULL | 政治家プレイヤーID |
-| detectivePlayerIds | TEXT | NOT NULL | 探偵プレイヤーIDのJSON配列 |
-| questionsCount | INTEGER | NULLABLE | 質問数 |
-| result | TEXT | NULLABLE | ゲーム結果 |
-| guessedCardId | INTEGER | NULLABLE, FOREIGN KEY → cards(id) | 推理されたカードID |
-| startedAt | TIMESTAMP | NOT NULL, DEFAULT (unixepoch()) | 開始日時 |
-| finishedAt | TIMESTAMP | NULLABLE | 終了日時 |
-
-#### ゲーム結果
-
-- `detective_win`: 探偵の勝利
-- `politician_win`: 政治家の勝利
-
----
-
-### questions（質問・回答履歴）
-
-ゲーム中の質問と政治家の回答を記録します。
-
-#### カラム
-
-| カラム名 | 型 | 制約 | 説明 |
-|---------|-----|------|------|
-| id | TEXT | PRIMARY KEY | 質問ID（UUID） |
-| gameId | TEXT | NOT NULL, FOREIGN KEY → games(id) | ゲームID |
-| questionNumber | INTEGER | NOT NULL | 質問番号（1-3） |
-| questionText | TEXT | NOT NULL | 質問内容 |
-| askerPlayerId | TEXT | NOT NULL | 質問者プレイヤーID |
-| answer | TEXT | NULLABLE | 回答 |
-| answeredAt | TIMESTAMP | NULLABLE | 回答日時 |
-| createdAt | TIMESTAMP | NOT NULL, DEFAULT (unixepoch()) | 作成日時 |
-
-#### 回答の種類
-
-- `yes`: 完全に当てはまる
-- `probably_yes`: おそらく当てはまる
-- `probably_no`: おそらく当てはまらない
-- `no`: 完全に当てはまらない
 
 ---
 
@@ -217,14 +175,30 @@ roomCards
   ↓ (N:1)
 rooms
   ↓ (1:N)
-games
-  ↓ (1:N)
-questions
-
-rooms
-  ↓ (1:N)
 playerSessions
 ```
+
+## ゲーム状態の管理
+
+ゲームのリアルタイム状態（質問履歴、選択されたカード、質問数など）は**Durable Objectのストレージ**に保存され、WebSocketで配信されます。
+
+### Durable Objectで管理される情報
+
+- **gameState** (GameState型):
+  - `selectedCardId`: 政治家が選択したカード
+  - `questions`: 質問履歴（質問文、回答、質問者など）
+  - `questionsCount`: 質問回数
+  - `result`: ゲーム結果
+  - `guessedCardId`: 探偵が推理したカード
+  - `status`: ゲームステータス
+
+### データベースに保存される情報
+
+- `rooms.result`: ゲーム終了時の勝敗結果
+- `rooms.status`: ゲームステータス（matching, questioning, finishedなど）
+- `rooms.closedAt`: ゲーム終了時刻
+
+この設計により、リアルタイム性が必要な情報はDurable Objectで管理し、統計や履歴に必要な情報のみをDBに保存しています。
 
 ---
 

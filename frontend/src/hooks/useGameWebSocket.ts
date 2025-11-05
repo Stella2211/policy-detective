@@ -75,10 +75,7 @@ export function useGameWebSocket(
   }, [onOpen, onClose, onError, onMatchingFailed, displayName])
 
   const sendMessage = useCallback((message: ClientMessage) => {
-    console.log("[useGameWebSocket] sendMessage called:", message)
-    console.log("[useGameWebSocket] WebSocket state:", wsRef.current?.readyState)
     if (wsRef.current?.readyState === WebSocket.OPEN) {
-      console.log("[useGameWebSocket] Sending message via WebSocket")
       wsRef.current.send(JSON.stringify(message))
     } else {
       console.error("[useGameWebSocket] WebSocket is not OPEN. Current state:", wsRef.current?.readyState)
@@ -144,9 +141,7 @@ export function useGameWebSocket(
     let isActive = true
 
     ws.onopen = () => {
-      console.log("[useGameWebSocket] WebSocket onopen called")
       if (!isActive) {
-        console.log("[useGameWebSocket] WebSocket is not active, skipping")
         return
       }
 
@@ -157,7 +152,6 @@ export function useGameWebSocket(
       const userId = getUserId()
 
       // 参加メッセージを送信
-      console.log("[useGameWebSocket] Sending join message")
       ws.send(
         JSON.stringify({
           type: "join",

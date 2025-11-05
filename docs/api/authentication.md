@@ -178,8 +178,10 @@ wrangler secret put DISCORD_WEBHOOK_URL
 - `GET /admin/stats`
 - `GET /admin/logs`
 - `POST /admin/logs`
-- `GET /admin/games`
-- `GET /admin/games/:id`
+- `GET /admin/rooms`
+- `GET /admin/rooms/:roomId`
+- `POST /admin/rooms/stop-matching`
+- `DELETE /admin/rooms/:roomId`
 - `POST /admin/auth/cleanup-codes`
 
 ---

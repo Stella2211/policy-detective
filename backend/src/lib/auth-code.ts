@@ -32,7 +32,6 @@ export async function sendAuthCodeToDiscord(
     webhookUrl === "https://discord.com/api/webhooks/test/test" ||
     webhookUrl.includes("/test/")
   ) {
-    console.log(`[TEST] Auth code generated: ${code}`)
     return
   }
 

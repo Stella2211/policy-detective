@@ -42,8 +42,9 @@ export async function handleNewJoin(
 
   // AI対戦モードを設定（DBから取得して常に同期）
   if (room.length > 0) {
-    ctx.isAiGame = room[0].isAiGame ?? false
-    console.log(`[NEW-JOIN] Set isAiGame to ${ctx.isAiGame} from DB for room ${ctx.roomId}`)
+    const isAiGameFromDb = room[0].isAiGame ?? false
+    ctx.setIsAiGame(isAiGameFromDb)
+    ctx.isAiGame = isAiGameFromDb
   }
 
   // 役割を決定
@@ -66,7 +67,6 @@ export async function handleNewJoin(
     // データベースにセッションがある場合、その役割を使用（再接続）
     role = existingDbSession[0].role as "politician" | "detective"
     hasExistingSession = true
-    console.log(`[NEW-JOIN] Found existing session for user ${message.userId} in room ${ctx.roomId}, skipping DB save`)
   } else if (isHost) {
     // ホストの場合、役割を決定
     role = await getHostRole(ctx, message.userId)
@@ -139,12 +139,10 @@ export async function handleNewJoin(
 
   // AI対戦モードで、最初の人間プレイヤーが参加した場合
   // AIプレイヤーを追加し、自動的にマッチングを終了する
-  if (ctx.isAiGame && ctx.sessions.size === 1) {
-    if (isHost && playerInfo.role === "detective") {
-      await onAddAiPlayer("politician")
-    } else if (isHost && playerInfo.role === "politician") {
-      await onAddAiPlayer("detective")
-    }
+  // AIプレイヤーがまだ追加されていない場合のみ実行
+  if (ctx.isAiGame && ctx.sessions.size === 1 && !ctx.aiPoliticianId && !ctx.aiDetectiveId) {
+    // プレイヤーの役職を渡すことで、対戦相手のAIが追加される
+    await onAddAiPlayer(playerInfo.role)
   }
 
   // 新規参加で切断タイマーをキャンセル（該当する役割の場合）

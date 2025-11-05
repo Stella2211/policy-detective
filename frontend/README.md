@@ -219,6 +219,25 @@ useEffect(() => {
 }, [roomId])  // コールバック関数を依存配列から除外
 ```
 
+## 🌐 デプロイ
+
+### 本番環境へのデプロイ
+
+```bash
+# Wranglerにログイン（初回のみ）
+bunx wrangler login
+
+# production環境にデプロイ
+bun run deploy
+```
+
+本番環境: `policy-detective.starry-night.dev`
+
+デプロイは以下の設定で実行されます:
+- **Workers名**: `policy-detective`
+- **カスタムドメイン**: `policy-detective.starry-night.dev`
+- **環境変数**: `ENVIRONMENT=production`
+
 ## 🔗 関連リンク
 
 - [TanStack Router](https://tanstack.com/router)

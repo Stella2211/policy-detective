@@ -70,7 +70,6 @@ backend/src/
 │   ├── general/                # 汎用API
 │   ├── cards/                  # カード関連API
 │   ├── rooms/                  # ルーム関連API
-│   ├── games/                  # ゲーム関連API
 │   ├── auth/                   # 認証関連API
 │   ├── admin/                  # 管理画面用API
 │   └── websocket/              # WebSocket接続

@@ -181,7 +181,8 @@ function RoomDetailPage() {
         </div>
 
         {/* ゲーム状態に応じて画面を切り替え */}
-        {gameState.status === "matching" && (
+        {/* AI対戦モードでない場合のみマッチング画面を表示 */}
+        {gameState.status === "matching" && !room.isAiGame && (
           <MatchingScreen
             players={players}
             isHost={isHost}

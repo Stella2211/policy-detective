@@ -24,35 +24,23 @@ export async function handleStartMatchingEnd(
   playerId: string,
   onAiCardSelection: () => Promise<void>,
 ): Promise<void> {
-  console.log("[START_MATCHING_END] Called for playerId:", playerId)
-
   const session = ctx.sessions.get(playerId)
-  console.log("[START_MATCHING_END] Session exists:", !!session, "isHost:", session?.info.isHost)
 
   if (!session || !session.info.isHost) {
-    console.log("[START_MATCHING_END] ERROR: Not host")
     sendError(session?.socket, "Only host can end matching")
     return
   }
 
-  console.log("[START_MATCHING_END] GameState exists:", !!ctx.gameState, "status:", ctx.gameState?.status)
-
   if (!ctx.gameState || ctx.gameState.status !== "matching") {
-    console.log("[START_MATCHING_END] ERROR: Not in matching phase")
     sendError(session.socket, "Not in matching phase")
     return
   }
 
-  console.log("[START_MATCHING_END] Detective count:", ctx.gameState.detectivePlayerIds.length)
-
   // 探偵が1人以上参加しているか確認
   if (ctx.gameState.detectivePlayerIds.length === 0) {
-    console.log("[START_MATCHING_END] ERROR: No detectives")
     sendError(session.socket, "At least one detective is required")
     return
   }
-
-  console.log("[START_MATCHING_END] All checks passed, transitioning to card_selecting")
 
   // ゲーム状態をカード選択段階に移行
   ctx.gameState.status = "card_selecting"

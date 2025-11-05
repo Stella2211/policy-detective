@@ -8,6 +8,8 @@
   "compatibility_date": "2025-09-02",
   "compatibility_flags": ["nodejs_compat"],
   "main": "@tanstack/react-start/server-entry",
+  "workers_dev": false,
+  "preview_urls": false,
   "observability": {
     "enabled": true
   },
@@ -19,8 +21,14 @@
           "pattern": "policy-detective.starry-night.dev",
           "custom_domain": true
         }
-      ]
+      ],
+      "vars": {
+        "ENVIRONMENT": "production"
+      }
     }
+  },
+  "vars": {
+    "ENVIRONMENT": "development"
   }
   /**
    * Smart Placement

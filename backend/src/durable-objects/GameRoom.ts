@@ -166,7 +166,6 @@ export class GameRoom extends DurableObject {
     message: ClientMessage,
     socket: WebSocket,
   ): Promise<void> {
-    console.log("[GameRoom] handleMessage called:", { playerId, messageType: message.type })
     const ctx = this.getContext()
 
     switch (message.type) {
@@ -180,10 +179,13 @@ export class GameRoom extends DurableObject {
             // AI対戦モードの場合、マッチングを自動的に終了
             const autoStartCallback = await createAutoStartCallback(ctx)
 
+            // プレイヤーの役職に応じて、対戦相手のAIを追加
             if (role === "politician") {
-              await addAiPolitician(ctx, autoStartCallback)
-            } else {
+              // プレイヤーが政治家 → AI探偵を追加
               await addAiDetective(ctx, autoStartCallback)
+            } else {
+              // プレイヤーが探偵 → AI政治家を追加
+              await addAiPolitician(ctx, autoStartCallback)
             }
           },
         )
@@ -356,6 +358,15 @@ export class GameRoom extends DurableObject {
       ctx: this.ctx,
       setGameState: (gameState: GameState | null) => {
         this.gameState = gameState
+      },
+      setIsAiGame: (isAiGame: boolean) => {
+        this.isAiGame = isAiGame
+      },
+      setAiPoliticianId: (id: string | null) => {
+        this.aiPoliticianId = id
+      },
+      setAiDetectiveId: (id: string | null) => {
+        this.aiDetectiveId = id
       },
       persistGameState: async () => {
         if (this.gameState) {

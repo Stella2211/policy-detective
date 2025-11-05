@@ -304,6 +304,87 @@ wrangler secret put GEMINI_API_KEY
 - バックエンドのログでGemini APIのエラーメッセージを確認
 - `backend/src/lib/gemini.ts` のエラーハンドリングを確認
 
+#### AIプレイヤーが追加されない
+
+**症状**:
+- AI対戦モードで最初のプレイヤーが参加してもAIプレイヤーが追加されない
+- ログに「Adding AI player」と表示されるが、実際には追加されていない
+
+**解決方法**:
+
+`GameRoomContext`のプロパティ更新パターンを確認してください。`getContext()`メソッドで作成されたコンテキストオブジェクトは、セッターメソッド（`setAiPoliticianId`、`setAiDetectiveId`、`setIsAiGame`）を呼び出しただけでは、コンテキストオブジェクト自体のプロパティは更新されません。
+
+**正しい実装パターン**:
+```typescript
+// backend/src/lib/game-room/ai-players/setup.ts
+export async function addAiPolitician(
+  ctx: GameRoomContext,
+  onAutoStart?: AutoStartCallback,
+): Promise<void> {
+  const aiPlayerId = crypto.randomUUID()
+
+  // セッターメソッドを呼び出す（Durable Objectのプロパティを更新）
+  ctx.setAiPoliticianId(aiPlayerId)
+
+  // コンテキストオブジェクトのプロパティも直接更新（重要！）
+  ctx.aiPoliticianId = aiPlayerId
+
+  // ...
+}
+```
+
+同様に、`addAiDetective`や`isAiGame`の更新時にも直接代入が必要です:
+```typescript
+// backend/src/lib/game-room/join-handlers/new-join.ts
+if (room.length > 0) {
+  const isAiGameFromDb = room[0].isAiGame ?? false
+  ctx.setIsAiGame(isAiGameFromDb)  // セッター呼び出し
+  ctx.isAiGame = isAiGameFromDb     // 直接代入（重要！）
+}
+```
+
+**参考ファイル**:
+- `backend/src/lib/game-room/ai-players/setup.ts:67-69` (AI政治家)
+- `backend/src/lib/game-room/ai-players/setup.ts:124-126` (AI探偵)
+- `backend/src/lib/game-room/join-handlers/new-join.ts:44-48` (isAiGame)
+
+#### AI対戦モードでマッチング画面が表示される
+
+**症状**:
+- AI対戦モードで役職を選択した後、マッチング画面が表示されてしまう
+- AIプレイヤーが追加されてもマッチング画面が消えない
+
+**解決方法**:
+
+フロントエンドでマッチング画面の表示条件に`!room.isAiGame`チェックを追加してください:
+
+```typescript
+// frontend/src/routes/rooms.$id.tsx
+{gameState.status === "matching" && !room.isAiGame && (
+  <MatchingScreen
+    players={players}
+    isHost={isHost}
+    onStartGame={startMatchingEnd}
+  />
+)}
+```
+
+AI対戦モードでは、AIプレイヤーが追加された時点で自動的にマッチングが終了し、カード選択画面に遷移するため、マッチング画面を表示する必要がありません。
+
+**参考ファイル**: `frontend/src/routes/rooms.$id.tsx:185`
+
+#### AI政治家が質問に応答しない
+
+**症状**:
+- 探偵プレイヤーが質問をしてもAI政治家が応答しない
+- ログに「Checking AI politician: { isAiGame: false, ... }」と表示される
+
+**解決方法**:
+
+これは上記の「AIプレイヤーが追加されない」と同じ原因です。`ctx.isAiGame`プロパティが正しく更新されていないため、質問処理時にAI応答の条件判定が失敗します。
+
+`new-join.ts`で`ctx.isAiGame`を直接代入するパターンを追加してください（上記参照）。
+
 ---
 
 ## デバッグのヒント

@@ -37,5 +37,8 @@ export interface GameRoomContext {
   env: Cloudflare.Env
   ctx: DurableObjectState
   setGameState: (gameState: GameState | null) => void
+  setIsAiGame: (isAiGame: boolean) => void
+  setAiPoliticianId: (id: string | null) => void
+  setAiDetectiveId: (id: string | null) => void
   persistGameState: () => Promise<void>
 }
