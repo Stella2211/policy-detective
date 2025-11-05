@@ -137,7 +137,7 @@ export function CardGrid({
               </div>
             </CardHeader>
             <CardContent>
-              <CardDescription className="text-gray-600 text-sm line-clamp-2">
+              <CardDescription className="text-gray-600 text-sm">
                 {card.description}
               </CardDescription>
             </CardContent>
