@@ -125,7 +125,7 @@ GET /cards/abc123xyz789.jpg
 
 ## 🚀 デプロイ
 
-### 本番環境へのデプロイ
+### 手動デプロイ
 
 デプロイ前に、本番環境のシークレットを設定する必要があります：
 
@@ -140,6 +140,15 @@ bunx wrangler secret put JWT_SECRET
 ```bash
 bunx wrangler deploy
 ```
+
+### 自動デプロイ（GitHub Actions）
+
+`main`ブランチへのプッシュ時、`images/`ディレクトリに変更があると自動的にデプロイされます。
+
+**必要な設定**:
+- GitHubリポジトリのSecretsに`CLOUDFLARE_API_TOKEN`と`CLOUDFLARE_ACCOUNT_ID`を設定
+
+詳細は[デプロイメントガイド](../docs/guides/deployment.md)を参照してください。
 
 本番環境URL: `https://images.policy-detective.starry-night.dev`
 

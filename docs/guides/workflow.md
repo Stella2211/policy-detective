@@ -174,3 +174,30 @@ bun run cf-typegen
 cd images
 bun run cf-typegen
 ```
+
+## デプロイ
+
+本番環境へのデプロイに関する詳細情報は、[デプロイメントガイド](./deployment.md)を参照してください。
+
+### クイックリファレンス
+
+**手動デプロイ**:
+```bash
+# バックエンド
+cd backend && bun run deploy
+
+# フロントエンド
+cd frontend && bun run deploy
+
+# 管理画面
+cd admin && bun run deploy
+
+# 画像サービス
+cd images && bun run deploy
+```
+
+**自動デプロイ（GitHub Actions）**:
+- `main`ブランチへのプッシュ時に自動実行
+- 各サービスのディレクトリに変更があった場合のみデプロイ
+
+詳細は[デプロイメントガイド](./deployment.md)を参照してください。

@@ -12,6 +12,7 @@
 - [開発ワークフロー](./guides/workflow.md) - 新機能追加の手順
 - [実装パターン集](./guides/implementation-patterns.md) - 推奨される実装パターン
 - [コーディング規約](./guides/coding-conventions.md) - 命名規則、フォーマット、TypeScript規約
+- [デプロイメント](./guides/deployment.md) - デプロイ手順、GitHub Actions、Cloudflare設定
 - [トラブルシューティング](./guides/troubleshooting.md) - よくある問題と解決方法
 
 ### 🔌 API仕様

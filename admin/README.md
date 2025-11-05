@@ -128,11 +128,30 @@ bun run dev
 
 ## 🌐 デプロイ
 
-```bash
-# ビルド
-bun run build
+### 手動デプロイ
 
-# distディレクトリを静的サイトホスティングサービスにアップロード
+```bash
+# Wranglerにログイン（初回のみ）
+bunx wrangler login
+
+# production環境にデプロイ
+bun run deploy
 ```
 
-デプロイ時は、環境変数でバックエンドAPIのURLを設定してください。
+### 自動デプロイ（GitHub Actions）
+
+`main`ブランチへのプッシュ時、`admin/`ディレクトリに変更があると自動的にデプロイされます。
+
+**必要な設定**:
+- GitHubリポジトリのSecretsに`CLOUDFLARE_API_TOKEN`と`CLOUDFLARE_ACCOUNT_ID`を設定
+
+詳細は[デプロイメントガイド](../docs/guides/deployment.md)を参照してください。
+
+### 本番環境
+
+本番環境: `admin.policy-detective.starry-night.dev`
+
+デプロイは以下の設定で実行されます:
+- **Workers名**: `policy-detective-admin`
+- **カスタムドメイン**: `admin.policy-detective.starry-night.dev`
+- **環境変数**: `ENVIRONMENT=production`

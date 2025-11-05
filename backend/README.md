@@ -141,7 +141,7 @@ bun run cf-typegen
 
 ## 🌐 デプロイ
 
-### 本番環境へのデプロイ
+### 手動デプロイ
 
 ```bash
 # Wranglerにログイン（初回のみ）
@@ -158,6 +158,15 @@ bun run db:migrate:prod
 # デプロイ実行
 bun run deploy
 ```
+
+### 自動デプロイ（GitHub Actions）
+
+`main`ブランチへのプッシュ時、`backend/`ディレクトリに変更があると自動的にデプロイされます。
+
+**必要な設定**:
+- GitHubリポジトリのSecretsに`CLOUDFLARE_API_TOKEN`と`CLOUDFLARE_ACCOUNT_ID`を設定
+
+詳細は[デプロイメントガイド](../docs/guides/deployment.md)を参照してください。
 
 本番環境: `api.policy-detective.starry-night.dev`
 

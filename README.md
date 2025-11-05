@@ -153,18 +153,20 @@ bun run db:studio        # Drizzle Studioで確認
 
 ### デプロイ
 
+**手動デプロイ**:
 ```bash
-# バックエンド
-cd backend
-bun run deploy
-
-# フロントエンド
-cd frontend
-bun run build
-# distディレクトリをホスティングサービスにアップロード
+# 各サービスのデプロイ
+cd backend && bun run deploy
+cd frontend && bun run deploy
+cd admin && bun run deploy
+cd images && bun run deploy
 ```
 
-詳細は[開発ワークフロー](./docs/guides/workflow.md)を参照してください。
+**自動デプロイ（GitHub Actions）**:
+- `main`ブランチへのプッシュ時に自動実行
+- 各サービスのディレクトリに変更があった場合のみデプロイ
+
+詳細は[デプロイメントガイド](./docs/guides/deployment.md)と[開発ワークフロー](./docs/guides/workflow.md)を参照してください。
 
 ## 🔧 AIアシスタント向けガイド
 

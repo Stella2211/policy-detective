@@ -221,7 +221,7 @@ useEffect(() => {
 
 ## 🌐 デプロイ
 
-### 本番環境へのデプロイ
+### 手動デプロイ
 
 ```bash
 # Wranglerにログイン（初回のみ）
@@ -230,6 +230,17 @@ bunx wrangler login
 # production環境にデプロイ
 bun run deploy
 ```
+
+### 自動デプロイ（GitHub Actions）
+
+`main`ブランチへのプッシュ時、`frontend/`ディレクトリに変更があると自動的にデプロイされます。
+
+**必要な設定**:
+- GitHubリポジトリのSecretsに`CLOUDFLARE_API_TOKEN`と`CLOUDFLARE_ACCOUNT_ID`を設定
+
+詳細は[デプロイメントガイド](../docs/guides/deployment.md)を参照してください。
+
+### 本番環境
 
 本番環境: `policy-detective.starry-night.dev`
 
