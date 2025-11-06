@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router"
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { useMutation, useSuspenseQuery, useQueryClient } from "@tanstack/react-query"
 import { client } from "../lib/client"
 import {
   Card,
@@ -78,7 +78,7 @@ function Rooms() {
   const queryClient = useQueryClient()
 
   // ルーム一覧を取得
-  const { data: rooms, isLoading } = useQuery({
+  const { data: rooms } = useSuspenseQuery({
     queryKey: ["admin", "rooms"],
     async queryFn() {
       const res = await client.admin.rooms.$get()
@@ -129,31 +129,6 @@ function Rooms() {
     },
   })
 
-  if (isLoading) {
-    return (
-      <div className="min-h-screen bg-gray-50 p-8">
-        <div className="max-w-7xl mx-auto">
-          <h1 className="text-3xl font-bold text-gray-900 mb-8">ルーム管理</h1>
-          <Card>
-            <CardHeader>
-              <div className="h-8 bg-gray-200 rounded animate-pulse" />
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-4">
-                {[1, 2, 3].map((i) => (
-                  <div
-                    key={i}
-                    className="h-16 bg-gray-200 rounded animate-pulse"
-                  />
-                ))}
-              </div>
-            </CardContent>
-          </Card>
-        </div>
-      </div>
-    )
-  }
-
   return (
     <div className="min-h-screen bg-gray-50 p-8">
       <div className="max-w-7xl mx-auto">
@@ -162,10 +137,10 @@ function Rooms() {
         <Card>
           <CardHeader>
             <CardTitle>ルーム一覧</CardTitle>
-            <CardDescription>全{rooms?.length ?? 0}件のルーム</CardDescription>
+            <CardDescription>全{rooms.length}件のルーム</CardDescription>
           </CardHeader>
           <CardContent>
-            {!rooms || rooms.length === 0 ? (
+            {rooms.length === 0 ? (
               <div className="text-center py-8 text-gray-500">
                 ルームがありません
               </div>

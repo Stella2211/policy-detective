@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router"
-import { useQuery, useQueryClient } from "@tanstack/react-query"
+import { useSuspenseQuery, useQueryClient } from "@tanstack/react-query"
 import { client } from "../lib/client"
 import { useState } from "react"
 import { Button } from "../components/ui/button"
@@ -29,7 +29,7 @@ function CardsPage() {
   const [isBulkUploadDialogOpen, setIsBulkUploadDialogOpen] = useState(false)
   const [editingCard, setEditingCard] = useState<CardData | null>(null)
 
-  const { data: cards, isLoading } = useQuery({
+  const { data: cards } = useSuspenseQuery({
     queryKey: ["cards"],
     async queryFn() {
       const res = await client.cards.$get()
@@ -94,27 +94,14 @@ function CardsPage() {
           </div>
         </div>
 
-        {isLoading && (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {[1, 2, 3].map((i) => (
-              <div key={i} className="border rounded-lg p-6">
-                <div className="h-6 bg-gray-200 rounded animate-pulse mb-2" />
-                <div className="h-4 bg-gray-200 rounded animate-pulse" />
-              </div>
-            ))}
-          </div>
-        )}
-
-        {!isLoading && cards && (
-          <CardGrid
-            cards={cards}
-            onEdit={(card) => {
-              setEditingCard(card)
-            }}
-            onDelete={(id) => deleteMutation.mutate(id)}
-            isDeleting={deleteMutation.isPending}
-          />
-        )}
+        <CardGrid
+          cards={cards}
+          onEdit={(card) => {
+            setEditingCard(card)
+          }}
+          onDelete={(id) => deleteMutation.mutate(id)}
+          isDeleting={deleteMutation.isPending}
+        />
 
         <CardFormDialog
           open={isAddDialogOpen || editingCard !== null}

@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router"
-import { useQuery } from "@tanstack/react-query"
+import { useSuspenseQuery } from "@tanstack/react-query"
 import { client } from "../lib/client"
 import {
   Card,
@@ -13,7 +13,7 @@ import { BarChart3, DoorOpen, Target, TrendingUp } from "lucide-react"
 export const Route = createFileRoute("/")({ component: Dashboard })
 
 function Dashboard() {
-  const { data: stats, isLoading } = useQuery({
+  const { data: stats } = useSuspenseQuery({
     queryKey: ["stats"],
     async queryFn() {
       const res = await client.admin.stats.$get()
@@ -21,30 +21,6 @@ function Dashboard() {
       return await res.json()
     },
   })
-
-  if (isLoading) {
-    return (
-      <div className="min-h-screen bg-gray-50 p-8">
-        <div className="max-w-7xl mx-auto">
-          <h1 className="text-3xl font-bold text-gray-900 mb-8">
-            ダッシュボード
-          </h1>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-            {[1, 2, 3, 4].map((i) => (
-              <Card key={i}>
-                <CardHeader>
-                  <div className="h-8 bg-gray-200 rounded animate-pulse" />
-                </CardHeader>
-                <CardContent>
-                  <div className="h-12 bg-gray-200 rounded animate-pulse" />
-                </CardContent>
-              </Card>
-            ))}
-          </div>
-        </div>
-      </div>
-    )
-  }
 
   return (
     <div className="min-h-screen bg-gray-50 p-8">
@@ -63,7 +39,7 @@ function Dashboard() {
             </CardHeader>
             <CardContent>
               <div className="text-2xl font-bold">
-                {stats?.rooms.total ?? 0}
+                {stats.rooms.total}
               </div>
               <p className="text-xs text-gray-500 mt-1">作成されたルーム</p>
             </CardContent>
@@ -78,7 +54,7 @@ function Dashboard() {
             </CardHeader>
             <CardContent>
               <div className="text-2xl font-bold">
-                {stats?.games.total ?? 0}
+                {stats.games.total}
               </div>
               <p className="text-xs text-gray-500 mt-1">終了したゲーム</p>
             </CardContent>
@@ -93,10 +69,10 @@ function Dashboard() {
             </CardHeader>
             <CardContent>
               <div className="text-2xl font-bold text-blue-600">
-                {stats?.games.detectiveWins ?? 0}
+                {stats.games.detectiveWins}
               </div>
               <p className="text-xs text-gray-500 mt-1">
-                {stats?.games.total
+                {stats.games.total
                   ? Math.round(
                       (stats.games.detectiveWins / stats.games.total) * 100,
                     )
@@ -115,10 +91,10 @@ function Dashboard() {
             </CardHeader>
             <CardContent>
               <div className="text-2xl font-bold text-green-600">
-                {stats?.games.politicianWins ?? 0}
+                {stats.games.politicianWins}
               </div>
               <p className="text-xs text-gray-500 mt-1">
-                {stats?.games.total
+                {stats.games.total
                   ? Math.round(
                       (stats.games.politicianWins / stats.games.total) * 100,
                     )
@@ -141,7 +117,7 @@ function Dashboard() {
                   <div className="flex items-center justify-between mb-2">
                     <span className="text-sm font-medium">探偵勝利</span>
                     <span className="text-sm text-gray-500">
-                      {stats?.games.detectiveWins ?? 0}
+                      {stats.games.detectiveWins}
                     </span>
                   </div>
                   <div className="w-full bg-gray-200 rounded-full h-2">
@@ -149,7 +125,7 @@ function Dashboard() {
                       className="bg-blue-600 h-2 rounded-full"
                       style={{
                         width: `${
-                          stats?.games.total
+                          stats.games.total
                             ? (stats.games.detectiveWins / stats.games.total) *
                               100
                             : 0
@@ -162,7 +138,7 @@ function Dashboard() {
                   <div className="flex items-center justify-between mb-2">
                     <span className="text-sm font-medium">政治家勝利</span>
                     <span className="text-sm text-gray-500">
-                      {stats?.games.politicianWins ?? 0}
+                      {stats.games.politicianWins}
                     </span>
                   </div>
                   <div className="w-full bg-gray-200 rounded-full h-2">
@@ -170,7 +146,7 @@ function Dashboard() {
                       className="bg-green-600 h-2 rounded-full"
                       style={{
                         width: `${
-                          stats?.games.total
+                          stats.games.total
                             ? (stats.games.politicianWins / stats.games.total) *
                               100
                             : 0
@@ -194,7 +170,7 @@ function Dashboard() {
                   <div className="flex items-center justify-between mb-2">
                     <span className="text-sm font-medium">アクティブ</span>
                     <span className="text-sm text-gray-500">
-                      {stats?.rooms.active ?? 0}
+                      {stats.rooms.active}
                     </span>
                   </div>
                   <div className="w-full bg-gray-200 rounded-full h-2">
@@ -202,7 +178,7 @@ function Dashboard() {
                       className="bg-blue-600 h-2 rounded-full"
                       style={{
                         width: `${
-                          stats?.rooms.total
+                          stats.rooms.total
                             ? (stats.rooms.active / stats.rooms.total) * 100
                             : 0
                         }%`,
@@ -214,7 +190,7 @@ function Dashboard() {
                   <div className="flex items-center justify-between mb-2">
                     <span className="text-sm font-medium">完了</span>
                     <span className="text-sm text-gray-500">
-                      {stats?.rooms.finished ?? 0}
+                      {stats.rooms.finished}
                     </span>
                   </div>
                   <div className="w-full bg-gray-200 rounded-full h-2">
@@ -222,7 +198,7 @@ function Dashboard() {
                       className="bg-green-600 h-2 rounded-full"
                       style={{
                         width: `${
-                          stats?.rooms.total
+                          stats.rooms.total
                             ? (stats.rooms.finished / stats.rooms.total) * 100
                             : 0
                         }%`,

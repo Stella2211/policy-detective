@@ -1,7 +1,7 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router"
-import { useQuery } from "@tanstack/react-query"
+import { useSuspenseQuery } from "@tanstack/react-query"
 import { useEffect, useState } from "react"
-import { ArrowLeft, Loader2 } from "lucide-react"
+import { ArrowLeft } from "lucide-react"
 import { client } from "../lib/client"
 import { Button } from "../components/ui/button"
 import { GamePlay } from "../components/game/GamePlay"
@@ -44,11 +44,7 @@ function RoomDetailPage() {
   // searchからdisplayNameを取得（役職選択ダイアログから渡される）
   const [displayName] = useState(search.displayName || "")
 
-  const {
-    data: room,
-    isLoading,
-    error,
-  } = useQuery({
+  const { data: room } = useSuspenseQuery({
     queryKey: ["room", id],
     async queryFn() {
       const res = await client.rooms[":id"].$get({
@@ -62,7 +58,7 @@ function RoomDetailPage() {
   })
 
   // チャット履歴を取得
-  const { data: chatHistory } = useQuery({
+  const { data: chatHistory } = useSuspenseQuery({
     queryKey: ["chat-history", id],
     async queryFn() {
       const res = await client.rooms[":roomId"].chat.$get({
@@ -75,7 +71,6 @@ function RoomDetailPage() {
     },
     // エラー時は空配列を返す（チャット履歴の取得失敗はゲーム進行を妨げない）
     retry: 1,
-    placeholderData: { messages: [] },
   })
 
   // WebSocket接続
@@ -122,42 +117,6 @@ function RoomDetailPage() {
   const handleReturnToHome = () => {
     disconnect()
     navigate({ to: "/" })
-  }
-
-  if (isLoading) {
-    return (
-      <div className="min-h-screen bg-gradient-to-b from-gray-50 via-white to-gray-50 flex items-center justify-center">
-        <Loader2 className="w-8 h-8 text-blue-600 animate-spin" />
-      </div>
-    )
-  }
-
-  if (error || !room) {
-    return (
-      <div className="min-h-screen bg-gradient-to-b from-gray-50 via-white to-gray-50">
-        <div className="max-w-3xl mx-auto px-6 py-12">
-          <Link to="/">
-            <Button
-              variant="ghost"
-              className="mb-6 text-gray-600 hover:text-gray-900"
-            >
-              <ArrowLeft className="w-4 h-4 mr-2" />
-              トップに戻る
-            </Button>
-          </Link>
-          <div className="text-center py-20">
-            <p className="text-red-600 text-lg mb-4">
-              {error?.message || "ルームが見つかりません"}
-            </p>
-            <Link to="/">
-              <Button className="bg-blue-600 hover:bg-blue-700">
-                トップに戻る
-              </Button>
-            </Link>
-          </div>
-        </div>
-      </div>
-    )
   }
 
   // WebSocket接続中の場合、ゲーム状態に応じて画面を切り替え
