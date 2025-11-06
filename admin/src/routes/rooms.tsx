@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router"
+import { createFileRoute, Link } from "@tanstack/react-router"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { client } from "../lib/client"
 import {
@@ -31,48 +31,9 @@ import {
 } from "../components/ui/alert-dialog"
 import { Ban, Trash2 } from "lucide-react"
 import { toast } from "sonner"
+import { getStatusBadgeVariant, getStatusLabel } from "../lib/badge-helpers"
 
 export const Route = createFileRoute("/rooms")({ component: Rooms })
-
-// ルームステータスのバッジスタイル
-function getStatusBadgeVariant(
-  status: string,
-): "default" | "secondary" | "outline" | "destructive" {
-  switch (status) {
-    case "matching":
-      return "default"
-    case "card_selecting":
-    case "questioning":
-    case "playing":
-      return "secondary"
-    case "finished":
-      return "outline"
-    case "matching_failed":
-      return "destructive"
-    default:
-      return "default"
-  }
-}
-
-// ルームステータスの表示名
-function getStatusLabel(status: string): string {
-  switch (status) {
-    case "matching":
-      return "マッチング中"
-    case "card_selecting":
-      return "カード選択中"
-    case "questioning":
-      return "質問中"
-    case "playing":
-      return "プレイ中"
-    case "finished":
-      return "終了"
-    case "matching_failed":
-      return "マッチング失敗"
-    default:
-      return status
-  }
-}
 
 function Rooms() {
   const queryClient = useQueryClient()
@@ -184,8 +145,22 @@ function Rooms() {
                 </TableHeader>
                 <TableBody>
                   {rooms.map((room) => (
-                    <TableRow key={room.id}>
-                      <TableCell className="font-medium">{room.name}</TableCell>
+                    <TableRow
+                      key={room.id}
+                      className="cursor-pointer hover:bg-gray-50"
+                      onClick={() => {
+                        window.location.href = `/rooms/${room.id}`
+                      }}
+                    >
+                      <TableCell className="font-medium">
+                        <Link
+                          to="/rooms/$roomId"
+                          params={{ roomId: room.id }}
+                          className="hover:underline"
+                        >
+                          {room.name}
+                        </Link>
+                      </TableCell>
                       <TableCell>
                         <Badge variant={getStatusBadgeVariant(room.status)}>
                           {getStatusLabel(room.status)}
@@ -209,7 +184,10 @@ function Rooms() {
                       <TableCell>
                         {new Date(room.createdAt).toLocaleString("ja-JP")}
                       </TableCell>
-                      <TableCell className="text-right space-x-2">
+                      <TableCell
+                        className="text-right space-x-2"
+                        onClick={(e) => e.stopPropagation()}
+                      >
                         {room.status === "matching" && (
                           <AlertDialog>
                             <AlertDialogTrigger asChild>

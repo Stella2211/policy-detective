@@ -8,6 +8,48 @@ interface BadgeConfig {
 }
 
 /**
+ * ルームステータスのバッジスタイルを取得
+ */
+export function getStatusBadgeVariant(status: string): BadgeVariant {
+  switch (status) {
+    case "matching":
+      return "default"
+    case "card_selecting":
+    case "questioning":
+    case "playing":
+      return "secondary"
+    case "finished":
+      return "outline"
+    case "matching_failed":
+      return "destructive"
+    default:
+      return "default"
+  }
+}
+
+/**
+ * ルームステータスの表示名を取得
+ */
+export function getStatusLabel(status: string): string {
+  switch (status) {
+    case "matching":
+      return "マッチング中"
+    case "card_selecting":
+      return "カード選択中"
+    case "questioning":
+      return "質問中"
+    case "playing":
+      return "プレイ中"
+    case "finished":
+      return "終了"
+    case "matching_failed":
+      return "マッチング失敗"
+    default:
+      return status
+  }
+}
+
+/**
  * ステータスに応じたバッジを生成
  */
 export function getStatusBadge(status: string) {
