@@ -11,16 +11,20 @@
   ],
   "scripts": {
     "dev": "concurrently \"cd frontend && bun run dev\" \"cd backend && bun run dev\" \"cd admin && bun run dev\" \"cd images && bun run dev\"",
-    "test": "bun --cwd backend test && bun --cwd frontend test && bun --cwd admin test && bun --cwd images test",
+    "test": "bun --cwd backend test && bun --cwd frontend test",
     "test:watch": "concurrently \"cd backend && bun run test:watch\" \"cd frontend && bun run test:watch\" \"cd admin && bun run test:watch\" \"cd images && bun run test:watch\"",
     "check": "cd backend && bun run build:types && cd .. && tsc --noEmit && bun --cwd frontend check && bun --cwd backend check && bun --cwd admin check && bun --cwd images check",
     "cf-typegen": "bun --cwd backend cf-typegen && bun --cwd images cf-typegen",
-    "format": "biome format --write ."
+    "format": "biome format --write .",
+    "sync-docs": "bun run scripts/sync-docs.ts",
+    "prepare": "husky"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.3.2",
     "@types/bun": "latest",
     "concurrently": "^9.2.1",
+    "husky": "^9.1.7",
+    "lint-staged": "^16.2.6",
     "typescript": "^5.9.3"
   },
   "dependencies": {

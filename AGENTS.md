@@ -4,234 +4,356 @@
 
 ## 📌 プロジェクト概要
 
-このプロジェクトは、TanStack StartとHonoを使用したフルスタックWebアプリケーションのモノレポテンプレートです。フロントエンドとバックエンドが型安全に連携し、モダンな開発体験を提供します。
+このプロジェクトは、カードゲーム「政策探偵」のオンライン版です。TanStack Start、Hono、Cloudflare D1、Drizzle ORMを使用したフルスタックWebアプリケーションです。プレイヤーが「探偵」と「政治家」に分かれ、政治家役が決めたカードを探偵役が3回の質問で当てるゲームをオンラインで実現します。
 
-## 🏗️ アーキテクチャ
+### 主な機能
+- ✅ 完全なゲームフロー（役職選択 → マッチング → ゲームプレイ → 結果表示）
+- ✅ WebSocketによるリアルタイム通信（Cloudflare Durable Objects）
+- ✅ マルチプレイヤー対応（政治家1人、探偵最大3人）
+- ✅ AI対戦機能（Google Gemini 2.0 Flash API）
+- ✅ 管理画面（Discord Webhook + JWT認証）
 
-### モノレポ構成
-- **Bunワークスペース**を使用してフロントエンドとバックエンドを管理
-- ルートディレクトリから`bun run dev`で両方のサービスを同時起動可能
-
-### フロントエンド（`/frontend`）
-- **TanStack Start**: ファイルベースの型安全なルーティング
-- **React 19**: 最新のReactフレームワーク
-- **Tailwind CSS v4 + shadcn/ui**: スタイリングとUIコンポーネント
-- **TanStack Query**: サーバーステート管理
-- **Vite**: 開発サーバーとビルドツール
-
-### バックエンド（`/backend`）
-- **Hono**: 軽量・高速なWebフレームワーク
-- **Cloudflare Workers**: エッジコンピューティング対応
-- **Wrangler**: Cloudflare CLIツール
-
-## 🔑 重要なファイルと役割
-
-```
-tanstack-hono-monorepo-template/
-├── frontend/
-│   ├── src/
-│   │   ├── routes/          # TanStack Routerのルート定義
-│   │   │   ├── __root.tsx   # ルートレイアウト
-│   │   │   └── index.tsx    # ホームページ
-│   │   ├── components/      # 再利用可能なコンポーネント
-│   │   │   └── ui/          # shadcn/uiコンポーネント
-│   │   ├── lib/
-│   │   │   ├── utils.ts     # ユーティリティ関数
-│   │   │   └── api.ts       # API クライアント（Hono RPC）
-│   │   └── router.tsx       # ルーター設定
-│   └── package.json
-│
-├── backend/
-│   ├── src/
-│   │   └── index.ts         # Honoアプリケーションのエントリー
-│   ├── wrangler.toml        # Cloudflare Workers設定（要作成）
-│   └── package.json
-│
-├── package.json             # ルートパッケージ（ワークスペース定義）
-├── biome.json              # コードフォーマット・リント設定
-└── tsconfig.json           # TypeScript設定
-```
-
-## 🛠️ 開発ワークフロー
-
-### 新機能追加時の手順
-
-1. **バックエンドAPIの実装**
-   ```typescript
-   // backend/src/index.ts
-   const routes = app
-     .get('/users', (c) => {
-       return c.json([
-         { id: 1, name: "John Doe", email: "john@example.com" },
-         { id: 2, name: "Jane Smith", email: "jane@example.com" }
-       ])
-     })
-
-   export type AppType = typeof routes  // 型エクスポート
-   ```
-
-2. **フロントエンドでの型安全な呼び出し**
-   ```typescript
-   // frontend/src/lib/api.ts
-   import { hc } from 'hono/client'
-   import type { AppType } from '../../backend/src/index'
-
-   const client = hc<AppType>('http://localhost:8787')
-   ```
-
-   実装例は `frontend/src/routes/users.tsx` を参照してください。
-
-3. **ルートの追加**（TanStack Router）
-   - `frontend/src/routes/`に新しいファイルを作成
-   - ファイル名がURLパスに対応（`about.tsx` → `/about`）
-   - サーバが起動されている場合、自動的にテンプレートが生成されます
-
-4. **UIコンポーネントの追加**
-   - shadcn/uiのコンポーネントは`frontend/src/components/ui/`に配置済み
-   - 必要に応じて追加
-   - 今後の更新を容易にするため、`ui/`フォルダ内のコンポーネントは直接編集しないことを推奨
-
-## 💡 開発のヒント
-
-### 型安全性を保つ
-- バックエンドの型定義（`AppType`）を必ずエクスポート
-- フロントエンドでは`hono/client`の`hc`関数で型を適用
-- TanStack Routerのファイルベースルーティングを活用
-
-### パフォーマンス最適化
-- TanStack Queryでサーバーステートをキャッシュ
-- React.lazy()でコード分割
-- Cloudflare WorkersでエッジにAPIをデプロイ
-
-### エラーハンドリング
-- バックエンドで`HttpException`を使用してHTTPエラーコードを適切に返す
-- フロントエンドではTanStack QueryのエラーハンドリングとRCCを活用
-- zod でバリデーション
-
-## 📦 依存関係の管理
-
-### 新しいパッケージの追加
-```bash
-# フロントエンドに追加
-cd frontend && bun add package-name
-
-# バックエンドに追加
-cd backend && bun add package-name
-
-# ルートに追加（開発ツール等）
-bun add -D package-name
-```
-
-### 更新
-```bash
-bun update  # すべての依存関係を更新
-```
-
-## 🔍 トラブルシューティング
-
-### よくある問題と解決方法
-
-1. **型エラーが発生する**
-   - `bun run check`で型チェック実行
-   - バックエンドの`AppType`が正しくエクスポートされているか確認
-   - `tsconfig.json`のパス設定を確認
-
-2. **開発サーバーが起動しない**
-   - ポート（3000, 8787）が使用中でないか確認
-   - `node_modules`を削除して`bun install`を再実行
-
-3. **Cloudflare Workersへのデプロイエラー**
-   - まず`bunx wrangler login`でログインする
-   - `wrangler.toml`が正しく設定されているか確認（必要に応じて作成）
-   - Cloudflareアカウントでの認証状態を確認
-
-## 🚀 推奨される実装パターン
-
-### API エンドポイントの実装
-```typescript
-// グループ化とミドルウェアの適用
-const api = new Hono()
-  .use('*', cors())
-  .use('*', logger())
-
-const routes = api
-  .get('/users', listUsers.GET)
-  .post('/users', createUser.POST)
-  .get('/users/:id', getUser.GET)
-```
-
-### フロントエンドのデータフェッチング
-```typescript
-// TanStack Queryのカスタムフック
-export function useUsers() {
-  return useQuery({
-    queryKey: ['users'],
-    async queryFn() {
-      const res = await client.api.users.$get()
-      if (!res.ok) throw new Error('Failed to fetch')
-      return await res.json()
-    }
-  })
-}
-```
-
-### フォーム処理
-```tsx
-// React Hook Form + Zodの使用
-const schema = z.object({
-  name: z.string().min(1),
-  email: z.string().email()
-})
-
-function Form() {
-  const form = useForm({
-    resolver: zodResolver(schema)
-  })
-  // ...
-}
-```
-
-## 📝 コーディング規約
-
-1. **命名規則**
-   - コンポーネント: PascalCase
-   - 関数・変数: camelCase
-   - 定数: UPPER_SNAKE_CASE
-   - ファイル名: kebab-case（コンポーネント以外）
-
-2. **フォーマット**
-   - Biomeで自動フォーマット: `bun run format`
-   - インデント: スペース2つ
-   - セミコロン: なし（Biome設定に従う）
-
-3. **TypeScript**
-   - `any`型や`as`による型アサーション、`ts-ignore`による抑制は避ける
-   - 明示的な型定義を優先
-   - `strict: true`を維持
-
-## 🔒 セキュリティ考慮事項
-
-1. **環境変数**
-   - シークレットは`.env`ファイルに保存（gitignoreに追加済み）
-   - Cloudflare Workersの場合はWrangler secretsを使用
-
-2. **CORS**
-   - 本番環境では適切なオリジンを設定
-   - 開発環境のみ`*`を許可
-
-3. **バリデーション**
-   - フロントエンドとバックエンド両方でバリデーション
-   - Zodスキーマを共有して一貫性を保つ
-
-## 📚 参考リソース
-
-- [TanStack Router ドキュメント](https://tanstack.com/router)
-- [Hono ドキュメント](https://hono.dev/)
-- [Hono RPC ガイド](https://hono.dev/docs/guides/rpc)
-- [Cloudflare Workers ドキュメント](https://developers.cloudflare.com/workers/)
-- [shadcn/ui コンポーネント](https://ui.shadcn.com/)
-- [Bun ドキュメント](https://bun.sh/docs)
+**詳細**: [README.md](./README.md) を参照してください。
 
 ---
 
-このガイドを参照しながら開発を進めてください。質問があれば、コードとこのドキュメントを参照して適切な回答を提供します。
+## 📚 ドキュメント索引
+
+### アーキテクチャ
+- [アーキテクチャ概要](./docs/architecture/overview.md) - モノレポ構成、技術スタック
+- [各サービスの詳細](./docs/architecture/services.md) - frontend、backend、admin、images
+
+### 開発ガイド
+- [開発ワークフロー](./docs/guides/workflow.md) - 新機能追加の手順
+- [実装パターン集](./docs/guides/implementation-patterns.md) - 推奨される実装パターン
+- [コーディング規約](./docs/guides/coding-conventions.md) - 命名規則、フォーマット
+- [トラブルシューティング](./docs/guides/troubleshooting.md) - よくある問題と解決方法
+
+### API仕様
+- [APIエンドポイント](./docs/api/endpoints.md) - 全エンドポイントのリファレンス
+- [WebSocketプロトコル](./docs/api/websocket-protocol.md) - WebSocket通信の詳細
+- [認証](./docs/api/authentication.md) - Discord Webhook + JWT認証
+
+### データベース
+- [スキーマ詳細](./docs/database/schema.md) - 全テーブルの詳細説明
+- [マイグレーション](./docs/database/migrations.md) - マイグレーション手順
+
+### テスト
+- [テスト哲学とパターン](./docs/testing/philosophy.md) - テストの原則と実装パターン
+
+---
+
+## ⚠️ 重要な開発上の注意事項
+
+### 1. Hono RPC とcreateFactoryパターン（必須）
+
+**バックエンドの実装原則**:
+- **1ファイル1エンドポイント原則**に従う（平均30行、最大113行）
+- **`createFactory`を使用**して完全な型推論を実現
+- **共通ライブラリ**（`backend/src/lib/`）に共通ロジックを集約
+
+**実装例**:
+```typescript
+// backend/src/lib/factory.ts
+import { createFactory } from "hono/factory"
+import type { Bindings } from "./types"
+
+export const factory = createFactory<{ Bindings: Bindings }>()
+```
+
+```typescript
+// backend/src/routes/cards/get-cards.ts
+import { factory } from "../../lib/factory"
+import { createDb } from "../../lib/database"
+
+export const getCards = factory.createHandlers(async (c) => {
+  const db = createDb(c.env.policy_detective_db)
+  const cards = await db.select().from(schema.cards)
+  return c.json(cards)
+})
+```
+
+**重要**:
+- `createHandlers`は配列を返すため、スプレッド演算子（`...`）でルートに登録: `app.get("/cards", ...getCards)`
+- `as`や`any`を一切使用せず、完全な型推論を実現
+- `AppType`をエクスポートしてフロントエンド側の型安全性を確保
+
+**詳細**: [実装パターン集](./docs/guides/implementation-patterns.md#2-apiエンドポイントの実装createfactoryパターン)
+
+---
+
+### 2. WebSocket実装の注意点（最重要）
+
+**useEffectの依存配列問題**:
+
+コールバック関数（`onOpen`、`onClose`、`onError`）を依存配列に含めると、**無限ループが発生します**。
+
+**解決策**: `useRef`でコールバック関数を保存し、依存配列から除外します。
+
+```typescript
+// frontend/src/hooks/useGameWebSocket.ts
+export function useGameWebSocket(options: UseGameWebSocketOptions) {
+  const { roomId, displayName, onOpen, onClose, onError } = options
+
+  // useRefでコールバック関数を保存
+  const onOpenRef = useRef(onOpen)
+  const onCloseRef = useRef(onClose)
+  const onErrorRef = useRef(onError)
+
+  // コールバック関数を最新の状態に保つ
+  useEffect(() => {
+    onOpenRef.current = onOpen
+    onCloseRef.current = onClose
+    onErrorRef.current = onError
+  }, [onOpen, onClose, onError])
+
+  useEffect(() => {
+    const ws = new WebSocket(`ws://localhost:8787/ws/${roomId}`)
+
+    ws.onopen = () => {
+      setIsConnected(true)
+      ws.send(JSON.stringify({ type: 'join', displayName }))
+      onOpenRef.current?.()  // Refから呼び出す
+    }
+
+    // ... 他のイベントハンドラー
+
+    return () => {
+      if (ws.readyState === WebSocket.OPEN) {
+        ws.close()
+      }
+    }
+  }, [roomId, displayName])  // コールバック関数を依存配列から除外
+}
+```
+
+**実装ファイル**: `frontend/src/hooks/useGameWebSocket.ts:15-35`
+
+**詳細**: [WebSocketプロトコル](./docs/api/websocket-protocol.md#websocket接続の注意点)
+
+---
+
+### 3. テスト哲学（副作用の禁止）
+
+**基本原則**: このプロジェクトでは、**副作用の少ないテストのみを作成する**という原則を採用しています。
+
+**禁止されている操作**:
+- ❌ 開発用DBの完全リセットや削除
+- ❌ 開発用ストレージ（R2バケットなど）の削除
+- ❌ 開発環境に永続的な影響を与える操作
+- ❌ 外部サービス（Discord Webhookなど）への実際のリクエスト
+
+**推奨されるテストパターン**:
+```typescript
+// ✅ 良い例: 各テストでデータをクリーンアップ
+beforeEach(async () => {
+  const db = drizzle(env.policy_detective_db, { schema })
+  await db.delete(schema.cards) // テーブルのデータのみ削除
+})
+```
+
+**詳細**: [テスト哲学とパターン](./docs/testing/philosophy.md)
+
+---
+
+### 4. AI対戦機能の統合方法
+
+AI対戦機能は、Google Gemini 2.0 Flash APIを使用して実装されています。AIプレイヤーは既存のWebSocketシステムに統合され、通常のプレイヤーと同じように振る舞います。
+
+**重要なポイント**:
+- AIプレイヤーは通常のプレイヤーと同じように`playerSessions`テーブルに登録
+- 既存のゲームフローを最大限再利用
+- **カード選択はランダム**（AIバイアスを排除）
+- Vercel AI SDKの`generateObject`を使用してZodスキーマによる構造化出力を実現
+- **AI対戦モードでは、マッチング画面をスキップして自動的にゲーム開始**
+  - AIプレイヤー追加時に自動的にマッチング終了とカード選択フェーズに移行
+  - ユーザー体験がよりスムーズに
+
+**実装ファイル**:
+- `backend/src/lib/gemini.ts` - Gemini AI機能
+- `backend/src/lib/game-room/ai-players/` - AIプレイヤー関連
+
+**詳細**: [実装パターン集](./docs/guides/implementation-patterns.md#8-ai対戦機能の実装)
+
+---
+
+### 5. 定数管理
+
+**基本原則**:
+- すべてのURL定数は各サービスの`config/constants.ts`に集約
+- **環境による分岐は行わない**（常に本番環境のURLを使用）
+- `import.meta.env.MODE`や`env.ENVIRONMENT`による条件分岐は使用しない
+
+**定数ファイル**:
+- `frontend/src/config/constants.ts` - フロントエンド用定数（API、画像、WebSocket URL）
+- `admin/src/config/constants.ts` - 管理画面用定数（API、画像URL、認証トークンキー）
+- `backend/src/config/constants.ts` - バックエンド用定数（画像URL）
+
+**重要**: 開発環境では、ローカルプロキシや`wrangler dev`を通じて本番URLにアクセスします。
+
+**詳細**: [実装パターン集](./docs/guides/implementation-patterns.md#9-定数管理)
+
+---
+
+### 6. 画像管理（imageKey vs imageUrl）
+
+**新方式**（推奨）:
+- DBには`imageKey`のみを保存（R2のファイルパス、例: `cards/abc123.jpg`）
+- APIレスポンス時に`imageUrl`を動的生成（`{IMAGES_BASE_URL}/{imageKey}`）
+- `IMAGES_BASE_URL`は定数ファイルから取得
+
+**旧方式**（非推奨）:
+- DBに完全な`imageUrl`を保存
+- 移行期間中のみ保持
+
+**実装ファイル**: `backend/src/lib/images.ts`、`backend/src/config/constants.ts`
+
+**詳細**: [実装パターン集](./docs/guides/implementation-patterns.md#5-画像アップロード実装)
+
+---
+
+### 7. バリデーション（Zod）
+
+**すべての外部入力を検証**:
+- リクエストボディ、パラメータ、クエリ文字列を型安全にバリデーション
+- `@hono/zod-validator`を使用
+- スキーマファイル: `backend/src/schemas/*.ts`
+
+**実装例**:
+```typescript
+// backend/src/schemas/cards.ts
+export const createCardSchema = z.object({
+  title: z.string().min(1).max(200),
+  description: z.string().min(1).max(1000),
+  imageKey: z.string().nullable().optional(),
+})
+
+// backend/src/routes/cards/create-card.ts
+export const createCard = factory.createHandlers(
+  zValidator("json", createCardSchema),
+  async (c) => {
+    const body = c.req.valid("json") // 型安全な検証済みデータ
+    // ...
+  },
+)
+```
+
+**詳細**: [実装パターン集](./docs/guides/implementation-patterns.md#3-バリデーション実装zod)
+
+---
+
+### 8. ゲーム状態フロー（重要）
+
+```
+matching
+  ↓ (政治家がカード選択)
+card_selecting
+  ↓ (カード選択完了)
+questioning  ← ここが重要！（"playing"ではない）
+  ↓ (探偵が推理実行)
+finished
+```
+
+**重要**: カード選択後の状態は`"questioning"`であり、`"playing"`ではありません（`backend/src/durable-objects/GameRoom.ts:405`）。
+
+---
+
+### 9. 環境変数
+
+**開発環境**: `backend/.dev.vars`、`images/.dev.vars`
+
+**必須のシークレット**:
+```bash
+# backend/.dev.vars
+JWT_SECRET=your_jwt_secret_key_at_least_64_characters_long
+DISCORD_WEBHOOK_URL=https://discord.com/api/webhooks/your_webhook_url
+GEMINI_API_KEY=your_gemini_api_key_here  # AI対戦機能用
+```
+
+**本番環境**: `wrangler secret put`でシークレットを設定
+
+**詳細**: [認証](./docs/api/authentication.md)
+
+---
+
+### 10. コーディング規約（簡潔版）
+
+- **命名規則**: PascalCase（コンポーネント）、camelCase（関数・変数）、UPPER_SNAKE_CASE（定数）
+- **ファイルサイズ**: 200行以下を目標
+- **TypeScript**: `any`や`as`を避ける、`strict: true`を維持
+- **DRY原則**: 重複コードを排除
+
+**詳細**: [コーディング規約](./docs/guides/coding-conventions.md)
+
+---
+
+## 🛠️ クイックスタート
+
+### 開発環境のセットアップ
+
+```bash
+# 依存関係のインストール
+bun install
+
+# 全サービスを同時起動
+bun run dev
+
+# 全サービスの型チェック
+bun run check
+```
+
+### よく使うコマンド
+
+```bash
+# データベースマイグレーション
+cd backend
+bun run db:generate      # マイグレーション生成
+bun run db:migrate:local # ローカルに適用
+bun run db:studio        # Drizzle Studio起動
+
+# テスト実行
+cd backend && bun run test
+cd frontend && bun run test
+
+# デプロイ
+cd backend && bun run deploy
+cd images && bun run deploy
+```
+
+**詳細**: [開発ワークフロー](./docs/guides/workflow.md)
+
+---
+
+## 🔗 各サービスのREADME
+
+詳細なセットアップとデプロイ方法は、各サービスのREADME.mdを参照してください。
+
+- [フロントエンド](./frontend/README.md)
+- [バックエンド](./backend/README.md)
+- [管理画面](./admin/README.md)
+- [画像サービス](./images/README.md)
+
+---
+
+## 📖 参考リソース
+
+### 公式ドキュメント
+- [Hono](https://hono.dev/) - Webフレームワーク
+- [Hono RPC ガイド](https://hono.dev/docs/guides/rpc) - RPC通信
+- [TanStack Router](https://tanstack.com/router) - ルーティング
+- [TanStack Query](https://tanstack.com/query) - サーバーステート管理
+- [Drizzle ORM](https://orm.drizzle.team/) - ORM
+- [Cloudflare Workers](https://developers.cloudflare.com/workers/) - エッジコンピューティング
+- [Cloudflare D1](https://developers.cloudflare.com/d1/) - データベース
+- [Cloudflare Durable Objects](https://developers.cloudflare.com/durable-objects/) - WebSocket
+- [Cloudflare R2](https://developers.cloudflare.com/r2/) - オブジェクトストレージ
+- [Vercel AI SDK](https://sdk.vercel.ai/) - AI統合
+- [Google AI Studio](https://aistudio.google.com/) - Gemini APIキー取得
+
+### プロジェクト内ドキュメント
+- [プロジェクトREADME](./README.md) - プロジェクト概要
+- [ドキュメント索引](./docs/README.md) - すべてのドキュメントへのリンク
+
+---
+
+このガイドを参照しながら開発を進めてください。より詳細な情報が必要な場合は、上記のリンクから関連ドキュメントにアクセスしてください。

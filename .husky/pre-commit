@@ -1,0 +1,10 @@
+# ドキュメント同期（CLAUDE.md と AGENTS.md）
+bun run sync-docs
+
+# チェックとフォーマット
+bun run check
+
+bun run format
+
+# テスト実行
+bun run test

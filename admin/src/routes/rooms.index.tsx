@@ -1,5 +1,9 @@
 import { createFileRoute, Link } from "@tanstack/react-router"
-import { useMutation, useSuspenseQuery, useQueryClient } from "@tanstack/react-query"
+import {
+  useMutation,
+  useSuspenseQuery,
+  useQueryClient,
+} from "@tanstack/react-query"
 import { client } from "../lib/client"
 import {
   Card,

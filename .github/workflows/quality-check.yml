@@ -1,0 +1,50 @@
+name: Quality Check
+
+on:
+  workflow_call:  # 他のワークフローから呼び出し可能
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+jobs:
+  quality-check:
+    name: Format & Docs Check
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Install dependencies
+        run: bun install
+
+      - name: Check code formatting
+        run: |
+          bun run format
+          if ! git diff --exit-code; then
+            echo "❌ コードがフォーマットされていません。'bun run format' を実行してください。"
+            exit 1
+          fi
+
+      - name: Check docs sync (CLAUDE.md and AGENTS.md)
+        run: |
+          # ドキュメントを同期
+          bun run sync-docs
+
+          # 差分があればエラー
+          if ! git diff --exit-code CLAUDE.md AGENTS.md; then
+            echo "❌ CLAUDE.md と AGENTS.md が同期されていません。'bun run sync-docs' を実行してください。"
+            exit 1
+          fi
+
+      - name: Run type check
+        run: bun run check
+
+      - name: Run tests
+        run: bun run test
