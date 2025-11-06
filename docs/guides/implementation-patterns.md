@@ -339,6 +339,18 @@ export async function addAiPolitician(ctx: GameRoomContext, ...): Promise<void> 
 - AI対戦モード時は部屋作成時に`isAiGame: true`を送信
 - 政治家/探偵両方の役職でAI対戦が可能
 
+### AI対戦モードのUI調整
+
+**ファイル**:
+- `frontend/src/routes/rooms.$id.tsx` - ルームページ
+- `frontend/src/components/game/GamePlay.tsx` - ゲームプレイコンポーネント
+
+**ポイント**:
+- AI対戦モード（`isAiGame: true`）では、チャット欄とプレイヤーリストを非表示
+- 質問エリアが全幅表示になり、より大きな作業スペースを確保
+- 条件分岐には`room.isAiGame`プロパティを使用
+- `GamePlay`コンポーネントに`isAiGame`プロップを渡して制御
+
 ---
 
 ## 9. 定数管理
