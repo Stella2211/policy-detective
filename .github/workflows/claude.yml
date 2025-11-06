@@ -19,16 +19,21 @@ jobs:
       (github.event_name == 'issues' && (contains(github.event.issue.body, '@claude') || contains(github.event.issue.title, '@claude')))
     runs-on: ubuntu-latest
     permissions:
-      contents: read
-      pull-requests: read
-      issues: read
+      contents: write  # コードの変更とコミットに必要
+      pull-requests: write  # PRの作成とコメント投稿に必要
+      issues: write  # issueへのコメント投稿に必要
       id-token: write
-      actions: read # Required for Claude to read CI results on PRs
+      actions: read  # CI情報アクセスに必要
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
         with:
           fetch-depth: 1
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
 
       - name: Run Claude Code
         id: claude
@@ -40,11 +45,33 @@ jobs:
           additional_permissions: |
             actions: read
 
-          # Optional: Give a custom prompt to Claude. If this is not specified, Claude will perform the instructions specified in the comment that tagged it.
-          # prompt: 'Update the pull request description to include a summary of changes.'
 
-          # Optional: Add claude_args to customize behavior and configuration
+          # Customize behavior and configuration
           # See https://github.com/anthropics/claude-code-action/blob/main/docs/usage.md
           # or https://docs.claude.com/en/docs/claude-code/cli-reference for available options
-          # claude_args: '--allowed-tools Bash(gh pr:*)'
+          claude_args: |
+            --allowed-tools "
+              Bash(bun:*),
+              Bash(npm:*),
+              Bash(node:*),
+              Bash(git:*),
+              Bash(gh:*),
+              Bash(cat:*),
+              Bash(ls:*),
+              Bash(pwd),
+              Bash(cd:*),
+              Bash(wc:*),
+              Bash(grep:*),
+              Bash(find:*),
+              Read,
+              Edit,
+              Write,
+              Grep,
+              Glob,
+              Task,
+              SlashCommand,
+              mcp__github_ci__get_ci_status,
+              mcp__github_ci__get_workflow_run_details,
+              mcp__github_ci__download_job_log
+            "
 

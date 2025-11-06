@@ -30,27 +30,29 @@ export function createAuthClient(token: string) {
 
 /**
  * テスト用の有効なJWTトークンを取得
+ * Discord Webhookを呼び出さずに、直接DBに認証コードを作成
  */
 export async function getValidTestToken(): Promise<string> {
-  // 認証コードをリクエスト
-  const requestResponse = await testClient.auth["request-code"].$post()
-  if (requestResponse.status !== 200) {
-    throw new Error("Failed to request auth code")
-  }
-
-  // DBから認証コードを取得（テスト環境でのみ可能）
+  // DBに直接認証コードを挿入（Discord Webhookを呼び出さない）
   const { env } = await import("cloudflare:test")
   const { drizzle } = await import("drizzle-orm/d1")
   const schema = await import("./db/schema")
+  const { generateAuthCode } = await import("./lib/auth-code")
 
   const db = drizzle(env.policy_detective_db, { schema })
-  const authCodes = await db.select().from(schema.authCodes)
 
-  if (authCodes.length === 0) {
-    throw new Error("No auth code found")
-  }
+  // 8桁の認証コードを生成
+  const code = generateAuthCode()
 
-  const code = authCodes[0].code
+  // 15分後の有効期限を設定
+  const expiresAt = new Date(Date.now() + 15 * 60 * 1000)
+
+  // DBに直接挿入（Discord Webhookを呼び出さない）
+  await db.insert(schema.authCodes).values({
+    code,
+    isUsed: false,
+    expiresAt,
+  })
 
   // 認証コードを検証してトークンを取得
   const verifyResponse = await testClient.auth["verify-code"].$post({

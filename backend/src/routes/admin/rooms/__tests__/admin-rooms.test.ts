@@ -76,9 +76,10 @@ describe("Admin Rooms API", () => {
 
   describe("POST /admin/rooms/stop-matching", () => {
     it("should stop matching and update room status", async () => {
+      const testRoomId = "550e8400-e29b-41d4-a716-446655440000"
       // マッチング中のルームを作成
       await db.insert(schema.rooms).values({
-        id: "matching-room",
+        id: testRoomId,
         name: "Matching Room",
         status: "matching",
         isPublic: true,
@@ -86,7 +87,7 @@ describe("Admin Rooms API", () => {
       })
 
       const response = await authClient.admin.rooms["stop-matching"].$post({
-        json: { roomId: "matching-room" },
+        json: { roomId: testRoomId },
       })
 
       expect(response.status).toBe(200)
@@ -96,13 +97,13 @@ describe("Admin Rooms API", () => {
         throw new Error(`Unexpected error: ${result.error}`)
       }
       expect(result.success).toBe(true)
-      expect(result.roomId).toBe("matching-room")
+      expect(result.roomId).toBe(testRoomId)
 
       // ルームのステータスが更新されたことを確認
       const updatedRoom = await db
         .select()
         .from(schema.rooms)
-        .where(eq(schema.rooms.id, "matching-room"))
+        .where(eq(schema.rooms.id, testRoomId))
         .then((rows) => rows[0])
 
       expect(updatedRoom.status).toBe("matching_failed")
@@ -110,8 +111,9 @@ describe("Admin Rooms API", () => {
     })
 
     it("should return 404 for non-existent room", async () => {
+      const nonExistentId = "550e8400-e29b-41d4-a716-446655440001"
       const response = await authClient.admin.rooms["stop-matching"].$post({
-        json: { roomId: "non-existent" },
+        json: { roomId: nonExistentId },
       })
 
       expect(response.status).toBe(404)
@@ -127,7 +129,7 @@ describe("Admin Rooms API", () => {
   describe("DELETE /admin/rooms/:roomId", () => {
     it("should delete a room and all related data", async () => {
       // テストデータを準備
-      const roomId = "test-room"
+      const roomId = "550e8400-e29b-41d4-a716-446655440010"
 
       // ルームを作成
       await db.insert(schema.rooms).values({
@@ -195,8 +197,9 @@ describe("Admin Rooms API", () => {
     })
 
     it("should return 404 for non-existent room", async () => {
+      const nonExistentId = "550e8400-e29b-41d4-a716-446655440011"
       const response = await authClient.admin.rooms[":roomId"].$delete({
-        param: { roomId: "non-existent" },
+        param: { roomId: nonExistentId },
       })
 
       expect(response.status).toBe(404)
@@ -209,9 +212,10 @@ describe("Admin Rooms API", () => {
     })
 
     it("should handle rooms with no related data gracefully", async () => {
+      const emptyRoomId = "550e8400-e29b-41d4-a716-446655440012"
       // 関連データのないルームを作成
       await db.insert(schema.rooms).values({
-        id: "empty-room",
+        id: emptyRoomId,
         name: "Empty Room",
         status: "matching",
         isPublic: true,
@@ -219,7 +223,7 @@ describe("Admin Rooms API", () => {
       })
 
       const response = await authClient.admin.rooms[":roomId"].$delete({
-        param: { roomId: "empty-room" },
+        param: { roomId: emptyRoomId },
       })
 
       expect(response.status).toBe(200)
