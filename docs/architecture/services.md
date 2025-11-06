@@ -124,6 +124,16 @@ backend/src/
   - 進捗表示とエラーハンドリング
   - `BulkCardUploadコンポーネント` (`admin/src/components/BulkCardUpload.tsx`)
   - JSZipによるブラウザ上でのZIP解析
+- **ルーム管理**
+  - ルーム一覧表示（`admin/src/routes/rooms.tsx`）
+  - ルーム詳細画面（`admin/src/routes/rooms.$roomId.tsx`）
+    - ルーム基本情報（ステータス、結果、日時）
+    - プレイヤー一覧（役職、接続状態、ホストフラグ）
+    - 使用カード一覧（正解カード・推理カードをハイライト）
+    - 質問と回答履歴
+    - チャット履歴
+  - マッチング中止機能
+  - ルーム削除機能
 - **統計情報の表示**
 - **アクセスログの確認**
 
