@@ -2,6 +2,7 @@ import { DurableObject } from "cloudflare:workers"
 import type {
   AnswerMessage,
   CardSelectedMessage,
+  ChatMessage,
   ClientMessage,
   GameState,
   GuessMessage,
@@ -30,6 +31,7 @@ import {
   handleQuestion,
   handleStartMatchingEnd,
 } from "../lib/game-room/game-flow-manager"
+import { handleChatMessage } from "../lib/game-room/chat-manager"
 import { sendError } from "../lib/game-room/message-sender"
 import { handleDisconnect, handleJoin } from "../lib/game-room/player-manager"
 
@@ -234,6 +236,9 @@ export class GameRoom extends DurableObject {
         break
       case "guess":
         await handleGuess(ctx, playerId, message as GuessMessage)
+        break
+      case "chat_message":
+        await handleChatMessage(ctx, playerId, message as ChatMessage)
         break
     }
   }

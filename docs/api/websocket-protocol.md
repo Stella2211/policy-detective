@@ -133,6 +133,27 @@ WebSocket通信は、Cloudflare Durable Objectsを使用してリアルタイム
 
 ---
 
+### chat_message - チャットメッセージ送信
+
+全プレイヤーがゲーム中にチャットメッセージを送信します。
+
+```typescript
+{
+  "type": "chat_message",
+  "message": "こんにちは！"
+}
+```
+
+**条件**:
+- ゲーム開始後（`questioning`または`finished`状態）に送信可能
+- メッセージは1文字以上500文字以内
+
+**処理内容**:
+- メッセージをデータベースに保存
+- 全プレイヤーにチャットメッセージ通知をブロードキャスト
+
+---
+
 ## サーバー → クライアント
 
 ### role_assigned - 役割割り当て通知
@@ -273,6 +294,28 @@ WebSocket通信は、Cloudflare Durable Objectsを使用してリアルタイム
 ```
 
 **送信タイミング**: 政治家が回答を送信した時
+
+---
+
+### chat_message - チャットメッセージ通知
+
+プレイヤーがチャットメッセージを送信したことを全員に通知します。
+
+```typescript
+{
+  "type": "chat_message",
+  "id": 1,
+  "playerId": "player-uuid",
+  "displayName": "プレイヤー1",
+  "role": "detective", // "politician" | "detective"
+  "message": "こんにちは！",
+  "createdAt": "2025-11-05T08:00:00Z"
+}
+```
+
+**送信タイミング**: 任意のプレイヤーがチャットメッセージを送信した時
+
+**受信対象**: 全プレイヤー（探偵・政治家）
 
 ---
 

@@ -61,6 +61,23 @@ function RoomDetailPage() {
     },
   })
 
+  // チャット履歴を取得
+  const { data: chatHistory } = useQuery({
+    queryKey: ["chat-history", id],
+    async queryFn() {
+      const res = await client.rooms[":roomId"].chat.$get({
+        param: { roomId: id },
+      })
+      if (!res.ok) {
+        throw new Error("Failed to fetch chat history")
+      }
+      return await res.json()
+    },
+    // エラー時は空配列を返す（チャット履歴の取得失敗はゲーム進行を妨げない）
+    retry: 1,
+    placeholderData: { messages: [] },
+  })
+
   // WebSocket接続
   const {
     isConnected,
@@ -69,15 +86,21 @@ function RoomDetailPage() {
     myRole,
     players,
     gameState,
+    chatMessages,
     startMatchingEnd,
     selectCard,
     askQuestion,
     answerQuestion,
     guessCard,
+    sendChatMessage,
     disconnect,
   } = useGameWebSocket({
     roomId: id,
     displayName: displayName || "プレイヤー",
+    initialChatMessages: chatHistory?.messages.map((msg) => ({
+      ...msg,
+      createdAt: new Date(msg.createdAt),
+    })),
     onClose: () => {
       setShowDisconnectDialog(true)
     },
@@ -209,10 +232,12 @@ function RoomDetailPage() {
             myRole={myRole}
             players={players}
             gameState={gameState}
+            chatMessages={chatMessages}
             selectCard={selectCard}
             askQuestion={askQuestion}
             answerQuestion={answerQuestion}
             guessCard={guessCard}
+            sendChatMessage={sendChatMessage}
             disconnect={disconnect}
           />
         )}
