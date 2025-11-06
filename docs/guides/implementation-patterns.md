@@ -86,13 +86,21 @@
 ### TanStack Query（サーバーステート管理）
 
 **ファイル例**:
-- `frontend/src/routes/rooms.$id.tsx:54-60` - カード一覧取得
-- `admin/src/routes/cards.tsx:43-50` - カード一覧取得
+- `frontend/src/routes/rooms.$id.tsx:47-58` - ルーム情報とチャット履歴取得
+- `admin/src/routes/cards.tsx:32-39` - カード一覧取得
+- `admin/src/routes/index.tsx:16-23` - 統計情報取得
 
 **ポイント**:
+- **`useSuspenseQuery`を優先的に使用** - 手動のローディング状態管理が不要になる
 - `queryKey`でキャッシュを管理
 - `queryFn`で型安全なAPI呼び出し
 - `invalidateQueries`でキャッシュを無効化
+- `useSuspenseQuery`を使用すると`data`が常に存在することが型レベルで保証される（`data`は`undefined`にならない）
+
+**useSuspenseQueryの利点**:
+- ローディング状態（`isLoading`）の管理が不要
+- データの存在が保証されるため、オプショナルチェイニング（`?.`）や null チェックが不要
+- コンポーネントがよりシンプルになる
 
 ### カスタムフック抽出
 

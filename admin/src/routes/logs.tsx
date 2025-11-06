@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query"
+import { useSuspenseQuery } from "@tanstack/react-query"
 import { createFileRoute } from "@tanstack/react-router"
 import { format } from "date-fns"
 import { Badge } from "../components/ui/badge"
@@ -22,7 +22,7 @@ import { client } from "../lib/client"
 export const Route = createFileRoute("/logs")({ component: LogsPage })
 
 function LogsPage() {
-  const { data: logs, isLoading } = useQuery({
+  const { data: logs } = useSuspenseQuery({
     queryKey: ["logs"],
     async queryFn() {
       const res = await client.admin.logs.$get({ query: {} })
@@ -58,24 +58,13 @@ function LogsPage() {
             <CardDescription>管理画面へのアクセスと操作履歴</CardDescription>
           </CardHeader>
           <CardContent>
-            {isLoading && (
-              <div className="space-y-2">
-                {[1, 2, 3, 4, 5].map((i) => (
-                  <div
-                    key={i}
-                    className="h-12 bg-gray-200 rounded animate-pulse"
-                  />
-                ))}
-              </div>
-            )}
-
-            {!isLoading && logs && logs.length === 0 && (
+            {logs.length === 0 && (
               <p className="text-center text-gray-500 py-8">
                 ログがまだありません。
               </p>
             )}
 
-            {!isLoading && logs && logs.length > 0 && (
+            {logs.length > 0 && (
               <div className="rounded-md border">
                 <Table>
                   <TableHeader>
