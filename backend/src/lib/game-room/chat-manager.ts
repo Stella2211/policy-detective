@@ -30,8 +30,7 @@ export async function handleChatMessage(
   })
 
   if (!validationResult.success) {
-    const errorMessage =
-      validationResult.error.errors[0]?.message || "Invalid message"
+    const errorMessage = validationResult.error.message || "Invalid message"
     sendError(session.socket, errorMessage)
     return
   }

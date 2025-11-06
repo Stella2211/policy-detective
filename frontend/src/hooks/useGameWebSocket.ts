@@ -83,9 +83,8 @@ export function useGameWebSocket(
   const [myRole, setMyRole] = useState<PlayerRole | null>(null)
   const [players, setPlayers] = useState<PlayerInfo[]>([])
   const [gameState, setGameState] = useState<GameState | null>(null)
-  const [chatMessages, setChatMessages] = useState<ChatMessageInfo[]>(
-    initialChatMessages,
-  )
+  const [chatMessages, setChatMessages] =
+    useState<ChatMessageInfo[]>(initialChatMessages)
 
   // コールバック関数とdisplayNameを最新の状態に保つ
   useEffect(() => {

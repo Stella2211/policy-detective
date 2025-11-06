@@ -16,7 +16,6 @@ export interface ChatMessageInfo {
 
 export interface GameChatProps {
   messages: ChatMessageInfo[]
-  myRole?: PlayerRole | null
   myPlayerId?: string | null
   gameStatus?: GameState["status"]
   onSendMessage?: (message: string) => void
@@ -24,7 +23,6 @@ export interface GameChatProps {
 
 export function GameChat({
   messages,
-  myRole,
   myPlayerId,
   gameStatus,
   onSendMessage,

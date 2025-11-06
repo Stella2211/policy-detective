@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm"
 import { integer, sqliteTable, text } from "drizzle-orm/sqlite-core"
+import type { PlayerRole } from "../types/websocket"
 
 /**
  * カード情報テーブル
@@ -66,7 +67,7 @@ export const playerSessions = sqliteTable("player_sessions", {
   roomId: text("room_id").references(() => rooms.id, { onDelete: "cascade" }),
   userId: text("user_id"), // ユーザーの永続的なID（localStorage保存）
   displayName: text("display_name").notNull(), // 表示名
-  role: text("role"), // politician, detective
+  role: text("role").$type<PlayerRole>(), // politician, detective
   isHost: integer("is_host", { mode: "boolean" }).notNull().default(false), // ホスト（部屋作成者）フラグ
   isConnected: integer("is_connected", { mode: "boolean" })
     .notNull()
@@ -118,7 +119,7 @@ export const chatMessages = sqliteTable("chat_messages", {
     .references(() => rooms.id, { onDelete: "cascade" }),
   playerId: text("player_id").notNull(), // 送信プレイヤーのセッションID
   displayName: text("display_name").notNull(), // 送信プレイヤーの表示名
-  role: text("role").notNull(), // 送信時の役職（politician, detective）
+  role: text("role").$type<PlayerRole>().notNull(), // 送信時の役職（politician, detective）
   message: text("message").notNull(), // チャットメッセージ本文
   createdAt: integer("created_at", { mode: "timestamp" })
     .notNull()

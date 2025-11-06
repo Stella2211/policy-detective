@@ -1,4 +1,4 @@
-  /**
+/**
  * Cloudflare環境変数の型定義（backend参照用）
  * frontendから backendの型をインポートする際に必要
  */

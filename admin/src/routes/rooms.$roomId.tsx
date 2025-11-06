@@ -57,10 +57,7 @@ function RoomDetail() {
           <div className="h-8 bg-gray-200 rounded animate-pulse mb-8" />
           <div className="space-y-6">
             {[1, 2, 3].map((i) => (
-              <div
-                key={i}
-                className="h-64 bg-gray-200 rounded animate-pulse"
-              />
+              <div key={i} className="h-64 bg-gray-200 rounded animate-pulse" />
             ))}
           </div>
         </div>
@@ -105,7 +102,8 @@ function RoomDetail() {
                 {roomDetail.name}
               </h1>
               <p className="text-gray-500 mt-1">
-                作成日時: {new Date(roomDetail.createdAt).toLocaleString("ja-JP")}
+                作成日時:{" "}
+                {new Date(roomDetail.createdAt).toLocaleString("ja-JP")}
               </p>
             </div>
             <div className="flex items-center gap-2">
@@ -117,9 +115,7 @@ function RoomDetail() {
               ) : (
                 <Badge variant="secondary">非公開</Badge>
               )}
-              {roomDetail.isAiGame && (
-                <Badge variant="secondary">AI対戦</Badge>
-              )}
+              {roomDetail.isAiGame && <Badge variant="secondary">AI対戦</Badge>}
             </div>
           </div>
         </div>
@@ -163,7 +159,9 @@ function RoomDetail() {
                 {roomDetail.closedAt && (
                   <div>
                     <p className="text-sm text-gray-500">終了日時</p>
-                    <p>{new Date(roomDetail.closedAt).toLocaleString("ja-JP")}</p>
+                    <p>
+                      {new Date(roomDetail.closedAt).toLocaleString("ja-JP")}
+                    </p>
                   </div>
                 )}
               </div>
@@ -212,9 +210,7 @@ function RoomDetail() {
                                   : "secondary"
                               }
                             >
-                              {player.role === "politician"
-                                ? "政治家"
-                                : "探偵"}
+                              {player.role === "politician" ? "政治家" : "探偵"}
                             </Badge>
                           ) : (
                             <span className="text-gray-400">未割当</span>
@@ -356,7 +352,9 @@ function RoomDetail() {
                         {question.answeredAt && (
                           <p className="text-xs text-gray-500 mt-2">
                             回答日時:{" "}
-                            {new Date(question.answeredAt).toLocaleString("ja-JP")}
+                            {new Date(question.answeredAt).toLocaleString(
+                              "ja-JP",
+                            )}
                           </p>
                         )}
                       </div>

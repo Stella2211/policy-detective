@@ -50,10 +50,7 @@ export function CardGrid({
     }
   }
 
-  const handleToggleFlag = (
-    event: React.MouseEvent,
-    cardId: number,
-  ) => {
+  const handleToggleFlag = (event: React.MouseEvent, cardId: number) => {
     event.stopPropagation()
     onToggleFlag?.(cardId)
   }

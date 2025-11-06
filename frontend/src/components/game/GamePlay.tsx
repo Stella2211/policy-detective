@@ -151,7 +151,6 @@ export function GamePlay({
                     <div className="flex-1 min-h-0">
                       <GameChat
                         messages={chatMessages}
-                        myRole={myRole}
                         myPlayerId={myPlayerId}
                         gameStatus={gameState?.status}
                         onSendMessage={sendChatMessage}

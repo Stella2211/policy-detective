@@ -11,18 +11,10 @@
   ],
   "scripts": {
     "dev": "concurrently \"cd frontend && bun run dev\" \"cd backend && bun run dev\" \"cd admin && bun run dev\" \"cd images && bun run dev\"",
-    "test": "bun run test:backend && bun run test:frontend",
-    "test:backend": "bun --cwd backend test",
-    "test:frontend": "bun --cwd frontend test",
-    "test:admin": "bun --cwd admin test",
-    "test:images": "bun --cwd images test",
+    "test": "bun --cwd backend test && bun --cwd frontend test && bun --cwd admin test && bun --cwd images test",
     "test:watch": "concurrently \"cd backend && bun run test:watch\" \"cd frontend && bun run test:watch\" \"cd admin && bun run test:watch\" \"cd images && bun run test:watch\"",
-    "check": "cd backend && bun run build:types && cd .. && bun run check:root && bun run check:frontend && bun run check:backend && bun run check:admin && bun run check:images",
-    "check:root": "tsc --noEmit",
-    "check:frontend": "cd frontend && bun run check",
-    "check:backend": "cd backend && bun run check",
-    "check:admin": "cd admin && bun run check",
-    "check:images": "cd images && bun run check",
+    "check": "cd backend && bun run build:types && cd .. && tsc --noEmit && bun --cwd frontend check && bun --cwd backend check && bun --cwd admin check && bun --cwd images check",
+    "cf-typegen": "bun --cwd backend cf-typegen && bun --cwd images cf-typegen",
     "format": "biome format --write ."
   },
   "devDependencies": {
