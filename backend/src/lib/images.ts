@@ -1,12 +1,14 @@
 import type * as schema from "../db/schema"
-import { IMAGES_BASE_URL } from "../config/constants"
+import { getImagesBaseUrl as getImagesBaseUrlFromConfig } from "../config/constants"
+import type { Bindings } from "./types"
 
 /**
  * 画像サービスのベースURLを取得
+ * @param env - Cloudflare環境変数
  * @returns 画像サービスのベースURL
  */
-export function getImagesBaseUrl(): string {
-  return IMAGES_BASE_URL
+export function getImagesBaseUrl(env: Bindings): string {
+  return getImagesBaseUrlFromConfig(env)
 }
 
 /**

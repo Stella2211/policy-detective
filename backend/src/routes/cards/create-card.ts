@@ -23,7 +23,7 @@ export const createCard = factory.createHandlers(
       })
       .returning()
 
-    const baseUrl = getImagesBaseUrl()
+    const baseUrl = getImagesBaseUrl(c.env)
     return c.json(addImageUrl(result[0], baseUrl), 201)
   },
 )

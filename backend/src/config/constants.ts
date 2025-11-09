@@ -1,10 +1,17 @@
 /**
  * バックエンドアプリケーション全体で使用する定数
- * すべてのURL定数は本番環境のものを使用
  */
 
+import type { Bindings } from "../lib/types"
+
 /**
- * 画像サービスのベースURL
+ * 画像サービスのベースURLを取得
+ * @param env - Cloudflare環境変数
+ * @returns 画像サービスのベースURL
  */
-export const IMAGES_BASE_URL =
-  "https://images.policy-detective.starry-night.dev"
+export function getImagesBaseUrl(env: Bindings): string {
+  const isDevelopment = env.ENVIRONMENT === "development"
+  return isDevelopment
+    ? "http://localhost:18787"
+    : "https://images.policy-detective.starry-night.dev"
+}

@@ -1,8 +1,8 @@
 import { hc } from "hono/client"
 import type { AppType } from "../../../backend/src/index"
 import {
-  BACKEND_URL,
   AUTH_TOKEN_KEY,
+  BACKEND_URL,
   IMAGES_BASE_URL,
 } from "../config/constants"
 

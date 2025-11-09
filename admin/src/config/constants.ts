@@ -1,18 +1,25 @@
 /**
  * 管理画面アプリケーション全体で使用する定数
- * すべてのURL定数は本番環境のものを使用
  */
+
+/**
+ * 開発環境かどうか
+ */
+const isDevelopment = import.meta.env.MODE === "development"
 
 /**
  * バックエンドAPIのベースURL
  */
-export const BACKEND_URL = "https://api.policy-detective.starry-night.dev"
+export const BACKEND_URL = isDevelopment
+  ? "http://localhost:8787"
+  : "https://api.policy-detective.starry-night.dev"
 
 /**
  * 画像サービスのベースURL
  */
-export const IMAGES_BASE_URL =
-  "https://images.policy-detective.starry-night.dev"
+export const IMAGES_BASE_URL = isDevelopment
+  ? "http://localhost:18787"
+  : "https://images.policy-detective.starry-night.dev"
 
 /**
  * 認証トークンのローカルストレージキー

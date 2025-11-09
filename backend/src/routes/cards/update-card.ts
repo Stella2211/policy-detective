@@ -34,7 +34,7 @@ export const updateCard = factory.createHandlers(
       throw new HTTPException(404, { message: "Card not found" })
     }
 
-    const baseUrl = getImagesBaseUrl()
+    const baseUrl = getImagesBaseUrl(c.env)
     return c.json(addImageUrl(result[0], baseUrl))
   },
 )

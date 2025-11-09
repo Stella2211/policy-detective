@@ -20,7 +20,7 @@ export const getAdminRoomDetail = factory.createHandlers(
   async (c) => {
     const db = createDb(c.env.policy_detective_db)
     const { roomId } = c.req.valid("param")
-    const baseUrl = getImagesBaseUrl()
+    const baseUrl = getImagesBaseUrl(c.env)
 
     // ルーム情報を取得
     const room = await db

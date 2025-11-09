@@ -10,7 +10,7 @@ import * as schema from "../../db/schema"
 export const getCards = factory.createHandlers(async (c) => {
   const db = createDb(c.env.policy_detective_db)
   const cards = await db.select().from(schema.cards)
-  const baseUrl = getImagesBaseUrl()
+  const baseUrl = getImagesBaseUrl(c.env)
 
   return c.json(cards.map((card) => addImageUrl(card, baseUrl)))
 })
