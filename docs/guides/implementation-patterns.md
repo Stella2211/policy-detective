@@ -619,6 +619,59 @@ return c.json(cards.map((card) => addImageUrl(card, baseUrl)))
 
 ---
 
+## 12. エラーロギング（Discord通知）
+
+### バックエンド・画像サービス共通
+
+**ファイル**:
+- `backend/src/lib/logger.ts` - エラーログ機能
+- `images/src/lib/logger.ts` - エラーログ機能（画像サービス用）
+
+**基本的な使い方**:
+```typescript
+import { logError } from "../../lib/logger"
+
+try {
+  // 何らかの処理
+} catch (error) {
+  logError(c.env, "POST /auth/request-code", error)
+  throw new HTTPException(500, { message: "Internal server error" })
+}
+```
+
+**ポイント**:
+- すべてのエラーを`logError(env, context, error)`で記録
+- コンソールへの出力 + Discord Webhookで管理者に通知
+- Discord送信は非同期（`void`）で実行し、エラー処理を遅延させない
+- テスト環境では実際のWebhook送信をスキップ
+- メッセージサイズ制限（2000文字）を考慮して自動トランケート
+
+**Discord送信の動作**:
+- 環境変数`DISCORD_WEBHOOK_URL`が設定されている場合のみ送信
+- Discord送信失敗時もアプリケーションは継続（無限ループを防ぐ）
+- エラーコンテキスト、タイムスタンプ、エラー詳細を含む
+
+**GameRoom内での使用**:
+```typescript
+import { logError } from "../logger"
+import type { GameRoomContext } from "./types"
+
+// GameRoomContextにはenvが含まれている
+export function broadcast(ctx: GameRoomContext, message: ServerMessage): void {
+  try {
+    session.socket.send(JSON.stringify(message))
+  } catch (error) {
+    logError(ctx.env, `broadcast to player ${playerId}`, error)
+  }
+}
+```
+
+**環境変数設定**:
+- 開発環境: `backend/.dev.vars`, `images/.dev.vars`に`DISCORD_WEBHOOK_URL`を追加
+- 本番環境: `wrangler secret put DISCORD_WEBHOOK_URL`で設定
+
+---
+
 ## 参考リンク
 
 - [開発ワークフロー](./workflow.md)

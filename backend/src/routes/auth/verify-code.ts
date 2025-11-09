@@ -5,6 +5,7 @@ import { sign } from "hono/jwt"
 import { factory } from "../../lib/factory"
 import { createDb } from "../../lib/database"
 import { getClientIp, getUserAgent } from "../../lib/request-helpers"
+import { logError } from "../../lib/logger"
 import { verifyAuthCodeSchema } from "../../schemas/auth"
 import * as schema from "../../db/schema"
 
@@ -63,7 +64,7 @@ export const verifyAuthCode = factory.createHandlers(
     // JWT secretを取得（環境変数）
     const jwtSecret = c.env.JWT_SECRET
     if (!jwtSecret) {
-      console.error("JWT_SECRET not configured")
+      logError(c.env, "POST /auth/verify-code", new Error("JWT_SECRET not configured"))
       throw new HTTPException(500, { message: "サーバー設定エラー" })
     }
 

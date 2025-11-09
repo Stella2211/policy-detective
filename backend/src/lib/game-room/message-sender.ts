@@ -1,3 +1,4 @@
+import { logError } from "../logger"
 import type { ServerMessage } from "../../types/websocket"
 import type { GameRoomContext } from "./types"
 
@@ -38,7 +39,7 @@ export function broadcast(
     try {
       session.socket.send(JSON.stringify(message))
     } catch (error) {
-      console.error(`Failed to send message to player ${playerId}:`, error)
+      logError(ctx.env, `broadcast to player ${playerId}`, error)
       disconnectedPlayerIds.push(playerId)
     }
   }
@@ -84,7 +85,7 @@ export function sendToPlayer(
   try {
     session.socket.send(JSON.stringify(message))
   } catch (error) {
-    console.error(`Failed to send message to player ${playerId}:`, error)
+    logError(ctx.env, `sendToPlayer ${playerId}`, error)
     onDisconnect?.(playerId)
   }
 }

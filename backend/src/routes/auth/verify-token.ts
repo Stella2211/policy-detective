@@ -2,6 +2,7 @@ import { zValidator } from "@hono/zod-validator"
 import { HTTPException } from "hono/http-exception"
 import { verify } from "hono/jwt"
 import { factory } from "../../lib/factory"
+import { logError } from "../../lib/logger"
 import { verifyTokenSchema } from "../../schemas/auth"
 
 /**
@@ -15,7 +16,7 @@ export const verifyToken = factory.createHandlers(
 
     const jwtSecret = c.env.JWT_SECRET
     if (!jwtSecret) {
-      console.error("JWT_SECRET not configured")
+      logError(c.env, "POST /auth/verify-token", new Error("JWT_SECRET not configured"))
       throw new HTTPException(500, { message: "サーバー設定エラー" })
     }
 

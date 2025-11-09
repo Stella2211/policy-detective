@@ -5,6 +5,7 @@ import { z } from "zod"
 import { factory } from "../../../lib/factory"
 import { createDb } from "../../../lib/database"
 import { addImageUrl, getImagesBaseUrl } from "../../../lib/images"
+import { logError } from "../../../lib/logger"
 import * as schema from "../../../db/schema"
 import type { GameState } from "../../../types/websocket"
 
@@ -72,7 +73,7 @@ export const getAdminRoomDetail = factory.createHandlers(
         gameState = data.gameState
       }
     } catch (error) {
-      console.error("Failed to fetch game state from Durable Object:", error)
+      logError(c.env, "GET /admin/rooms/:roomId (fetch game state)", error)
       // ゲーム状態が取得できなくてもエラーにはしない
     }
 
