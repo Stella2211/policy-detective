@@ -46,5 +46,42 @@ jobs:
       - name: Run type check
         run: bun run check
 
+      - name: Setup environment variables
+        run: |
+          # バックエンドの環境変数を設定
+          cat > backend/.dev.vars << EOF
+          JWT_SECRET=${{ secrets.JWT_SECRET }}
+          DISCORD_WEBHOOK_URL=${{ secrets.DISCORD_WEBHOOK_URL }}
+          GEMINI_API_KEY=${{ secrets.GEMINI_API_KEY }}
+          EOF
+
+      - name: Start backend server
+        run: |
+          cd backend
+          bun run dev &
+          BACKEND_PID=$!
+          echo "BACKEND_PID=$BACKEND_PID" >> $GITHUB_ENV
+
+          # サーバーが起動するまで待機（最大60秒）
+          echo "Waiting for backend server to start..."
+          for i in {1..60}; do
+            if curl -s http://localhost:8787/health > /dev/null 2>&1; then
+              echo "Backend server is ready!"
+              break
+            fi
+            if [ $i -eq 60 ]; then
+              echo "Backend server failed to start within 60 seconds"
+              exit 1
+            fi
+            sleep 1
+          done
+
       - name: Run tests
         run: bun run test
+
+      - name: Stop backend server
+        if: always()
+        run: |
+          if [ -n "$BACKEND_PID" ]; then
+            kill $BACKEND_PID || true
+          fi
