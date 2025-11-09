@@ -49,9 +49,9 @@ jobs:
         run: |
           # バックエンドの環境変数を設定
           cat > backend/.dev.vars << EOF
-          JWT_SECRET=${{ secrets.JWT_SECRET }}
-          DISCORD_WEBHOOK_URL=${{ secrets.DISCORD_WEBHOOK_URL }}
-          GEMINI_API_KEY=${{ secrets.GEMINI_API_KEY }}
+          JWT_SECRET="quality-check-jwt-secret"
+          DISCORD_WEBHOOK_URL="quality-check-discord-webhook-url"
+          GEMINI_API_KEY="quality-check-gemini-api-key"
           EOF
 
       - name: Start backend server
