@@ -40,7 +40,9 @@ function RoomDetailPage() {
   const navigate = useNavigate()
   const search = Route.useSearch()
   const [showDisconnectDialog, setShowDisconnectDialog] = useState(false)
-  const [moderationErrorMessage, setModerationErrorMessage] = useState<string | null>(null)
+  const [moderationErrorMessage, setModerationErrorMessage] = useState<
+    string | null
+  >(null)
 
   // LocalStorageからdisplayNameを取得
   const displayName = getDisplayName()
@@ -270,14 +272,10 @@ function RoomDetailPage() {
         <DialogContent>
           <DialogHeader>
             <DialogTitle>メッセージを送信できませんでした</DialogTitle>
-            <DialogDescription>
-              {moderationErrorMessage}
-            </DialogDescription>
+            <DialogDescription>{moderationErrorMessage}</DialogDescription>
           </DialogHeader>
           <div className="flex justify-end mt-4">
-            <Button
-              onClick={() => setModerationErrorMessage(null)}
-            >
+            <Button onClick={() => setModerationErrorMessage(null)}>
               閉じる
             </Button>
           </div>

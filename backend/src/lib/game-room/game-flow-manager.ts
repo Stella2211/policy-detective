@@ -157,7 +157,9 @@ export async function handleQuestion(
       .innerJoin(schema.cards, eq(schema.roomCards.cardId, schema.cards.id))
       .where(eq(schema.roomCards.roomId, ctx.roomId))
 
-    const availableCards = roomCardsData.map((rc: { card: typeof schema.cards.$inferSelect }) => rc.card)
+    const availableCards = roomCardsData.map(
+      (rc: { card: typeof schema.cards.$inferSelect }) => rc.card,
+    )
 
     // Gemini APIで検閲
     const { moderateContent } = await import("../gemini")
@@ -173,13 +175,16 @@ export async function handleQuestion(
       let errorMessage = "この質問は送信できません。"
       switch (moderationResult.violationType) {
         case "sensitive":
-          errorMessage = "センシティブな内容が含まれているため、この質問は送信できません。"
+          errorMessage =
+            "センシティブな内容が含まれているため、この質問は送信できません。"
           break
         case "spam":
-          errorMessage = "スパムまたは不適切な内容が含まれているため、この質問は送信できません。"
+          errorMessage =
+            "スパムまたは不適切な内容が含まれているため、この質問は送信できません。"
           break
         case "card_related":
-          errorMessage = "カードに関する直接的な質問は禁止されています。より一般的な質問をお願いします。"
+          errorMessage =
+            "カードに関する直接的な質問は禁止されています。より一般的な質問をお願いします。"
           break
       }
 
@@ -192,7 +197,9 @@ export async function handleQuestion(
     logError(
       ctx.env,
       "handleQuestion (AI moderation)",
-      new Error(`Failed to moderate question: "${message.questionText}". Error: ${error}`),
+      new Error(
+        `Failed to moderate question: "${message.questionText}". Error: ${error}`,
+      ),
     )
     // 検閲失敗時は通常処理を続行（偽陽性を避ける）
   }

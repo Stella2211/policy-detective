@@ -77,13 +77,16 @@ export async function handleChatMessage(
       let errorMessage = "このメッセージは送信できません。"
       switch (moderationResult.violationType) {
         case "sensitive":
-          errorMessage = "センシティブな内容が含まれているため、このメッセージは送信できません。"
+          errorMessage =
+            "センシティブな内容が含まれているため、このメッセージは送信できません。"
           break
         case "spam":
-          errorMessage = "スパムまたは不適切な内容が含まれているため、このメッセージは送信できません。"
+          errorMessage =
+            "スパムまたは不適切な内容が含まれているため、このメッセージは送信できません。"
           break
         case "card_related":
-          errorMessage = "カードに関する直接的な内容は禁止されています。より一般的な会話をお願いします。"
+          errorMessage =
+            "カードに関する直接的な内容は禁止されています。より一般的な会話をお願いします。"
           break
       }
 
@@ -95,7 +98,9 @@ export async function handleChatMessage(
     logError(
       ctx.env,
       "handleChatMessage (AI moderation)",
-      new Error(`Failed to moderate chat message: "${message.message}". Error: ${error}`),
+      new Error(
+        `Failed to moderate chat message: "${message.message}". Error: ${error}`,
+      ),
     )
     // 検閲失敗時は通常処理を続行（偽陽性を避ける）
   }

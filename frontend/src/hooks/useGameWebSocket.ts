@@ -97,7 +97,14 @@ export function useGameWebSocket(
     onMatchingFailedRef.current = onMatchingFailed
     onModerationErrorRef.current = onModerationError
     displayNameRef.current = displayName
-  }, [onOpen, onClose, onError, onMatchingFailed, onModerationError, displayName])
+  }, [
+    onOpen,
+    onClose,
+    onError,
+    onMatchingFailed,
+    onModerationError,
+    displayName,
+  ])
 
   const sendMessage = useCallback((message: ClientMessage) => {
     if (wsRef.current?.readyState === WebSocket.OPEN) {
