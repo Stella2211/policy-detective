@@ -23,6 +23,7 @@ export interface UseGameWebSocketOptions {
   onClose?: () => void
   onError?: (error: Event) => void
   onMatchingFailed?: (reason: string) => void
+  onModerationError?: (message: string) => void
 }
 
 export interface UseGameWebSocketReturn {
@@ -66,6 +67,7 @@ export function useGameWebSocket(
     onClose,
     onError,
     onMatchingFailed,
+    onModerationError,
   } = options
 
   const wsRef = useRef<WebSocket | null>(null)
@@ -73,6 +75,7 @@ export function useGameWebSocket(
   const onCloseRef = useRef(onClose)
   const onErrorRef = useRef(onError)
   const onMatchingFailedRef = useRef(onMatchingFailed)
+  const onModerationErrorRef = useRef(onModerationError)
   const myPlayerIdRef = useRef<string | null>(null)
   const displayNameRef = useRef(displayName)
 
@@ -92,8 +95,9 @@ export function useGameWebSocket(
     onCloseRef.current = onClose
     onErrorRef.current = onError
     onMatchingFailedRef.current = onMatchingFailed
+    onModerationErrorRef.current = onModerationError
     displayNameRef.current = displayName
-  }, [onOpen, onClose, onError, onMatchingFailed, displayName])
+  }, [onOpen, onClose, onError, onMatchingFailed, onModerationError, displayName])
 
   const sendMessage = useCallback((message: ClientMessage) => {
     if (wsRef.current?.readyState === WebSocket.OPEN) {
@@ -225,6 +229,7 @@ export function useGameWebSocket(
             setMyPlayerId,
             displayNameRef,
             onMatchingFailed: onMatchingFailedRef.current,
+            onModerationError: onModerationErrorRef.current,
           })
         }
       } catch (error) {

@@ -9,8 +9,14 @@ const DISPLAY_NAME_KEY = "policy-detective-display-name"
  * 表示名を取得
  * - localStorageに保存されている場合はそれを返す
  * - 保存されていない場合は空文字を返す
+ * - SSR環境では空文字を返す
  */
 export function getDisplayName(): string {
+  // SSR環境ではlocalStorageが利用できないため、空文字を返す
+  if (typeof window === "undefined") {
+    return ""
+  }
+
   try {
     const storedDisplayName = localStorage.getItem(DISPLAY_NAME_KEY)
     return storedDisplayName || ""
@@ -24,6 +30,11 @@ export function getDisplayName(): string {
  * 表示名を保存
  */
 export function saveDisplayName(displayName: string): void {
+  // SSR環境ではlocalStorageが利用できないため、何もしない
+  if (typeof window === "undefined") {
+    return
+  }
+
   try {
     const trimmedName = displayName.trim()
     if (trimmedName) {
@@ -41,6 +52,11 @@ export function saveDisplayName(displayName: string): void {
  * 表示名をクリア（デバッグ用）
  */
 export function clearDisplayName(): void {
+  // SSR環境ではlocalStorageが利用できないため、何もしない
+  if (typeof window === "undefined") {
+    return
+  }
+
   try {
     localStorage.removeItem(DISPLAY_NAME_KEY)
   } catch (error) {

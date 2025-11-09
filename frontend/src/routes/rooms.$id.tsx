@@ -40,6 +40,7 @@ function RoomDetailPage() {
   const navigate = useNavigate()
   const search = Route.useSearch()
   const [showDisconnectDialog, setShowDisconnectDialog] = useState(false)
+  const [moderationErrorMessage, setModerationErrorMessage] = useState<string | null>(null)
 
   // LocalStorageからdisplayNameを取得
   const displayName = getDisplayName()
@@ -120,6 +121,10 @@ function RoomDetailPage() {
       console.log("Matching failed:", reason)
       disconnect()
       navigate({ to: "/" })
+    },
+    onModerationError: (message) => {
+      // 検閲エラー時はダイアログを表示
+      setModerationErrorMessage(message)
     },
   })
 
@@ -248,6 +253,32 @@ function RoomDetailPage() {
             </Button>
             <Button onClick={() => window.location.reload()} className="flex-1">
               リロード
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* 検閲エラーダイアログ */}
+      <Dialog
+        open={moderationErrorMessage !== null}
+        onOpenChange={(open) => {
+          if (!open) {
+            setModerationErrorMessage(null)
+          }
+        }}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>メッセージを送信できませんでした</DialogTitle>
+            <DialogDescription>
+              {moderationErrorMessage}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="flex justify-end mt-4">
+            <Button
+              onClick={() => setModerationErrorMessage(null)}
+            >
+              閉じる
             </Button>
           </div>
         </DialogContent>

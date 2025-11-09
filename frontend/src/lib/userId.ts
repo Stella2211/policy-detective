@@ -13,8 +13,15 @@ const UUID_REGEX =
  * ユーザーIDを取得または生成
  * - localStorageに保存されている場合はそれを返す
  * - 保存されていない場合は新しいUUIDを生成して保存
+ * - SSR環境では一時的なUUIDを返す
  */
 export function getUserId(): string {
+  // SSR環境ではlocalStorageとcrypto.randomUUID()が利用できないため、
+  // 一時的なIDを返す（クライアントサイドで再生成される）
+  if (typeof window === "undefined") {
+    return "00000000-0000-4000-8000-000000000000" // ダミーUUID
+  }
+
   try {
     // localStorageから取得を試みる
     const storedUserId = localStorage.getItem(USER_ID_KEY)
@@ -42,5 +49,10 @@ export function getUserId(): string {
  * ユーザーIDをクリア（デバッグ用）
  */
 export function clearUserId(): void {
+  // SSR環境ではlocalStorageが利用できないため、何もしない
+  if (typeof window === "undefined") {
+    return
+  }
+
   localStorage.removeItem(USER_ID_KEY)
 }

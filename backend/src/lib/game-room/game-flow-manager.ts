@@ -144,6 +144,59 @@ export async function handleQuestion(
     return
   }
 
+  // AI検閲: 質問内容をチェック
+  try {
+    const db = createDb(ctx.env.policy_detective_db)
+
+    // このルームで使用可能なカード一覧を取得
+    const roomCardsData = await db
+      .select({
+        card: schema.cards,
+      })
+      .from(schema.roomCards)
+      .innerJoin(schema.cards, eq(schema.roomCards.cardId, schema.cards.id))
+      .where(eq(schema.roomCards.roomId, ctx.roomId))
+
+    const availableCards = roomCardsData.map((rc: { card: typeof schema.cards.$inferSelect }) => rc.card)
+
+    // Gemini APIで検閲
+    const { moderateContent } = await import("../gemini")
+    const moderationResult = await moderateContent({
+      apiKey: ctx.env.GEMINI_API_KEY,
+      content: message.questionText,
+      availableCards,
+      env: ctx.env,
+    })
+
+    if (moderationResult.isViolation) {
+      // 違反タイプに応じたエラーメッセージを生成
+      let errorMessage = "この質問は送信できません。"
+      switch (moderationResult.violationType) {
+        case "sensitive":
+          errorMessage = "センシティブな内容が含まれているため、この質問は送信できません。"
+          break
+        case "spam":
+          errorMessage = "スパムまたは不適切な内容が含まれているため、この質問は送信できません。"
+          break
+        case "card_related":
+          errorMessage = "カードに関する直接的な質問は禁止されています。より一般的な質問をお願いします。"
+          break
+      }
+
+      sendError(session.socket, errorMessage)
+      return
+    }
+  } catch (error) {
+    // AI検閲に失敗した場合はログに記録して通常処理を続行
+    const { logError } = await import("../logger")
+    logError(
+      ctx.env,
+      "handleQuestion (AI moderation)",
+      new Error(`Failed to moderate question: "${message.questionText}". Error: ${error}`),
+    )
+    // 検閲失敗時は通常処理を続行（偽陽性を避ける）
+  }
+
   // 質問を作成
   const question: QuestionInfo = {
     id: crypto.randomUUID(),

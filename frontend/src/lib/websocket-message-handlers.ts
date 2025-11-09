@@ -16,6 +16,7 @@ export interface MessageHandlerContext {
   setMyPlayerId: (id: string | null) => void
   displayNameRef: React.MutableRefObject<string>
   onMatchingFailed?: (reason: string) => void
+  onModerationError?: (message: string) => void
 }
 
 /**
@@ -261,5 +262,17 @@ function handleError(
   message: Extract<ServerMessage, { type: "error" }>,
   context: MessageHandlerContext,
 ): void {
-  context.setConnectionError(message.message)
+  // 検閲エラーの判定（特定のキーワードを含む場合）
+  const isModerationError =
+    message.message.includes("センシティブ") ||
+    message.message.includes("スパム") ||
+    message.message.includes("カードに関する直接的")
+
+  if (isModerationError && context.onModerationError) {
+    // 検閲エラーの場合は専用のコールバックを呼び出す
+    context.onModerationError(message.message)
+  } else {
+    // それ以外のエラーは接続エラーとして表示
+    context.setConnectionError(message.message)
+  }
 }
