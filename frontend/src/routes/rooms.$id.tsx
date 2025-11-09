@@ -198,6 +198,7 @@ function RoomDetailPage() {
             guessCard={guessCard}
             sendChatMessage={sendChatMessage}
             disconnect={disconnect}
+            isAiGame={room.isAiGame}
           />
         )}
       </div>

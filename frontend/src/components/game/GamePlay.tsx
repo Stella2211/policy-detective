@@ -35,6 +35,7 @@ export interface GamePlayProps {
   guessCard: (cardId: number) => void
   sendChatMessage: (message: string) => void
   disconnect: () => void
+  isAiGame: boolean
 }
 
 export function GamePlay({
@@ -54,6 +55,7 @@ export function GamePlay({
   guessCard,
   sendChatMessage,
   disconnect,
+  isAiGame,
 }: GamePlayProps) {
   const navigate = useNavigate()
 
@@ -135,7 +137,7 @@ export function GamePlay({
               {/* 左側（PC）/ 下側（スマホ）: 質問・回答とチャット */}
               <div className="flex-1 min-h-0 order-2 lg:order-1">
                 <div className="h-full flex flex-col gap-4">
-                  {/* 質問とチャットを横並び */}
+                  {/* 質問とチャットを横並び（AIモードの場合は質問のみを全幅表示） */}
                   <div className="flex-1 min-h-0 flex flex-col md:flex-row gap-4">
                     <div className="flex-1 min-h-0">
                       <QuestionChat
@@ -148,18 +150,22 @@ export function GamePlay({
                         onAnswerQuestion={answerQuestion}
                       />
                     </div>
-                    <div className="flex-1 min-h-0">
-                      <GameChat
-                        messages={chatMessages}
-                        myPlayerId={myPlayerId}
-                        gameStatus={gameState?.status}
-                        onSendMessage={sendChatMessage}
-                      />
+                    {!isAiGame && (
+                      <div className="flex-1 min-h-0">
+                        <GameChat
+                          messages={chatMessages}
+                          myPlayerId={myPlayerId}
+                          gameStatus={gameState?.status}
+                          onSendMessage={sendChatMessage}
+                        />
+                      </div>
+                    )}
+                  </div>
+                  {!isAiGame && (
+                    <div className="flex-shrink-0 hidden lg:block">
+                      <PlayerList players={players} myPlayerId={myPlayerId} />
                     </div>
-                  </div>
-                  <div className="flex-shrink-0 hidden lg:block">
-                    <PlayerList players={players} myPlayerId={myPlayerId} />
-                  </div>
+                  )}
                 </div>
               </div>
 
@@ -193,10 +199,12 @@ export function GamePlay({
               </div>
             </div>
 
-            {/* モバイルのみ: プレイヤーリスト */}
-            <div className="lg:hidden mt-4">
-              <PlayerList players={players} myPlayerId={myPlayerId} />
-            </div>
+            {/* モバイルのみ: プレイヤーリスト（AIモードでは非表示） */}
+            {!isAiGame && (
+              <div className="lg:hidden mt-4">
+                <PlayerList players={players} myPlayerId={myPlayerId} />
+              </div>
+            )}
           </div>
         </div>
       </div>
