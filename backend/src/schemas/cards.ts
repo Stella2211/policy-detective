@@ -63,3 +63,26 @@ export const bulkDeleteCardsSchema = z.object({
     .min(1, "削除するカードIDが指定されていません")
     .max(100, "一度に削除できるカードは100件までです"),
 })
+
+/**
+ * POST /admin/cards/bulk-upsert - 複数カード一括追加/更新のバリデーションスキーマ
+ * 同名（title）のカードが存在する場合は更新、存在しない場合は新規作成
+ */
+export const bulkUpsertCardsSchema = z.object({
+  cards: z
+    .array(
+      z.object({
+        title: z
+          .string()
+          .min(1, "タイトルは必須です")
+          .max(200, "タイトルは200文字以内で入力してください"),
+        description: z
+          .string()
+          .min(1, "説明は必須です")
+          .max(1000, "説明は1000文字以内で入力してください"),
+        imageKey: imageKeySchema,
+      }),
+    )
+    .min(1, "カードデータが指定されていません")
+    .max(100, "一度に追加/更新できるカードは100件までです"),
+})

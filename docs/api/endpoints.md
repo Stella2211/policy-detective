@@ -136,6 +136,76 @@ APIバージョン情報を取得します。
 }
 ```
 
+### POST /admin/cards/bulk-upsert
+複数のカードを一括追加/更新します（認証必要）。同名（title）のカードが存在する場合は更新、存在しない場合は新規作成します。
+
+**リクエストボディ**:
+```json
+{
+  "cards": [
+    {
+      "title": "ベーシックインカム",
+      "description": "すべての国民に無条件で一定額の現金を支給する政策",
+      "imageKey": "cards/abc123.jpg"
+    },
+    {
+      "title": "新しい政策",
+      "description": "新しい政策の説明",
+      "imageKey": null
+    }
+  ]
+}
+```
+
+**バリデーション**:
+- `cards`: 配列、1件以上100件以下、必須
+- 各カード:
+  - `title`: 1-200文字、必須
+  - `description`: 1-1000文字、必須
+  - `imageKey`: 文字列、オプション
+
+**処理内容**:
+- 各カードについて、同名（title）のカードが存在するか確認
+- 存在する場合は`description`と`imageKey`を更新
+- 存在しない場合は新規作成
+
+**実装ファイル**: `backend/src/routes/cards/bulk-upsert-cards.ts`
+
+**レスポンス**（200 OK）:
+```json
+{
+  "created": [
+    {
+      "id": 2,
+      "title": "新しい政策",
+      "description": "新しい政策の説明",
+      "imageUrl": null,
+      "imageKey": null,
+      "isActive": true,
+      "createdAt": "2025-11-09T00:00:00Z",
+      "updatedAt": "2025-11-09T00:00:00Z"
+    }
+  ],
+  "updated": [
+    {
+      "id": 1,
+      "title": "ベーシックインカム",
+      "description": "すべての国民に無条件で一定額の現金を支給する政策",
+      "imageUrl": "http://localhost:18787/cards/abc123.jpg",
+      "imageKey": "cards/abc123.jpg",
+      "isActive": true,
+      "createdAt": "2025-11-08T00:00:00Z",
+      "updatedAt": "2025-11-09T00:00:00Z"
+    }
+  ],
+  "summary": {
+    "total": 2,
+    "createdCount": 1,
+    "updatedCount": 1
+  }
+}
+```
+
 ---
 
 ## ルーム管理

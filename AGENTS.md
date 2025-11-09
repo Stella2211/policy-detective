@@ -181,15 +181,26 @@ AI対戦機能は、Google Gemini 2.0 Flash APIを使用して実装されてい
 
 **基本原則**:
 - すべてのURL定数は各サービスの`config/constants.ts`に集約
-- **環境による分岐は行わない**（常に本番環境のURLを使用）
-- `import.meta.env.MODE`や`env.ENVIRONMENT`による条件分岐は使用しない
+- **フロントエンド/管理画面**: `import.meta.env.MODE`で環境分岐（Viteの機能）
+- **バックエンド**: `env.ENVIRONMENT`で環境分岐（関数として実装）
 
 **定数ファイル**:
 - `frontend/src/config/constants.ts` - フロントエンド用定数（API、画像、WebSocket URL）
 - `admin/src/config/constants.ts` - 管理画面用定数（API、画像URL、認証トークンキー）
-- `backend/src/config/constants.ts` - バックエンド用定数（画像URL）
+- `backend/src/config/constants.ts` - バックエンド用定数（関数形式、画像URL）
 
-**重要**: 開発環境では、ローカルプロキシや`wrangler dev`を通じて本番URLにアクセスします。
+**バックエンドの実装例**:
+```typescript
+// backend/src/config/constants.ts
+export function getImagesBaseUrl(env: Bindings): string {
+  return env.ENVIRONMENT === "development"
+    ? "http://localhost:18787"
+    : "https://images.policy-detective.starry-night.dev"
+}
+
+// 使用側: backend/src/routes/cards/get-cards.ts
+const baseUrl = getImagesBaseUrl(c.env)
+```
 
 **詳細**: [実装パターン集](./docs/guides/implementation-patterns.md#9-定数管理)
 
@@ -206,7 +217,16 @@ AI対戦機能は、Google Gemini 2.0 Flash APIを使用して実装されてい
 - DBに完全な`imageUrl`を保存
 - 移行期間中のみ保持
 
-**実装ファイル**: `backend/src/lib/images.ts`、`backend/src/config/constants.ts`
+**認証の注意**:
+- 画像アップロード（`POST /upload`）は**JWT認証が必須**
+- 画像取得（`GET /:key`）は認証不要（公開アクセス）
+- 管理画面では`uploadImage()`ヘルパー関数が自動的にJWTトークンを付与
+
+**実装ファイル**:
+- `backend/src/lib/images.ts` - 画像URL生成
+- `backend/src/config/constants.ts` - 定数
+- `images/src/middleware/jwtAuth.ts` - JWT認証
+- `admin/src/lib/client.ts` - 認証付きアップロード
 
 **詳細**: [実装パターン集](./docs/guides/implementation-patterns.md#5-画像アップロード実装)
 
@@ -276,7 +296,27 @@ GEMINI_API_KEY=your_gemini_api_key_here  # AI対戦機能用
 
 ---
 
-### 10. コーディング規約（簡潔版）
+### 10. FOREIGN KEY制約の扱い（カード削除）
+
+**重要**: カード削除時に`roomCards`テーブルがカードを参照しているため、FOREIGN KEY制約エラーが発生します。
+
+**実装パターン**:
+```typescript
+// backend/src/routes/cards/delete-card.ts:30-31
+// 1. 関連するroomCardsを先に削除
+await db.delete(schema.roomCards).where(eq(schema.roomCards.cardId, id))
+
+// 2. カードを削除
+await db.delete(schema.cards).where(eq(schema.cards.id, id))
+```
+
+**参考**: 複数カード削除も同様のパターン（`backend/src/routes/cards/bulk-delete-cards.ts`）
+
+**詳細**: [トラブルシューティング](./docs/guides/troubleshooting.md#5-カード削除時のforeign-key制約エラー)
+
+---
+
+### 11. コーディング規約（簡潔版）
 
 - **命名規則**: PascalCase（コンポーネント）、camelCase（関数・変数）、UPPER_SNAKE_CASE（定数）
 - **ファイルサイズ**: 200行以下を目標

@@ -40,12 +40,8 @@ function CardsPage() {
     },
   })
 
-  const {
-    createMutation,
-    updateMutation,
-    deleteMutation,
-    bulkDeleteMutation,
-  } = useCardMutations()
+  const { createMutation, updateMutation, deleteMutation, bulkDeleteMutation } =
+    useCardMutations()
 
   const handleSubmit = (formData: {
     title: string
