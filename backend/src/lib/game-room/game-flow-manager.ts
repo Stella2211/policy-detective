@@ -15,6 +15,7 @@ import {
 import { createDb } from "../database"
 import { eq } from "drizzle-orm"
 import * as schema from "../../db/schema"
+import { cancelMatchingTimeout } from "./matching-timeout-manager"
 
 /**
  * マッチング終了を処理
@@ -41,6 +42,9 @@ export async function handleStartMatchingEnd(
     sendError(session.socket, "At least one detective is required")
     return
   }
+
+  // マッチングタイムアウトタイマーをキャンセル
+  await cancelMatchingTimeout(ctx)
 
   // ゲーム状態をカード選択段階に移行
   ctx.gameState.status = "card_selecting"

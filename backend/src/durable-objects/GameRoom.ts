@@ -12,6 +12,7 @@ import type {
 import type {
   DisconnectTimerInfo,
   GameRoomContext,
+  MatchingTimeoutInfo,
   PlayerSession,
 } from "../lib/game-room/types"
 import {
@@ -34,6 +35,7 @@ import {
 import { handleChatMessage } from "../lib/game-room/chat-manager"
 import { sendError } from "../lib/game-room/message-sender"
 import { handleDisconnect, handleJoin } from "../lib/game-room/player-manager"
+import { handleMatchingTimeout } from "../lib/game-room/matching-timeout-manager"
 
 /**
  * GameRoom Durable Object
@@ -47,6 +49,7 @@ export class GameRoom extends DurableObject {
   private aiPoliticianId: string | null = null
   private aiDetectiveId: string | null = null
   private disconnectTimerInfo: DisconnectTimerInfo | null = null
+  private matchingTimeoutInfo: MatchingTimeoutInfo | null = null
 
   constructor(ctx: DurableObjectState, env: Cloudflare.Env) {
     super(ctx, env)
@@ -54,6 +57,7 @@ export class GameRoom extends DurableObject {
     this.gameState = null
     this.roomId = ""
     this.disconnectTimerInfo = null
+    this.matchingTimeoutInfo = null
 
     // Durable Objectが再起動した際、ストレージから状態を復元
     this.ctx.blockConcurrencyWhile(async () => {
@@ -62,6 +66,12 @@ export class GameRoom extends DurableObject {
       )
       if (timerInfo) {
         this.disconnectTimerInfo = timerInfo
+      }
+
+      const matchingTimeoutInfo =
+        await this.ctx.storage.get<MatchingTimeoutInfo>("matchingTimeoutInfo")
+      if (matchingTimeoutInfo) {
+        this.matchingTimeoutInfo = matchingTimeoutInfo
       }
 
       const gameState = await this.ctx.storage.get<GameState>("gameState")
@@ -252,10 +262,23 @@ export class GameRoom extends DurableObject {
   }
 
   /**
-   * Alarmが発火したときの処理（5分後）
+   * Alarmが発火したときの処理
+   * マッチングタイムアウト（1時間）または切断タイマー（5分）を処理
    */
   async alarm(): Promise<void> {
-    // ストレージから情報を取得
+    const ctx = this.getContext()
+
+    // マッチングタイムアウトをチェック
+    const matchingTimeoutInfo = await this.ctx.storage.get<MatchingTimeoutInfo>(
+      "matchingTimeoutInfo",
+    )
+    if (matchingTimeoutInfo) {
+      await handleMatchingTimeout(ctx)
+      this.matchingTimeoutInfo = null
+      return
+    }
+
+    // 切断タイマーをチェック
     const timerInfo = await this.ctx.storage.get<DisconnectTimerInfo>(
       "disconnectTimerInfo",
     )
@@ -276,8 +299,6 @@ export class GameRoom extends DurableObject {
       await this.ctx.storage.delete("disconnectTimerInfo")
       return
     }
-
-    const ctx = this.getContext()
 
     // 自動スタートコールバック（マッチングを自動的に終了）
     const autoStartCallback = await createAutoStartCallback(ctx)
@@ -360,6 +381,7 @@ export class GameRoom extends DurableObject {
       aiPoliticianId: this.aiPoliticianId,
       aiDetectiveId: this.aiDetectiveId,
       disconnectTimerInfo: this.disconnectTimerInfo,
+      matchingTimeoutInfo: this.matchingTimeoutInfo,
       env: this.env,
       ctx: this.ctx,
       setGameState: (gameState: GameState | null) => {

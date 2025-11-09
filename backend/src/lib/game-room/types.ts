@@ -18,6 +18,13 @@ export interface DisconnectTimerInfo {
 }
 
 /**
+ * マッチングタイムアウトタイマー情報
+ */
+export interface MatchingTimeoutInfo {
+  scheduledAt: number // マッチング開始時刻（ミリ秒）
+}
+
+/**
  * AI対戦モードの自動開始コールバック型
  */
 export type AutoStartCallback = () => Promise<void>
@@ -34,6 +41,7 @@ export interface GameRoomContext {
   aiPoliticianId: string | null
   aiDetectiveId: string | null
   disconnectTimerInfo: DisconnectTimerInfo | null
+  matchingTimeoutInfo: MatchingTimeoutInfo | null
   env: Cloudflare.Env
   ctx: DurableObjectState
   setGameState: (gameState: GameState | null) => void

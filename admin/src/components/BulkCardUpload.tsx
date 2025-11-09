@@ -40,10 +40,7 @@ async function extractCardData(zip: JSZip): Promise<CardData[]> {
   throw new Error("ZIPファイルに cards.json または cards.csv が見つかりません")
 }
 
-async function uploadCard(
-  zip: JSZip,
-  card: CardData,
-): Promise<void> {
+async function uploadCard(zip: JSZip, card: CardData): Promise<void> {
   let imageKey: string | undefined
 
   // 画像パスが指定されている場合のみ画像をアップロード

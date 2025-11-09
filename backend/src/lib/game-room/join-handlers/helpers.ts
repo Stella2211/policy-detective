@@ -3,6 +3,7 @@ import { drizzle } from "drizzle-orm/d1"
 import * as schema from "../../../db/schema"
 import type { GameRoomContext, PlayerSession } from "../types"
 import { cancelDisconnectTimer } from "../disconnect-timer-manager"
+import { scheduleMatchingTimeout } from "../matching-timeout-manager"
 
 // UUID v4形式のバリデーション用正規表現
 export const UUID_REGEX =
@@ -118,6 +119,9 @@ export async function initializeOrUpdateGameState(
     // contextのgameStateプロパティも更新（setGameStateだけでは、既に渡されたcontextオブジェクトは更新されない）
     ctx.gameState = newGameState
     await ctx.persistGameState()
+
+    // マッチングタイムアウトタイマーを設定（1時間後）
+    await scheduleMatchingTimeout(ctx)
   } else {
     if (isHost) {
       ctx.gameState.politicianPlayerId = playerId
