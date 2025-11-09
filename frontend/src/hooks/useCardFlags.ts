@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback } from "react"
+import { useCallback, useEffect, useState } from "react"
 
 const STORAGE_KEY_PREFIX = "policy-detective:flags:"
 
@@ -59,29 +59,28 @@ export function useCardFlags(roomId: string) {
   }, [])
 
   // 古い部屋のデータをクリーンアップ（他の部屋に移動する際に使用）
-  const cleanupOldRoomData = useCallback(
-    (currentRoomId: string) => {
-      try {
-        // すべてのlocalStorageキーをチェック
-        const keysToRemove: string[] = []
-        for (let i = 0; i < localStorage.length; i++) {
-          const key = localStorage.key(i)
-          if (key?.startsWith(STORAGE_KEY_PREFIX)) {
-            // 現在の部屋以外のデータを削除対象に
-            const roomIdFromKey = key.replace(STORAGE_KEY_PREFIX, "")
-            if (roomIdFromKey !== currentRoomId) {
-              keysToRemove.push(key)
-            }
+  const cleanupOldRoomData = useCallback((currentRoomId: string) => {
+    try {
+      // すべてのlocalStorageキーをチェック
+      const keysToRemove: string[] = []
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i)
+        if (key?.startsWith(STORAGE_KEY_PREFIX)) {
+          // 現在の部屋以外のデータを削除対象に
+          const roomIdFromKey = key.replace(STORAGE_KEY_PREFIX, "")
+          if (roomIdFromKey !== currentRoomId) {
+            keysToRemove.push(key)
           }
         }
-        // 削除実行
-        keysToRemove.forEach((key) => localStorage.removeItem(key))
-      } catch (error) {
-        console.error("Failed to cleanup old room data:", error)
       }
-    },
-    [],
-  )
+      // 削除実行
+      for (const key of keysToRemove) {
+        localStorage.removeItem(key)
+      }
+    } catch (error) {
+      console.error("Failed to cleanup old room data:", error)
+    }
+  }, [])
 
   // コンポーネントマウント時に古いデータをクリーンアップ
   useEffect(() => {
