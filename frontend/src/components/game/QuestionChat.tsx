@@ -51,8 +51,12 @@ export function QuestionChat({
   const bottomRef = useRef<HTMLDivElement>(null)
 
   // 回答待ち質問の経過時間を追跡
-  const [questionStartTimes, setQuestionStartTimes] = useState<Record<string, number>>({})
-  const [aiThinkingStartTime, setAiThinkingStartTime] = useState<number | null>(null)
+  const [questionStartTimes, setQuestionStartTimes] = useState<
+    Record<string, number>
+  >({})
+  const [aiThinkingStartTime, setAiThinkingStartTime] = useState<number | null>(
+    null,
+  )
   const [, setTick] = useState(0)
 
   // 新しい質問が追加されたら自動で最下部にスクロール
@@ -104,7 +108,7 @@ export function QuestionChat({
     // AI探偵が次の行動を考えている状態
     const isAiThinking =
       allQuestionsAnswered &&
-      ((questionsCount < maxQuestions) || // まだ質問できる場合
+      (questionsCount < maxQuestions || // まだ質問できる場合
         (questionsCount >= maxQuestions && gameStatus === "questioning")) // 推理中の場合
 
     if (isAiThinking && !aiThinkingStartTime) {
@@ -113,11 +117,22 @@ export function QuestionChat({
     } else if (!isAiThinking) {
       setAiThinkingStartTime(null)
     }
-  }, [isAiGame, questions, questionsCount, maxQuestions, gameStatus, aiThinkingStartTime])
+  }, [
+    isAiGame,
+    questions,
+    questionsCount,
+    maxQuestions,
+    gameStatus,
+    aiThinkingStartTime,
+  ])
 
   // 1秒ごとに経過時間を更新
   useEffect(() => {
-    if (!isAiGame || (Object.keys(questionStartTimes).length === 0 && !aiThinkingStartTime)) return
+    if (
+      !isAiGame ||
+      (Object.keys(questionStartTimes).length === 0 && !aiThinkingStartTime)
+    )
+      return
 
     const interval = setInterval(() => {
       setTick((prev) => prev + 1)
@@ -240,7 +255,9 @@ export function QuestionChat({
                       {isAiGame && questionStartTimes[q.id] ? (
                         <>
                           AIが解答を準備中…（
-                          {Math.floor((Date.now() - questionStartTimes[q.id]) / 1000)}
+                          {Math.floor(
+                            (Date.now() - questionStartTimes[q.id]) / 1000,
+                          )}
                           秒経過）
                         </>
                       ) : (
