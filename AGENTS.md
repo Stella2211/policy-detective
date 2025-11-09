@@ -232,7 +232,34 @@ const baseUrl = getImagesBaseUrl(c.env)
 
 ---
 
-### 7. バリデーション（Zod）
+### 7. エラーロギング（重要）
+
+**Discord通知機能**:
+- すべてのエラーは`logError(env, context, error)`関数でロギング
+- コンソールへの出力 + Discord Webhookで管理者に自動通知
+- Discord送信は非同期（`void`）で実行し、エラー処理を遅延させない
+
+**実装例**:
+```typescript
+import { logError } from "../../lib/logger"
+
+try {
+  // 何らかの処理
+} catch (error) {
+  logError(c.env, "POST /auth/request-code", error)
+  throw new HTTPException(500, { message: "エラーメッセージ" })
+}
+```
+
+**実装ファイル**:
+- `backend/src/lib/logger.ts` - バックエンド用ロガー
+- `images/src/lib/logger.ts` - 画像サービス用ロガー
+
+**詳細**: [実装パターン集](./docs/guides/implementation-patterns.md#12-エラーロギングdiscord通知)
+
+---
+
+### 8. バリデーション（Zod）
 
 **すべての外部入力を検証**:
 - リクエストボディ、パラメータ、クエリ文字列を型安全にバリデーション
@@ -262,7 +289,7 @@ export const createCard = factory.createHandlers(
 
 ---
 
-### 8. ゲーム状態フロー（重要）
+### 9. ゲーム状態フロー（重要）
 
 ```
 matching
@@ -278,7 +305,7 @@ finished
 
 ---
 
-### 9. 環境変数
+### 10. 環境変数
 
 **開発環境**: `backend/.dev.vars`、`images/.dev.vars`
 
@@ -296,7 +323,7 @@ GEMINI_API_KEY=your_gemini_api_key_here  # AI対戦機能用
 
 ---
 
-### 10. FOREIGN KEY制約の扱い（カード削除）
+### 11. FOREIGN KEY制約の扱い（カード削除）
 
 **重要**: カード削除時に`roomCards`テーブルがカードを参照しているため、FOREIGN KEY制約エラーが発生します。
 
@@ -316,7 +343,7 @@ await db.delete(schema.cards).where(eq(schema.cards.id, id))
 
 ---
 
-### 11. コーディング規約（簡潔版）
+### 12. コーディング規約（簡潔版）
 
 - **命名規則**: PascalCase（コンポーネント）、camelCase（関数・変数）、UPPER_SNAKE_CASE（定数）
 - **ファイルサイズ**: 200行以下を目標

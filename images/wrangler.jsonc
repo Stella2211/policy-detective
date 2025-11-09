@@ -28,6 +28,12 @@
           "pattern": "images.policy-detective.starry-night.dev",
           "custom_domain": true
         }
+      ],
+      "r2_buckets": [
+        {
+          "binding": "CARD_IMAGES",
+          "bucket_name": "policy-detective-card-images"
+        }
       ]
     }
   }

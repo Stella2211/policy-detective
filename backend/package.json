@@ -15,17 +15,17 @@
     "db:studio": "LOCAL_DB_PATH=$(find .wrangler/state/v3/d1/miniflare-D1DatabaseObject -type f -name '*.sqlite' -print -quit 2>/dev/null || echo '') && if [ -n \"$LOCAL_DB_PATH\" ]; then drizzle-kit studio --config=drizzle.config.ts; else echo 'Local database not found. Please run `bun run dev` first to initialize the local database.'; fi"
   },
   "dependencies": {
-    "@ai-sdk/google": "^2.0.26",
+    "@ai-sdk/google": "^2.0.29",
     "@hono/zod-validator": "^0.7.4",
-    "ai": "^5.0.86",
+    "ai": "^5.0.89",
     "drizzle-orm": "^0.44.7",
     "hono": "^4.10.4",
     "zod": "^4.1.12"
   },
   "devDependencies": {
-    "@cloudflare/vitest-pool-workers": "^0.8.5",
+    "@cloudflare/vitest-pool-workers": "^0.8.71",
     "drizzle-kit": "^0.31.6",
-    "vitest": "^3.0.5",
-    "wrangler": "^4.45.2"
+    "vitest": "^3.2.4",
+    "wrangler": "^4.46.0"
   }
 }
