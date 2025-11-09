@@ -568,7 +568,8 @@ APIバージョン情報を取得します。
 
 **レスポンス**:
 - 画像ファイル（Content-Type: `image/jpeg` など）
-- Cache-Control: `public, max-age=31536000`（1年間キャッシュ）
+- Cache-Control: `public, max-age=31536000, immutable`（1年間キャッシュ、不変）
+- ETag: R2が生成したETag
 
 **404レスポンス**:
 画像が見つからない場合は404エラーが返されます。
