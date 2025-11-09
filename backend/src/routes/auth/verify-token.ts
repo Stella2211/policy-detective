@@ -16,7 +16,11 @@ export const verifyToken = factory.createHandlers(
 
     const jwtSecret = c.env.JWT_SECRET
     if (!jwtSecret) {
-      logError(c.env, "POST /auth/verify-token", new Error("JWT_SECRET not configured"))
+      logError(
+        c.env,
+        "POST /auth/verify-token",
+        new Error("JWT_SECRET not configured"),
+      )
       throw new HTTPException(500, { message: "サーバー設定エラー" })
     }
 

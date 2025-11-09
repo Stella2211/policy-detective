@@ -38,7 +38,11 @@ export async function handleChatMessage(
 
   // 役職が設定されているか確認
   if (!session.info.role) {
-    logError(ctx.env, "handleChatMessage", new Error(`Player role not set: ${playerId}`))
+    logError(
+      ctx.env,
+      "handleChatMessage",
+      new Error(`Player role not set: ${playerId}`),
+    )
     sendError(session.socket, "役職が設定されていません")
     return
   }

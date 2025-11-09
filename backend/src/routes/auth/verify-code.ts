@@ -64,7 +64,11 @@ export const verifyAuthCode = factory.createHandlers(
     // JWT secretを取得（環境変数）
     const jwtSecret = c.env.JWT_SECRET
     if (!jwtSecret) {
-      logError(c.env, "POST /auth/verify-code", new Error("JWT_SECRET not configured"))
+      logError(
+        c.env,
+        "POST /auth/verify-code",
+        new Error("JWT_SECRET not configured"),
+      )
       throw new HTTPException(500, { message: "サーバー設定エラー" })
     }
 

@@ -93,11 +93,7 @@ async function sendErrorToDiscord(
  * }
  * ```
  */
-export function logError(
-  env: Bindings,
-  context: string,
-  error: unknown,
-): void {
+export function logError(env: Bindings, context: string, error: unknown): void {
   // コンソールにエラーを出力（従来の動作を維持）
   console.error(`[${context}]`, error)
 
