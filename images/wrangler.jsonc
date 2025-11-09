@@ -48,8 +48,16 @@
    */
   // "vars": { "MY_VARIABLE": "production_value" }
   /**
-   * Note: Use secrets to store sensitive data.
-   * https://developers.cloudflare.com/workers/configuration/secrets/
+   * Environment Variables
+   * https://developers.cloudflare.com/workers/wrangler/configuration/#environment-variables
+   *
+   * 開発環境: .dev.vars ファイルに以下の環境変数を設定してください
+   * - JWT_SECRET: Secret key for JWT token signing
+   * - DISCORD_WEBHOOK_URL: Discord webhook URL for error notifications (optional)
+   *
+   * 本番環境: wrangler secret put コマンドで設定してください
+   * - wrangler secret put JWT_SECRET
+   * - wrangler secret put DISCORD_WEBHOOK_URL
    */
   /**
    * Static Assets

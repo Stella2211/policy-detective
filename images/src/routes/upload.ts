@@ -1,6 +1,7 @@
 import { HTTPException } from "hono/http-exception"
 import { nanoid } from "nanoid"
 import { factory } from "../lib/factory"
+import { logError } from "../lib/logger"
 import { validateUploadFile } from "../schemas/upload"
 
 /**
@@ -33,7 +34,7 @@ export const upload = factory.createHandlers(async (c) => {
 
     return c.json({ key }, 201)
   } catch (error) {
-    console.error("Upload error:", error)
+    logError(c.env, "POST /upload", error)
     if (error instanceof HTTPException) {
       throw error
     }

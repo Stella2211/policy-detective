@@ -3,6 +3,7 @@ import { zValidator } from "@hono/zod-validator"
 import { z } from "zod"
 import { factory } from "../../../lib/factory"
 import { createDb } from "../../../lib/database"
+import { logError } from "../../../lib/logger"
 import * as schema from "../../../db/schema"
 
 const stopMatchingSchema = z.object({
@@ -52,7 +53,7 @@ export const stopMatching = factory.createHandlers(
         }),
       )
     } catch (error) {
-      console.error("Failed to notify Durable Object:", error)
+      logError(c.env, "POST /admin/rooms/stop-matching (notify DO)", error)
       notificationSuccess = false
       // Durable Object通知に失敗してもDBは更新済みなのでエラーにはしない
     }

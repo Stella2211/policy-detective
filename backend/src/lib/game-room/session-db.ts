@@ -1,5 +1,6 @@
 import { eq } from "drizzle-orm"
 import { drizzle } from "drizzle-orm/d1"
+import { logError } from "../logger"
 import * as schema from "../../db/schema"
 import type { PlayerInfo } from "../../types/websocket"
 import type { GameRoomContext } from "./types"
@@ -26,7 +27,7 @@ export async function saveSessionToDB(
       isConnected: true,
     })
   } catch (error) {
-    console.error("Failed to save session to DB:", error)
+    logError(ctx.env, "saveSessionToDB", error)
   }
 }
 
@@ -58,6 +59,6 @@ export async function updateSessionInDB(
       isConnected: true,
     })
   } catch (error) {
-    console.error("Failed to update session in DB:", error)
+    logError(ctx.env, "updateSessionInDB", error)
   }
 }

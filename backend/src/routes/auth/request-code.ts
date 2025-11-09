@@ -2,6 +2,7 @@ import { HTTPException } from "hono/http-exception"
 import { factory } from "../../lib/factory"
 import { createDb } from "../../lib/database"
 import { generateAuthCode, sendAuthCodeToDiscord } from "../../lib/auth-code"
+import { logError } from "../../lib/logger"
 import * as schema from "../../db/schema"
 
 /**
@@ -38,7 +39,7 @@ export const requestAuthCode = factory.createHandlers(async (c) => {
 
     return c.json({ message: "認証コードをDiscordに送信しました" })
   } catch (error) {
-    console.error("Failed to send auth code:", error)
+    logError(c.env, "POST /auth/request-code", error)
     throw new HTTPException(500, { message: "認証コードの送信に失敗しました" })
   }
 })
