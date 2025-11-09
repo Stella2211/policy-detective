@@ -1,7 +1,6 @@
 name: Quality Check
 
 on:
-  workflow_call:  # 他のワークフローから呼び出し可能
   pull_request:
     branches: [main]
   push:

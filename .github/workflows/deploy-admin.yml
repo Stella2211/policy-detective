@@ -9,11 +9,7 @@ on:
       - ".github/workflows/deploy-admin.yml"
 
 jobs:
-  quality-check:
-    uses: ./.github/workflows/quality-check.yml
-
   deploy:
-    needs: quality-check
     runs-on: ubuntu-latest
     name: Deploy Admin to Cloudflare Workers
 
