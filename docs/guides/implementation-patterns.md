@@ -290,7 +290,11 @@ const frameImageUrl = frameImageSetting?.value
 **ポイント**:
 - `nanoid()`でユニークなファイルキーを生成
 - R2の`put()`メソッドでアップロード
-- レスポンスヘッダーに`cache-control`を設定
+- レスポンスヘッダーに長期キャッシュを設定（`cache-control: public, max-age=31536000, immutable`）
+  - `public`: すべてのキャッシュで保存可能
+  - `max-age=31536000`: 1年間キャッシュ（31,536,000秒）
+  - `immutable`: リソースが不変であることを示す
+- ETagヘッダーでキャッシュの検証をサポート
 - **アップロードエンドポイント（`/upload`）はJWT認証が必須**
 - 画像取得エンドポイント（`/:key`）は認証不要（公開アクセス）
 
