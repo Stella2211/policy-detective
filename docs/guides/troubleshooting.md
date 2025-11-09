@@ -168,7 +168,38 @@ bun run db:studio
 
 ---
 
-### 5. WebSocket / Durable Objects関連のエラー
+### 5. カード削除時のFOREIGN KEY制約エラー
+
+**症状**:
+- 管理画面でカードを削除しようとすると「FOREIGN KEY constraint failed」エラーが発生
+- エラーメッセージ: `D1_ERROR: FOREIGN KEY constraint failed: SQLITE_CONSTRAINT`
+
+**原因**:
+- `roomCards`テーブルが削除しようとしているカードを参照している
+- SQLiteのFOREIGN KEY制約により、参照されているレコードは削除できない
+
+**解決方法**:
+
+この問題は修正済みです。`backend/src/routes/cards/delete-card.ts:30-31`および`backend/src/routes/cards/bulk-delete-cards.ts`で、カード削除前に関連する`roomCards`を先に削除するように実装されています。
+
+**実装パターン**:
+```typescript
+// 関連するroomCardsを先に削除
+await db.delete(schema.roomCards).where(eq(schema.roomCards.cardId, id))
+
+// カードを削除
+await db.delete(schema.cards).where(eq(schema.cards.id, id))
+```
+
+もし古いコードでこのエラーが発生する場合は、最新のコードに更新してください。
+
+**参考ファイル**:
+- `backend/src/routes/cards/delete-card.ts`
+- `backend/src/routes/cards/bulk-delete-cards.ts`
+
+---
+
+### 6. WebSocket / Durable Objects関連のエラー
 
 #### WebSocket接続が失敗する
 
@@ -223,7 +254,7 @@ bun run dev
 
 ---
 
-### 6. 画像アップロード関連のエラー
+### 7. 画像アップロード関連のエラー
 
 #### 画像アップロードが失敗する
 
@@ -253,7 +284,7 @@ lsof -i :3002
 
 ---
 
-### 7. 認証関連のエラー
+### 8. 認証関連のエラー
 
 #### Discord Webhookにメッセージが届かない
 
@@ -276,7 +307,7 @@ localStorage.clear()
 
 ---
 
-### 8. AI対戦機能関連のエラー
+### 9. AI対戦機能関連のエラー
 
 #### Gemini APIエラー
 

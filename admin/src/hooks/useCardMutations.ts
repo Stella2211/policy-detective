@@ -75,9 +75,32 @@ export function useCardMutations() {
     },
   })
 
+  const bulkDeleteMutation = useMutation({
+    async mutationFn(ids: number[]) {
+      const res = await authenticatedFetch("/admin/cards/bulk-delete", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ ids }),
+      })
+      if (!res.ok) throw new Error("Failed to bulk delete cards")
+      return await res.json()
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["cards"] })
+      queryClient.invalidateQueries({ queryKey: ["stats"] })
+      toast.success("選択したカードを削除しました")
+    },
+    onError: () => {
+      toast.error("カードの一括削除に失敗しました")
+    },
+  })
+
   return {
     createMutation,
     updateMutation,
     deleteMutation,
+    bulkDeleteMutation,
   }
 }

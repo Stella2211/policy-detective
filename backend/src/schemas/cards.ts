@@ -53,3 +53,13 @@ export const cardIdParamSchema = z.object({
     .regex(/^\d+$/, "IDは数値である必要があります")
     .transform(Number),
 })
+
+/**
+ * POST /admin/cards/bulk-delete - 複数カード削除のバリデーションスキーマ
+ */
+export const bulkDeleteCardsSchema = z.object({
+  ids: z
+    .array(z.number().positive("IDは正の整数である必要があります"))
+    .min(1, "削除するカードIDが指定されていません")
+    .max(100, "一度に削除できるカードは100件までです"),
+})

@@ -71,7 +71,47 @@
 
 ---
 
-## 4. フロントエンド実装パターン
+## 4. データベース削除操作（FOREIGN KEY制約の扱い）
+
+### カード削除時のパターン
+
+**ファイル**:
+- `backend/src/routes/cards/delete-card.ts:30-31` - 単一カード削除
+- `backend/src/routes/cards/bulk-delete-cards.ts` - 複数カード一括削除
+
+**問題**:
+- `roomCards`テーブルがカードを参照しているため、直接削除すると`FOREIGN KEY constraint failed`エラーが発生
+
+**解決パターン**:
+```typescript
+// 1. 関連するroomCardsを先に削除
+await db.delete(schema.roomCards).where(eq(schema.roomCards.cardId, id))
+
+// 2. カードを削除
+await db.delete(schema.cards).where(eq(schema.cards.id, id))
+```
+
+**複数削除の場合**:
+```typescript
+// 1. 関連するroomCardsを先に削除
+await db
+  .delete(schema.roomCards)
+  .where(inArray(schema.roomCards.cardId, ids))
+
+// 2. カードを一括削除
+await db.delete(schema.cards).where(inArray(schema.cards.id, ids))
+```
+
+**ポイント**:
+- CASCADE DELETE設定がない場合、参照先を先に削除する
+- トランザクションは不要（D1は自動的にロールバック）
+- 存在チェックを先に行い、404エラーを返す
+
+**参考**: [トラブルシューティング - FOREIGN KEY制約エラー](./troubleshooting.md#5-カード削除時のforeign-key制約エラー)
+
+---
+
+## 5. フロントエンド実装パターン
 
 ### Hono RPC Client（型安全なAPI呼び出し）
 
@@ -128,18 +168,21 @@
 
 ---
 
-## 5. 画像アップロード実装
+## 6. 画像アップロード実装
 
 ### imagesサービス（R2連携）
 
 **ファイル**:
 - `images/src/routes/upload.ts` - 画像アップロード
 - `images/src/routes/get-image.ts` - 画像取得
+- `images/src/middleware/jwtAuth.ts` - JWT認証ミドルウェア
 
 **ポイント**:
 - `nanoid()`でユニークなファイルキーを生成
 - R2の`put()`メソッドでアップロード
 - レスポンスヘッダーに`cache-control`を設定
+- **アップロードエンドポイント（`/upload`）はJWT認証が必須**
+- 画像取得エンドポイント（`/:key`）は認証不要（公開アクセス）
 
 ### バックエンド（imageKey管理）
 
@@ -156,15 +199,21 @@
 
 **ファイル**:
 - `admin/src/components/ImageUpload.tsx` - ドラッグ&ドロップUI
+- `admin/src/components/BulkCardUpload.tsx` - 一括アップロード
+- `admin/src/lib/client.ts` - 認証付きアップロードヘルパー
 
 **ポイント**:
 - ドラッグ&ドロップとファイル選択の両方に対応
 - プレビュー表示
 - クライアント側とサーバー側の両方でバリデーション
+- **`uploadImage()`ヘルパー関数でJWTトークンを自動付与**
+  - localStorageからトークンを取得
+  - `Authorization: Bearer <token>`ヘッダーを自動追加
+  - エラーハンドリングを含む
 
 ---
 
-## 6. ZIP一括アップロード実装
+## 7. ZIP一括アップロード実装
 
 ### ZIPファイル構造
 
@@ -190,7 +239,7 @@ cards.zip
 
 ---
 
-## 7. WebSocket実装（Durable Objects）
+## 8. WebSocket実装（Durable Objects）
 
 ### Durable Objectsの設定
 
@@ -256,16 +305,49 @@ cards.zip
 
 **ファイル**:
 - `backend/src/lib/game-room/disconnect-timer-manager.ts` - タイマー管理
-- `backend/src/durable-objects/GameRoom.ts:400-450` - タイマー発火時の処理
+- `backend/src/durable-objects/GameRoom.ts:268-331` - タイマー発火時の処理
 
 **ポイント**:
 - Durable Objects Alarmsで5分後のタイマーを設定
 - 再接続時にタイマーをキャンセル
 - タイマー発火時にAIプレイヤーを追加
 
+### マッチングタイムアウト（1時間）
+
+**ファイル**:
+- `backend/src/lib/game-room/matching-timeout-manager.ts` - タイムアウト管理
+- `backend/src/lib/game-room/join-handlers/helpers.ts:123-124` - タイマー設定
+- `backend/src/lib/game-room/game-flow-manager.ts:46-47` - タイマーキャンセル
+- `backend/src/durable-objects/GameRoom.ts:268-331` - タイマー発火時の処理
+
+**ポイント**:
+- マッチング開始時（`initializeOrUpdateGameState`）に1時間後のAlarmを設定
+- マッチング終了時（`handleStartMatchingEnd`）にタイマーをキャンセル
+- タイムアウト時に`matching_failed`通知を送信してルームを解散
+- AI対戦モードでは自動的にマッチングが終了するため、タイムアウトは設定されない
+- 切断タイマー（5分）と統合的に管理（Durable Objects Alarmは1つのみ設定可能）
+
+**alarm()関数の処理フロー**:
+```typescript
+async alarm(): Promise<void> {
+  // 1. マッチングタイムアウトをチェック（1時間）
+  if (matchingTimeoutInfo) {
+    await handleMatchingTimeout(ctx)
+    return
+  }
+
+  // 2. 切断タイマーをチェック（5分）
+  if (disconnectTimerInfo) {
+    // AI対戦モードに切り替え
+    await addAiPlayer(ctx, ...)
+    return
+  }
+}
+```
+
 ---
 
-## 8. AI対戦機能の実装
+## 9. AI対戦機能の実装
 
 ### Gemini AI統合
 
@@ -353,7 +435,7 @@ export async function addAiPolitician(ctx: GameRoomContext, ...): Promise<void> 
 
 ---
 
-## 9. 定数管理
+## 10. 定数管理
 
 ### 概要
 
@@ -411,25 +493,36 @@ export function getImageUrl(imageKey: string | null): string | null {
 **ファイル**: `backend/src/config/constants.ts`
 
 **定数**:
-- `IMAGES_BASE_URL` - 画像サービスのURL
+- `getImagesBaseUrl(env: Bindings)` - 画像サービスのURLを取得（関数）
 
 **使用例**:
 ```typescript
-// backend/src/lib/images.ts
-import { IMAGES_BASE_URL } from "../config/constants"
-export function getImagesBaseUrl(): string {
-  return IMAGES_BASE_URL
+// backend/src/config/constants.ts
+export function getImagesBaseUrl(env: Bindings): string {
+  const isDevelopment = env.ENVIRONMENT === "development"
+  return isDevelopment
+    ? "http://localhost:18787"
+    : "https://images.policy-detective.starry-night.dev"
 }
+
+// backend/src/lib/images.ts
+export function getImagesBaseUrl(env: Bindings): string {
+  return getImagesBaseUrlFromConfig(env)
+}
+
+// backend/src/routes/cards/get-cards.ts
+const baseUrl = getImagesBaseUrl(c.env)
+return c.json(cards.map((card) => addImageUrl(card, baseUrl)))
 ```
 
 **ポイント**:
-- 環境による分岐を行わない（`import.meta.env.MODE`や`env.ENVIRONMENT`を使用しない）
-- すべてのURL定数は本番環境のものを使用
-- 開発環境では、ローカルプロキシや`wrangler dev`を通じて本番URLにアクセス
+- 環境変数`env.ENVIRONMENT`を使って開発環境と本番環境を分岐
+- 定数は関数として実装し、ランタイム環境変数（`c.env`）を受け取る
+- フロントエンドに返す画像URLが環境に応じて正しく生成される
 
 ---
 
-## 10. 認証実装（Discord Webhook + JWT）
+## 11. 認証実装（Discord Webhook + JWT）
 
 ### バックエンド
 

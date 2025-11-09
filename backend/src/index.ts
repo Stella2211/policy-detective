@@ -15,6 +15,7 @@ import { getRoot } from "@/general/get-root"
 // Cards routes
 import { createCard } from "@/cards/create-card"
 import { deleteCard } from "@/cards/delete-card"
+import { bulkDeleteCards } from "@/cards/bulk-delete-cards"
 import { getCards } from "@/cards/get-cards"
 import { updateCard } from "@/cards/update-card"
 
@@ -87,6 +88,7 @@ const routes = app
   .post("/admin/cards", ...createCard)
   .put("/admin/cards/:id", ...updateCard)
   .delete("/admin/cards/:id", ...deleteCard)
+  .post("/admin/cards/bulk-delete", ...bulkDeleteCards)
   // WebSocket endpoints
   .get("/ws/:roomId", ...connectGameRoom)
   .get("/ws/matchmaking/queue", ...connectMatchmakingQueue)

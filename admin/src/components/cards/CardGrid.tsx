@@ -6,6 +6,7 @@ import {
   CardTitle,
 } from "../ui/card"
 import { Button } from "../ui/button"
+import { Checkbox } from "../ui/checkbox"
 import { Pencil, Trash2 } from "lucide-react"
 
 interface CardData {
@@ -24,6 +25,8 @@ interface CardGridProps {
   onEdit: (card: CardData) => void
   onDelete: (id: number) => void
   isDeleting: boolean
+  selectedIds?: number[]
+  onSelectionChange?: (ids: number[]) => void
 }
 
 export function CardGrid({
@@ -31,7 +34,20 @@ export function CardGrid({
   onEdit,
   onDelete,
   isDeleting,
+  selectedIds = [],
+  onSelectionChange,
 }: CardGridProps) {
+  const isSelectionMode = onSelectionChange !== undefined
+
+  const handleCardSelect = (id: number, checked: boolean) => {
+    if (!onSelectionChange) return
+
+    if (checked) {
+      onSelectionChange([...selectedIds, id])
+    } else {
+      onSelectionChange(selectedIds.filter((selectedId) => selectedId !== id))
+    }
+  }
   if (cards.length === 0) {
     return (
       <Card>
@@ -47,8 +63,18 @@ export function CardGrid({
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
       {cards.map((card) => (
-        <Card key={card.id}>
-          <CardHeader>
+        <Card key={card.id} className="relative">
+          {isSelectionMode && (
+            <div className="absolute top-4 left-4 z-10">
+              <Checkbox
+                checked={selectedIds.includes(card.id)}
+                onCheckedChange={(checked) =>
+                  handleCardSelect(card.id, checked === true)
+                }
+              />
+            </div>
+          )}
+          <CardHeader className={isSelectionMode ? "pl-12" : ""}>
             <div className="flex items-start justify-between">
               <div className="flex-1">
                 <CardTitle className="text-lg">{card.title}</CardTitle>
@@ -67,7 +93,7 @@ export function CardGrid({
               </div>
             </div>
           </CardHeader>
-          <CardContent>
+          <CardContent className={isSelectionMode ? "pl-12" : ""}>
             {card.imageUrl && (
               <img
                 src={card.imageUrl}
@@ -75,31 +101,33 @@ export function CardGrid({
                 className="w-full h-48 object-cover rounded-lg mb-4"
               />
             )}
-            <div className="flex gap-2">
-              <Button
-                variant="outline"
-                size="sm"
-                className="flex-1"
-                onClick={() => onEdit(card)}
-              >
-                <Pencil className="h-4 w-4 mr-2" />
-                編集
-              </Button>
-              <Button
-                variant="destructive"
-                size="sm"
-                className="flex-1"
-                onClick={() => {
-                  if (confirm("本当にこのカードを削除しますか？")) {
-                    onDelete(card.id)
-                  }
-                }}
-                disabled={isDeleting}
-              >
-                <Trash2 className="h-4 w-4 mr-2" />
-                削除
-              </Button>
-            </div>
+            {!isSelectionMode && (
+              <div className="flex gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="flex-1"
+                  onClick={() => onEdit(card)}
+                >
+                  <Pencil className="h-4 w-4 mr-2" />
+                  編集
+                </Button>
+                <Button
+                  variant="destructive"
+                  size="sm"
+                  className="flex-1"
+                  onClick={() => {
+                    if (confirm("本当にこのカードを削除しますか？")) {
+                      onDelete(card.id)
+                    }
+                  }}
+                  disabled={isDeleting}
+                >
+                  <Trash2 className="h-4 w-4 mr-2" />
+                  削除
+                </Button>
+              </div>
+            )}
           </CardContent>
         </Card>
       ))}

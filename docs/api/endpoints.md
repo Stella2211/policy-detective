@@ -91,7 +91,50 @@ APIバージョン情報を取得します。
 ### DELETE /admin/cards/:id
 カードを削除します（認証必要）。
 
+**処理内容**:
+- 関連する`roomCards`を先に削除してからカードを削除
+- FOREIGN KEY制約エラーを回避
+
+**実装ファイル**: `backend/src/routes/cards/delete-card.ts:30-31`
+
 **レスポンス**: 削除成功メッセージ（200 OK）
+
+### POST /admin/cards/bulk-delete
+複数のカードを一括削除します（認証必要）。
+
+**リクエストボディ**:
+```json
+{
+  "ids": [1, 2, 3, 4, 5]
+}
+```
+
+**バリデーション**:
+- `ids`: 数値の配列、1件以上100件以下、必須
+- 各IDは正の整数
+
+**処理内容**:
+- 指定されたIDのカードが存在するか確認
+- 関連する`roomCards`を先に削除してからカードを一括削除
+- FOREIGN KEY制約エラーを回避
+
+**実装ファイル**: `backend/src/routes/cards/bulk-delete-cards.ts`
+
+**レスポンス**（200 OK）:
+```json
+{
+  "message": "Cards deleted successfully",
+  "deletedCount": 5
+}
+```
+
+**エラーレスポンス**（404 Not Found）:
+```json
+{
+  "message": "一部のカードが見つかりませんでした",
+  "notFoundIds": [999]
+}
+```
 
 ---
 
@@ -407,6 +450,79 @@ APIバージョン情報を取得します。
   "success": true,
   "roomId": "room-uuid"
 }
+```
+
+---
+
+## 画像サービスAPI
+
+画像サービスは別のWorkerとして動作し、Cloudflare R2バケットと連携して画像をホスティングします。
+
+**ベースURL（開発環境）**: `http://localhost:18787`
+**ベースURL（本番環境）**: `https://images.policy-detective.starry-night.dev`
+
+### POST /upload
+画像をR2バケットにアップロードします（**認証必要**）。
+
+**認証**: `Authorization: Bearer <JWT_TOKEN>`ヘッダーが必須
+
+**リクエスト**:
+- Content-Type: `multipart/form-data`
+- Body: `file` フィールドに画像ファイル
+
+**バリデーション**:
+- ファイルサイズ: 最大5MB
+- ファイル形式: `image/jpeg`, `image/png`, `image/webp`, `image/gif`
+
+**レスポンス**（201 Created）:
+```json
+{
+  "key": "cards/abc123xyz.jpg"
+}
+```
+
+**エラーレスポンス**:
+```json
+{
+  "message": "ファイルサイズが大きすぎます（最大5MB）"
+}
+```
+
+**実装ファイル**: `images/src/routes/upload.ts`
+
+### GET /:key
+画像をR2バケットから取得します（**認証不要**）。
+
+**パラメータ**:
+- `key`: 画像のキー（例: `cards/abc123xyz.jpg`）
+
+**レスポンス**:
+- 画像ファイル（Content-Type: `image/jpeg` など）
+- Cache-Control: `public, max-age=31536000`（1年間キャッシュ）
+
+**404レスポンス**:
+画像が見つからない場合は404エラーが返されます。
+
+**実装ファイル**: `images/src/routes/get-image.ts`
+
+### 画像アップロードの使用例
+
+**管理画面からアップロード**:
+```typescript
+// admin/src/lib/client.ts
+import { uploadImage } from "../lib/client"
+
+const data = await uploadImage(file)
+console.log(data.key) // "cards/abc123xyz.jpg"
+```
+
+**画像URLの生成**:
+```typescript
+// backend/src/lib/images.ts
+import { getImagesBaseUrl } from "../config/constants"
+
+const imageUrl = `${getImagesBaseUrl(env)}/${imageKey}`
+// => "https://images.policy-detective.starry-night.dev/cards/abc123xyz.jpg"
 ```
 
 ---
