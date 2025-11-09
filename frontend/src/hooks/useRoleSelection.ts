@@ -1,4 +1,4 @@
-import { useState, useCallback } from "react"
+import { useState, useCallback, useEffect } from "react"
 import { useNavigate } from "@tanstack/react-router"
 import { getUserId } from "../lib/userId"
 import {
@@ -43,6 +43,11 @@ export function useRoleSelection(
   const [isAiMode, setIsAiMode] = useState(initialAiMode)
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState("")
+
+  // initialAiModeが変わった時にisAiModeを更新
+  useEffect(() => {
+    setIsAiMode(initialAiMode)
+  }, [initialAiMode])
 
   const handleSubmit = useCallback(async () => {
     if (!displayName.trim()) {
