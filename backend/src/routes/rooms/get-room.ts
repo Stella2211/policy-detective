@@ -3,6 +3,7 @@ import { HTTPException } from "hono/http-exception"
 import { eq } from "drizzle-orm"
 import { factory } from "../../lib/factory"
 import { createDb } from "../../lib/database"
+import { getImagesBaseUrl } from "../../lib/images"
 import { roomIdParamSchema } from "../../schemas/rooms"
 import * as schema from "../../db/schema"
 
@@ -31,15 +32,20 @@ export const getRoom = factory.createHandlers(
         id: schema.cards.id,
         title: schema.cards.title,
         description: schema.cards.description,
-        imageUrl: schema.cards.imageUrl,
+        imageKey: schema.cards.imageKey,
       })
       .from(schema.roomCards)
       .where(eq(schema.roomCards.roomId, id))
       .innerJoin(schema.cards, eq(schema.roomCards.cardId, schema.cards.id))
 
+    const baseUrl = getImagesBaseUrl(c.env)
+
     return c.json({
       ...room[0],
-      cards: roomCardsData,
+      cards: roomCardsData.map((card) => ({
+        ...card,
+        imageUrl: card.imageKey ? `${baseUrl}/${card.imageKey}` : null,
+      })),
     })
   },
 )

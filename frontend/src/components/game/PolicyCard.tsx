@@ -71,7 +71,7 @@ export function PolicyCard({
 
         {/* 画像（中央） */}
         {imageUrl ? (
-          <div className="mb-3 rounded-2xl overflow-hidden">
+          <div className="mb-3 rounded-2xl overflow-hidden justify-center flex">
             <img
               src={imageUrl}
               alt={title}
@@ -85,7 +85,7 @@ export function PolicyCard({
         )}
 
         {/* 説明（下部） */}
-        <div className="bg-blue-50 rounded-2xl p-3 min-h-[80px] max-h-[120px] mt-auto overflow-y-auto">
+        <div className="bg-blue-50 rounded-2xl p-3 h-25 mt-auto overflow-y-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
           <p className="text-xs text-gray-700 leading-relaxed">{description}</p>
         </div>
       </div>
