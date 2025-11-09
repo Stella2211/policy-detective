@@ -11,6 +11,7 @@ import { CardSelectionScreen } from "../components/game/CardSelectionScreen"
 import { ConnectionScreen } from "../components/room/ConnectionScreen"
 import { PasswordDisplay } from "../components/room/PasswordDisplay"
 import { useGameWebSocket } from "../hooks/useGameWebSocket"
+import { getDisplayName } from "../lib/displayName"
 import {
   Dialog,
   DialogContent,
@@ -25,12 +26,10 @@ export const Route = createFileRoute("/rooms/$id")({
   ): {
     password?: string
     isNewRoom?: boolean
-    displayName?: string
   } => {
     return {
       password: (search.password as string) || undefined,
       isNewRoom: (search.isNewRoom as boolean) || undefined,
-      displayName: (search.displayName as string) || undefined,
     }
   },
   component: RoomDetailPage,
@@ -42,8 +41,8 @@ function RoomDetailPage() {
   const search = Route.useSearch()
   const [showDisconnectDialog, setShowDisconnectDialog] = useState(false)
 
-  // searchからdisplayNameを取得（役職選択ダイアログから渡される）
-  const [displayName] = useState(search.displayName || "")
+  // LocalStorageからdisplayNameを取得
+  const displayName = getDisplayName()
 
   const { data: room } = useSuspenseQuery({
     queryKey: ["room", id],

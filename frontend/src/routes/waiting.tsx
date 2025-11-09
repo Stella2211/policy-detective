@@ -4,13 +4,11 @@ import { Loader2, Users } from "lucide-react"
 import { Button } from "../components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "../components/ui/card"
 import { buildWebSocketUrl } from "../lib/websocket"
+import { getDisplayName } from "../lib/displayName"
 
 export const Route = createFileRoute("/waiting")({
-  validateSearch: (
-    search: Record<string, unknown>,
-  ): { displayName: string; userId: string } => {
+  validateSearch: (search: Record<string, unknown>): { userId: string } => {
     return {
-      displayName: (search.displayName as string) || "",
       userId: (search.userId as string) || "",
     }
   },
@@ -19,7 +17,8 @@ export const Route = createFileRoute("/waiting")({
 
 function WaitingPage() {
   const navigate = useNavigate()
-  const { displayName, userId } = Route.useSearch()
+  const { userId } = Route.useSearch()
+  const displayName = getDisplayName()
   const [position, setPosition] = useState<number | null>(null)
   const [isConnected, setIsConnected] = useState(false)
   const [error, setError] = useState<string | null>(null)

@@ -113,7 +113,6 @@ export async function joinByPassword(
  */
 export function getRoomNavigateOptions(
   roomId: string,
-  displayName: string,
   password?: string | null,
   isNewRoom?: boolean,
 ): NavigateOptions {
@@ -123,7 +122,6 @@ export function getRoomNavigateOptions(
     search: {
       password: password ?? undefined,
       isNewRoom: isNewRoom,
-      displayName: displayName.trim(),
     },
   }
 }
@@ -131,14 +129,10 @@ export function getRoomNavigateOptions(
 /**
  * 待機画面へのナビゲーション先を生成
  */
-export function getWaitingNavigateOptions(
-  displayName: string,
-  userId: string,
-): NavigateOptions {
+export function getWaitingNavigateOptions(userId: string): NavigateOptions {
   return {
     to: "/waiting",
     search: {
-      displayName: displayName.trim(),
       userId: userId,
     },
   }

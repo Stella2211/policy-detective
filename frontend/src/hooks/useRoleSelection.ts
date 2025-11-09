@@ -1,6 +1,7 @@
 import { useState, useCallback, useEffect } from "react"
 import { useNavigate } from "@tanstack/react-router"
 import { getUserId } from "../lib/userId"
+import { getDisplayName, saveDisplayName } from "../lib/displayName"
 import {
   createPoliticianRoom,
   createAiDetectiveRoom,
@@ -35,7 +36,7 @@ export function useRoleSelection(
   initialAiMode = false,
 ): UseRoleSelectionReturn {
   const navigate = useNavigate()
-  const [displayName, setDisplayName] = useState("")
+  const [displayName, setDisplayName] = useState(() => getDisplayName())
   const [role, setRole] = useState<Role | null>(null)
   const [withPassword, setWithPassword] = useState(false)
   const [detectiveMode, setDetectiveMode] = useState<DetectiveMode>("random")
@@ -73,6 +74,9 @@ export function useRoleSelection(
     setError("")
 
     try {
+      // displayNameをLocalStorageに保存
+      saveDisplayName(displayName)
+
       const userId = getUserId()
 
       if (role === "politician") {
@@ -82,22 +86,20 @@ export function useRoleSelection(
           withPassword,
           isAiMode,
         )
-        navigate(
-          getRoomNavigateOptions(room.id, displayName, room.password, true),
-        )
+        navigate(getRoomNavigateOptions(room.id, room.password, true))
       } else if (isAiMode) {
         const room = await createAiDetectiveRoom(userId, displayName)
-        navigate(getRoomNavigateOptions(room.id, displayName, null, true))
+        navigate(getRoomNavigateOptions(room.id, null, true))
       } else if (detectiveMode === "random") {
         const result = await joinRandomMatch(userId, displayName)
         if ("waitingRoom" in result) {
-          navigate(getWaitingNavigateOptions(displayName, userId))
+          navigate(getWaitingNavigateOptions(userId))
         } else {
-          navigate(getRoomNavigateOptions(result.roomId, displayName))
+          navigate(getRoomNavigateOptions(result.roomId))
         }
       } else {
         const result = await joinByPassword(displayName, password)
-        navigate(getRoomNavigateOptions(result.roomId, displayName))
+        navigate(getRoomNavigateOptions(result.roomId))
       }
     } catch (err) {
       console.error("Error:", err)

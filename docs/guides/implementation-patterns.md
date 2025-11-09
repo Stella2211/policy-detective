@@ -166,6 +166,65 @@ await db.delete(schema.cards).where(inArray(schema.cards.id, ids))
 - テストしやすい純粋関数に
 - 型ガードも分離（`admin/src/lib/type-guards.ts`）
 
+### LocalStorage管理
+
+**ファイル**:
+- `frontend/src/lib/userId.ts` - ユーザーID管理
+- `frontend/src/lib/displayName.ts` - 表示名管理
+
+**ポイント**:
+- **ユーザーIDと表示名をLocalStorageで永続化**
+- ページリロード時も値を保持
+- try-catchでlocalStorage利用不可時のフォールバック
+
+**実装パターン**:
+```typescript
+// frontend/src/lib/displayName.ts
+const DISPLAY_NAME_KEY = "policy-detective-display-name"
+
+export function getDisplayName(): string {
+  try {
+    return localStorage.getItem(DISPLAY_NAME_KEY) || ""
+  } catch (error) {
+    console.warn("localStorage is not available:", error)
+    return ""
+  }
+}
+
+export function saveDisplayName(displayName: string): void {
+  try {
+    const trimmedName = displayName.trim()
+    if (trimmedName) {
+      localStorage.setItem(DISPLAY_NAME_KEY, trimmedName)
+    } else {
+      localStorage.removeItem(DISPLAY_NAME_KEY)
+    }
+  } catch (error) {
+    console.warn("localStorage is not available:", error)
+  }
+}
+```
+
+**使用例**:
+```typescript
+// frontend/src/hooks/useRoleSelection.ts
+import { getDisplayName, saveDisplayName } from "../lib/displayName"
+
+// 初期値をLocalStorageから読み込み
+const [displayName, setDisplayName] = useState(() => getDisplayName())
+
+// 送信時に保存
+const handleSubmit = async () => {
+  saveDisplayName(displayName)
+  // ...
+}
+```
+
+**重要な注意点**:
+- LocalStorageから取得した値はURLパラメータに含めない
+- 各画面で直接`getDisplayName()`を呼び出して取得
+- セキュリティ上、機密情報はLocalStorageに保存しない
+
 ### カードUI実装（CardGrid）
 
 **ファイル**:
