@@ -1,8 +1,8 @@
-import { Trophy, AlertCircle, CheckCircle2, XCircle } from "lucide-react"
-import { Card, CardContent, CardHeader, CardTitle } from "../ui/card"
+import { AlertCircle, CheckCircle2, Trophy, XCircle } from "lucide-react"
+import type { QuestionInfo } from "../../types/websocket"
 import { Badge } from "../ui/badge"
 import { Button } from "../ui/button"
-import type { QuestionInfo } from "../../types/websocket"
+import { Card, CardContent, CardHeader, CardTitle } from "../ui/card"
 import type { CardData } from "./CardGrid"
 import { PolicyCard } from "./PolicyCard"
 
@@ -80,7 +80,6 @@ export function GameResult({
                   description={selectedCard.description}
                   imageUrl={selectedCard.imageUrl}
                   frameImageUrl={frameImageUrl}
-                  ringColor="green"
                 />
               ) : (
                 <div className="text-gray-600">カード情報がありません</div>
@@ -105,7 +104,6 @@ export function GameResult({
                   description={guessedCard.description}
                   imageUrl={guessedCard.imageUrl}
                   frameImageUrl={frameImageUrl}
-                  ringColor={isCorrect ? "blue" : "red"}
                 />
               </div>
             )}

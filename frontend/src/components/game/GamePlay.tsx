@@ -136,6 +136,7 @@ export function GamePlay({
                         myPlayerId={myPlayerId}
                         gameStatus={gameState?.status}
                         questionsCount={gameState?.questionsCount || 0}
+                        isAiGame={isAiGame}
                         onAskQuestion={askQuestion}
                         onAnswerQuestion={answerQuestion}
                       />

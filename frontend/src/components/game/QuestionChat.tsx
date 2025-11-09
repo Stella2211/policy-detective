@@ -13,6 +13,7 @@ export interface QuestionChatProps {
   gameStatus?: GameState["status"]
   questionsCount: number
   maxQuestions?: number
+  isAiGame?: boolean
   onAskQuestion?: (questionText: string) => void
   onAnswerQuestion?: (
     questionId: string,
@@ -41,6 +42,7 @@ export function QuestionChat({
   gameStatus,
   questionsCount,
   maxQuestions = 3,
+  isAiGame = false,
   onAskQuestion,
   onAnswerQuestion,
 }: QuestionChatProps) {
@@ -48,12 +50,81 @@ export function QuestionChat({
   const scrollContainerRef = useRef<HTMLDivElement>(null)
   const bottomRef = useRef<HTMLDivElement>(null)
 
+  // 回答待ち質問の経過時間を追跡
+  const [questionStartTimes, setQuestionStartTimes] = useState<Record<string, number>>({})
+  const [aiThinkingStartTime, setAiThinkingStartTime] = useState<number | null>(null)
+  const [, setTick] = useState(0)
+
   // 新しい質問が追加されたら自動で最下部にスクロール
   useEffect(() => {
     if (bottomRef.current) {
       bottomRef.current.scrollIntoView({ behavior: "smooth" })
     }
   }, [])
+
+  // 回答待ちの質問の開始時刻を記録
+  useEffect(() => {
+    if (!isAiGame) return
+
+    setQuestionStartTimes((prev) => {
+      const newTimes = { ...prev }
+      let hasChanges = false
+
+      // 新しい回答待ち質問に開始時刻を記録
+      for (const question of questions) {
+        if (!question.answer && !newTimes[question.id]) {
+          newTimes[question.id] = Date.now()
+          hasChanges = true
+        }
+      }
+
+      // 回答済み質問の時刻を削除
+      for (const questionId of Object.keys(newTimes)) {
+        const question = questions.find((q) => q.id === questionId)
+        if (!question || question.answer) {
+          delete newTimes[questionId]
+          hasChanges = true
+        }
+      }
+
+      return hasChanges ? newTimes : prev
+    })
+  }, [questions, isAiGame])
+
+  // AI探偵が質問・推理を考えている状態を検知
+  useEffect(() => {
+    if (!isAiGame || gameStatus !== "questioning") {
+      setAiThinkingStartTime(null)
+      return
+    }
+
+    // 全ての質問が回答済みかチェック
+    const allQuestionsAnswered = questions.every((q) => q.answer)
+
+    // AI探偵が次の行動を考えている状態
+    const isAiThinking =
+      allQuestionsAnswered &&
+      ((questionsCount < maxQuestions) || // まだ質問できる場合
+        (questionsCount >= maxQuestions && gameStatus === "questioning")) // 推理中の場合
+
+    if (isAiThinking && !aiThinkingStartTime) {
+      // AI探偵が考え始めた時刻を記録
+      setAiThinkingStartTime(Date.now())
+    } else if (!isAiThinking) {
+      setAiThinkingStartTime(null)
+    }
+  }, [isAiGame, questions, questionsCount, maxQuestions, gameStatus, aiThinkingStartTime])
+
+  // 1秒ごとに経過時間を更新
+  useEffect(() => {
+    if (!isAiGame || (Object.keys(questionStartTimes).length === 0 && !aiThinkingStartTime)) return
+
+    const interval = setInterval(() => {
+      setTick((prev) => prev + 1)
+    }, 1000)
+
+    return () => clearInterval(interval)
+  }, [isAiGame, questionStartTimes, aiThinkingStartTime])
 
   const handleAskQuestion = (e: React.FormEvent) => {
     e.preventDefault()
@@ -166,11 +237,41 @@ export function QuestionChat({
                     </div>
                   ) : (
                     <div className="pl-4 text-gray-500 text-sm">
-                      回答待ち...
+                      {isAiGame && questionStartTimes[q.id] ? (
+                        <>
+                          AIが解答を準備中…（
+                          {Math.floor((Date.now() - questionStartTimes[q.id]) / 1000)}
+                          秒経過）
+                        </>
+                      ) : (
+                        "回答待ち..."
+                      )}
                     </div>
                   )}
                 </div>
               ))}
+
+              {/* AI探偵が考え中の表示 */}
+              {isAiGame && aiThinkingStartTime && (
+                <div className="bg-blue-50 rounded-lg p-3 border border-blue-200">
+                  <div className="text-blue-700 text-sm">
+                    {questionsCount >= maxQuestions ? (
+                      <>
+                        AIが推理中…（
+                        {Math.floor((Date.now() - aiThinkingStartTime) / 1000)}
+                        秒経過）
+                      </>
+                    ) : (
+                      <>
+                        AIが質問を考え中…（
+                        {Math.floor((Date.now() - aiThinkingStartTime) / 1000)}
+                        秒経過）
+                      </>
+                    )}
+                  </div>
+                </div>
+              )}
+
               {/* 自動スクロール用の要素 */}
               <div ref={bottomRef} />
             </div>
