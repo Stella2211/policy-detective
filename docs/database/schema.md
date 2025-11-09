@@ -190,6 +190,30 @@ Discord Webhook経由の管理画面認証コードを管理します。
 
 ---
 
+### settings（設定）
+
+アプリケーションのグローバル設定を管理します。
+
+#### カラム
+
+| カラム名 | 型 | 制約 | 説明 |
+|---------|-----|------|------|
+| key | TEXT | PRIMARY KEY | 設定キー（例: `card_frame_image_key`） |
+| value | TEXT | NULLABLE | 設定値 |
+| updatedAt | TIMESTAMP | NOT NULL, DEFAULT (unixepoch()) | 更新日時 |
+
+#### 使用例
+
+- **カード枠画像**: `card_frame_image_key` - カードの枠画像のR2ファイルキーを保存
+  - フロントエンドはこの設定を取得して、カードの背景画像として表示
+
+#### 注意事項
+
+- 設定の取得は認証不要（`GET /settings/:key`）
+- 設定の更新は管理者権限が必要（`PUT /admin/settings/:key`、JWT認証）
+
+---
+
 ## ER図
 
 ```

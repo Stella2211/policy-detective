@@ -125,3 +125,15 @@ export const chatMessages = sqliteTable("chat_messages", {
     .notNull()
     .default(sql`(unixepoch())`),
 })
+
+/**
+ * 設定テーブル
+ * アプリケーションのグローバル設定を管理
+ */
+export const settings = sqliteTable("settings", {
+  key: text("key").primaryKey(), // 設定キー（例: card_frame_image_key）
+  value: text("value"), // 設定値（JSON文字列も可）
+  updatedAt: integer("updated_at", { mode: "timestamp" })
+    .notNull()
+    .default(sql`(unixepoch())`),
+})

@@ -36,6 +36,10 @@ import { requestAuthCode } from "@/auth/request-code"
 import { verifyAuthCode } from "@/auth/verify-code"
 import { verifyToken } from "@/auth/verify-token"
 
+// Settings routes
+import { getSetting } from "@/settings/get-setting"
+import { updateSetting } from "@/settings/update-setting"
+
 // Admin routes
 import { createLog } from "@/admin/logs/create-log"
 import { getLogs } from "@/admin/logs/get-logs"
@@ -77,6 +81,8 @@ const routes = app
   .post("/auth/request-code", ...requestAuthCode)
   .post("/auth/verify-code", ...verifyAuthCode)
   .post("/auth/verify-token", ...verifyToken)
+  // Settings endpoints
+  .get("/settings/:key", ...getSetting)
   // Admin endpoints (JWT認証で保護)
   .post("/admin/auth/cleanup-codes", ...cleanupAuthCodes)
   .get("/admin/stats", ...getStats)
@@ -91,6 +97,7 @@ const routes = app
   .delete("/admin/cards/:id", ...deleteCard)
   .post("/admin/cards/bulk-delete", ...bulkDeleteCards)
   .post("/admin/cards/bulk-upsert", ...bulkUpsertCards)
+  .put("/admin/settings/:key", ...updateSetting)
   // WebSocket endpoints
   .get("/ws/:roomId", ...connectGameRoom)
   .get("/ws/matchmaking/queue", ...connectMatchmakingQueue)

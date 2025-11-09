@@ -4,6 +4,7 @@ import { Badge } from "../ui/badge"
 import { Button } from "../ui/button"
 import type { QuestionInfo } from "../../types/websocket"
 import type { CardData } from "./CardGrid"
+import { PolicyCard } from "./PolicyCard"
 
 export interface GameResultProps {
   result: "detective_win" | "politician_win"
@@ -12,6 +13,7 @@ export interface GameResultProps {
   questions: QuestionInfo[]
   onClose?: () => void
   onReturnToRoomList?: () => void
+  frameImageUrl?: string | null
 }
 
 const answerLabels = {
@@ -35,6 +37,7 @@ export function GameResult({
   questions,
   onClose,
   onReturnToRoomList,
+  frameImageUrl,
 }: GameResultProps) {
   const isCorrect = selectedCard?.id === guessedCard?.id
 
@@ -72,27 +75,13 @@ export function GameResult({
                 <h3 className="text-gray-900 font-semibold">正解のカード</h3>
               </div>
               {selectedCard ? (
-                <Card className="bg-white border-green-600">
-                  {selectedCard.imageUrl && (
-                    <div className="aspect-video w-full overflow-hidden rounded-t-lg bg-gray-100">
-                      <img
-                        src={selectedCard.imageUrl}
-                        alt={selectedCard.title}
-                        className="w-full h-full object-cover"
-                      />
-                    </div>
-                  )}
-                  <CardHeader className="pb-2">
-                    <CardTitle className="text-gray-900 text-lg">
-                      {selectedCard.title}
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    <p className="text-gray-600 text-sm">
-                      {selectedCard.description}
-                    </p>
-                  </CardContent>
-                </Card>
+                <PolicyCard
+                  title={selectedCard.title}
+                  description={selectedCard.description}
+                  imageUrl={selectedCard.imageUrl}
+                  frameImageUrl={frameImageUrl}
+                  ringColor="green"
+                />
               ) : (
                 <div className="text-gray-600">カード情報がありません</div>
               )}
@@ -111,33 +100,13 @@ export function GameResult({
                     推理したカード
                   </h3>
                 </div>
-                <Card
-                  className={
-                    isCorrect
-                      ? "bg-white border-blue-600"
-                      : "bg-white border-red-600"
-                  }
-                >
-                  {guessedCard.imageUrl && (
-                    <div className="aspect-video w-full overflow-hidden rounded-t-lg bg-gray-100">
-                      <img
-                        src={guessedCard.imageUrl}
-                        alt={guessedCard.title}
-                        className="w-full h-full object-cover"
-                      />
-                    </div>
-                  )}
-                  <CardHeader className="pb-2">
-                    <CardTitle className="text-gray-900 text-lg">
-                      {guessedCard.title}
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    <p className="text-gray-600 text-sm">
-                      {guessedCard.description}
-                    </p>
-                  </CardContent>
-                </Card>
+                <PolicyCard
+                  title={guessedCard.title}
+                  description={guessedCard.description}
+                  imageUrl={guessedCard.imageUrl}
+                  frameImageUrl={frameImageUrl}
+                  ringColor={isCorrect ? "blue" : "red"}
+                />
               </div>
             )}
           </div>

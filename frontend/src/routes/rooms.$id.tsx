@@ -3,6 +3,7 @@ import { useSuspenseQuery } from "@tanstack/react-query"
 import { useEffect, useState } from "react"
 import { ArrowLeft } from "lucide-react"
 import { client } from "../lib/client"
+import { IMAGES_BASE_URL } from "../config/constants"
 import { Button } from "../components/ui/button"
 import { GamePlay } from "../components/game/GamePlay"
 import { MatchingScreen } from "../components/game/MatchingScreen"
@@ -73,6 +74,22 @@ function RoomDetailPage() {
     retry: 1,
   })
 
+  // カード枠画像の設定を取得
+  const { data: frameImageSetting } = useSuspenseQuery({
+    queryKey: ["settings", "card_frame_image_key"],
+    async queryFn() {
+      const res = await client.settings[":key"].$get({
+        param: { key: "card_frame_image_key" },
+      })
+      if (!res.ok) {
+        return { key: "card_frame_image_key", value: null }
+      }
+      return await res.json()
+    },
+    // エラー時はnullを返す（枠画像の取得失敗はゲーム進行を妨げない）
+    retry: 1,
+  })
+
   // WebSocket接続
   const {
     isConnected,
@@ -133,15 +150,20 @@ function RoomDetailPage() {
   const isHost =
     players.find((p) => p.displayName === displayName)?.isHost || false
 
+  // カード枠画像のURLを生成
+  const frameImageUrl = frameImageSetting?.value
+    ? `${IMAGES_BASE_URL}/${frameImageSetting.value}`
+    : null
+
   return (
     <div className="min-h-screen bg-white">
-      <div className="max-w-7xl mx-auto px-4 py-8">
+      <div className="mx-auto px-4 py-3">
         {/* ヘッダー */}
-        <div className="mb-6">
+        <div className="mb-3">
           <Button
             variant="ghost"
             onClick={handleReturnToHome}
-            className="mb-4 text-gray-600 hover:text-gray-900"
+            className="mb-2 text-gray-600 hover:text-gray-900"
           >
             <ArrowLeft className="w-4 h-4 mr-2" />
             トップに戻る
@@ -176,6 +198,7 @@ function RoomDetailPage() {
             cards={room.cards}
             isPolitician={myRole === "politician"}
             onSelectCard={selectCard}
+            frameImageUrl={frameImageUrl}
           />
         )}
 
@@ -199,6 +222,7 @@ function RoomDetailPage() {
             sendChatMessage={sendChatMessage}
             disconnect={disconnect}
             isAiGame={room.isAiGame}
+            frameImageUrl={frameImageUrl}
           />
         )}
       </div>

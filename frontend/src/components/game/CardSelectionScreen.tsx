@@ -8,6 +8,7 @@ import {
   CardHeader,
   CardTitle,
 } from "../ui/card"
+import { CardGrid } from "./CardGrid"
 
 export interface CardInfo {
   id: number
@@ -20,12 +21,14 @@ interface CardSelectionScreenProps {
   cards: CardInfo[]
   isPolitician: boolean
   onSelectCard: (cardId: number) => void
+  frameImageUrl?: string | null
 }
 
 export function CardSelectionScreen({
   cards,
   isPolitician,
   onSelectCard,
+  frameImageUrl,
 }: CardSelectionScreenProps) {
   const [selectedCardId, setSelectedCardId] = useState<number | null>(null)
   const [isConfirming, setIsConfirming] = useState(false)
@@ -35,6 +38,10 @@ export function CardSelectionScreen({
       setIsConfirming(true)
       onSelectCard(selectedCardId)
     }
+  }
+
+  const handleCardClick = (cardId: number) => {
+    setSelectedCardId(cardId)
   }
 
   // 政治家以外は待機画面を表示
@@ -66,44 +73,16 @@ export function CardSelectionScreen({
         </CardHeader>
       </Card>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-        {cards.map((card) => {
-          const isSelected = selectedCardId === card.id
-
-          return (
-            <Card
-              key={card.id}
-              className={`cursor-pointer transition-all ${
-                isSelected
-                  ? "ring-2 ring-blue-600 shadow-lg"
-                  : "hover:shadow-md hover:scale-105"
-              }`}
-              onClick={() => setSelectedCardId(card.id)}
-            >
-              {card.imageUrl && (
-                <div className="relative aspect-video w-full overflow-hidden rounded-t-lg">
-                  <img
-                    src={card.imageUrl}
-                    alt={card.title}
-                    className="object-cover w-full h-full"
-                  />
-                  {isSelected && (
-                    <div className="absolute top-2 right-2 bg-blue-600 text-white rounded-full p-1">
-                      <Check className="w-5 h-5" />
-                    </div>
-                  )}
-                </div>
-              )}
-              <CardHeader>
-                <CardTitle className="text-lg">{card.title}</CardTitle>
-                <CardDescription className="line-clamp-2">
-                  {card.description}
-                </CardDescription>
-              </CardHeader>
-            </Card>
-          )
-        })}
-      </div>
+      <CardGrid
+        cards={cards}
+        selectedCardId={selectedCardId ?? undefined}
+        onCardClick={handleCardClick}
+        isClickable={true}
+        myRole="politician"
+        gameStatus="card_selecting"
+        frameImageUrl={frameImageUrl}
+        columns={{ base: 4, sm: 3, lg: 4 }}
+      />
 
       {selectedCardId !== null && (
         <Card className="sticky bottom-4 border-blue-600 bg-blue-50">

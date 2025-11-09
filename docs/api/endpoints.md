@@ -615,6 +615,70 @@ JWTトークンを検証します（未保護）。
 
 ---
 
+## 設定API
+
+アプリケーションのグローバル設定を管理します。
+
+### GET /settings/:key
+設定値を取得します（認証不要）。
+
+**パラメータ**:
+- `key`: 設定キー（例: `card_frame_image_key`）
+
+**レスポンス**:
+```json
+{
+  "key": "card_frame_image_key",
+  "value": "frames/frame001.png"
+}
+```
+
+**設定が存在しない場合**:
+```json
+{
+  "key": "card_frame_image_key",
+  "value": null
+}
+```
+
+**実装ファイル**: `backend/src/routes/settings/get-setting.ts`
+
+### PUT /admin/settings/:key
+設定値を更新します（認証必要）。
+
+**パラメータ**:
+- `key`: 設定キー（例: `card_frame_image_key`）
+
+**リクエストボディ**:
+```json
+{
+  "value": "frames/frame001.png"
+}
+```
+
+**設定を削除する場合**:
+```json
+{
+  "value": null
+}
+```
+
+**レスポンス**:
+```json
+{
+  "key": "card_frame_image_key",
+  "value": "frames/frame001.png"
+}
+```
+
+**実装ファイル**: `backend/src/routes/settings/update-setting.ts`
+
+**使用例**:
+- **カード枠画像**: 管理画面からカード枠画像をアップロードすると、`card_frame_image_key`に画像キーが保存されます
+- フロントエンドは`GET /settings/card_frame_image_key`で設定を取得し、カードの背景画像として表示します
+
+---
+
 ## エラーレスポンス
 
 ### 400 Bad Request
@@ -666,6 +730,7 @@ JWTトークンを検証します（未保護）。
 - `rooms/` - ルーム管理
 - `admin/` - 管理画面API
 - `auth/` - 認証API
+- `settings/` - 設定API
 - `websocket/` - WebSocket接続
 
 詳細は [実装パターン集](../guides/implementation-patterns.md) を参照してください。

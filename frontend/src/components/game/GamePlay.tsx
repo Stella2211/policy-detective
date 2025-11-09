@@ -36,6 +36,7 @@ export interface GamePlayProps {
   sendChatMessage: (message: string) => void
   disconnect: () => void
   isAiGame: boolean
+  frameImageUrl?: string | null
 }
 
 export function GamePlay({
@@ -56,6 +57,7 @@ export function GamePlay({
   sendChatMessage,
   disconnect,
   isAiGame,
+  frameImageUrl,
 }: GamePlayProps) {
   const navigate = useNavigate()
 
@@ -131,7 +133,7 @@ export function GamePlay({
 
         {/* メインコンテンツ */}
         <div className="flex-1 overflow-hidden">
-          <div className="h-full max-w-[1920px] mx-auto px-4 py-6">
+          <div className="h-full mx-auto px-4 py-6">
             {/* PC: 左右レイアウト、スマホ: 上下レイアウト */}
             <div className="h-full flex flex-col lg:flex-row gap-6">
               {/* 左側（PC）/ 下側（スマホ）: 質問・回答とチャット */}
@@ -193,6 +195,7 @@ export function GamePlay({
                       gameStatus={gameState?.status}
                       flaggedCardIds={flaggedCardIds}
                       onToggleFlag={handleToggleFlag}
+                      frameImageUrl={frameImageUrl}
                     />
                   </CardContent>
                 </Card>
@@ -239,6 +242,7 @@ export function GamePlay({
             questions={gameState.questions}
             onClose={handleCloseResult}
             onReturnToRoomList={handleReturnToRoomList}
+            frameImageUrl={frameImageUrl}
           />
         )}
 

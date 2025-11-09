@@ -166,6 +166,57 @@ await db.delete(schema.cards).where(inArray(schema.cards.id, ids))
 - テストしやすい純粋関数に
 - 型ガードも分離（`admin/src/lib/type-guards.ts`）
 
+### カードUI実装（CardGrid）
+
+**ファイル**:
+- `frontend/src/components/game/CardGrid.tsx` - カード表示コンポーネント
+- `frontend/src/components/game/CardSelectionScreen.tsx` - カード選択画面
+- `frontend/src/routes/rooms.$id.tsx` - カード枠画像設定の取得と渡し
+
+**ポイント**:
+- **CardGridコンポーネント**で統一的なカード表示を実現
+- 背景画像（`frameImageUrl`）を使用したカードデザイン
+- カードのアスペクト比は背景画像に合わせて2:3
+- タイトル（上部）、メイン画像（中央）、説明（下部）の縦配置
+- 説明部分の背景は薄い青色（`bg-blue-50/95`）
+- グリッド列数は画面幅に応じて調整（2列 → 3列 → 4列）
+
+**背景画像の取得と渡し方**:
+```typescript
+// frontend/src/routes/rooms.$id.tsx
+const { data: frameImageSetting } = useSuspenseQuery({
+  queryKey: ["settings", "card_frame_image_key"],
+  async queryFn() {
+    const res = await client.settings[":key"].$get({
+      param: { key: "card_frame_image_key" },
+    })
+    // ...
+  },
+})
+
+const frameImageUrl = frameImageSetting?.value
+  ? `${IMAGES_BASE_URL}/${frameImageSetting.value}`
+  : null
+```
+
+**CardGridの使用例**:
+```typescript
+<CardGrid
+  cards={cards}
+  selectedCardId={selectedCardId}
+  onCardClick={handleCardClick}
+  isClickable={true}
+  myRole="politician"
+  gameStatus="card_selecting"
+  frameImageUrl={frameImageUrl}  // 背景画像URLを渡す
+/>
+```
+
+**重要な注意点**:
+- すべてのカード表示は`CardGrid`コンポーネントを使用（カード選択画面、ゲームプレイ画面）
+- `frameImageUrl`が`null`の場合は、グラデーション背景がフォールバックとして表示される
+- カードの角丸は背景画像のデザインに応じて調整可能（現在は`rounded-[10px]`）
+
 ---
 
 ## 6. 画像アップロード実装
@@ -210,6 +261,26 @@ await db.delete(schema.cards).where(inArray(schema.cards.id, ids))
   - localStorageからトークンを取得
   - `Authorization: Bearer <token>`ヘッダーを自動追加
   - エラーハンドリングを含む
+
+### カード枠画像の設定
+
+カード枠画像は、設定APIを通じて管理されます。
+
+**ファイル**:
+- `admin/src/components/cards/CardFrameSettings.tsx` - カード枠画像設定UI
+- `backend/src/routes/settings/get-setting.ts` - 設定取得
+- `backend/src/routes/settings/update-setting.ts` - 設定更新
+
+**実装フロー**:
+1. 管理画面で枠画像をアップロード（`uploadImage()`を使用）
+2. 画像キーを取得し、`PUT /admin/settings/card_frame_image_key`で設定に保存
+3. フロントエンドは`GET /settings/card_frame_image_key`で設定を取得
+4. 画像キーから完全なURLを生成し、カードの背景画像として表示
+
+**注意事項**:
+- 設定の取得は認証不要（公開アクセス）
+- 設定の更新は管理者権限が必要（JWT認証）
+- 枠画像が設定されていない場合、カードは枠なしで表示されます
 
 ---
 

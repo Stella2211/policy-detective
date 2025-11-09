@@ -9,6 +9,8 @@ import { useCardMutations } from "../hooks/useCardMutations"
 import { CardFormDialog } from "../components/cards/CardFormDialog"
 import { CardGrid } from "../components/cards/CardGrid"
 import { BulkUploadDialog } from "../components/cards/BulkUploadDialog"
+import { CardFrameSettings } from "../components/cards/CardFrameSettings"
+import { IMAGES_BASE_URL } from "../config/constants"
 
 export const Route = createFileRoute("/cards")({ component: CardsPage })
 
@@ -39,6 +41,21 @@ function CardsPage() {
       return await res.json()
     },
   })
+
+  const { data: frameImageSetting } = useSuspenseQuery({
+    queryKey: ["settings", "card_frame_image_key"],
+    async queryFn() {
+      const res = await client.settings[":key"].$get({
+        param: { key: "card_frame_image_key" },
+      })
+      if (!res.ok) throw new Error("Failed to fetch frame image setting")
+      return await res.json()
+    },
+  })
+
+  const frameImageUrl = frameImageSetting?.value
+    ? `${IMAGES_BASE_URL}/${frameImageSetting.value}`
+    : null
 
   const { createMutation, updateMutation, deleteMutation, bulkDeleteMutation } =
     useCardMutations()
@@ -102,7 +119,7 @@ function CardsPage() {
   return (
     <div className="min-h-screen bg-gray-50 p-8">
       <div className="max-w-7xl mx-auto">
-        <div className="flex items-center justify-between mb-8">
+        <div className="flex items-center justify-between mb-6">
           <h1 className="text-3xl font-bold text-gray-900">カード管理</h1>
           <div className="flex gap-2">
             {isSelectionMode ? (
@@ -150,6 +167,15 @@ function CardsPage() {
           </div>
         </div>
 
+        <CardFrameSettings
+          frameImageKey={frameImageSetting.value}
+          onUpdate={() => {
+            queryClient.invalidateQueries({
+              queryKey: ["settings", "card_frame_image_key"],
+            })
+          }}
+        />
+
         <CardGrid
           cards={cards}
           onEdit={(card) => {
@@ -159,6 +185,7 @@ function CardsPage() {
           isDeleting={deleteMutation.isPending}
           selectedIds={isSelectionMode ? selectedIds : undefined}
           onSelectionChange={isSelectionMode ? setSelectedIds : undefined}
+          frameImageUrl={frameImageUrl}
         />
 
         <CardFormDialog

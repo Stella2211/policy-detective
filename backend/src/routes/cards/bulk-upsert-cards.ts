@@ -17,8 +17,8 @@ export const bulkUpsertCards = factory.createHandlers(
     const { cards } = c.req.valid("json")
 
     const results = {
-      created: [] as typeof schema.cards.$inferSelect[],
-      updated: [] as typeof schema.cards.$inferSelect[],
+      created: [] as (typeof schema.cards.$inferSelect)[],
+      updated: [] as (typeof schema.cards.$inferSelect)[],
     }
 
     // 各カードに対してupsert処理を実行

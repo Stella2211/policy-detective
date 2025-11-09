@@ -1,13 +1,6 @@
 import { Star } from "lucide-react"
 import { cn } from "../../lib/utils"
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "../ui/card"
-import { Badge } from "../ui/badge"
+import { PolicyCard } from "./PolicyCard"
 
 export interface CardData {
   id: number
@@ -31,6 +24,12 @@ export interface CardGridProps {
     | "matching_failed"
   flaggedCardIds?: Set<number>
   onToggleFlag?: (cardId: number) => void
+  frameImageUrl?: string | null
+  columns?: {
+    base?: number // モバイル（デフォルト: 2）
+    sm?: number // タブレット（デフォルト: 2）
+    lg?: number // PC（デフォルト: 3）
+  }
 }
 
 export function CardGrid({
@@ -43,6 +42,8 @@ export function CardGrid({
   gameStatus,
   flaggedCardIds = new Set(),
   onToggleFlag,
+  frameImageUrl,
+  columns = { base: 2, sm: 2, lg: 3 },
 }: CardGridProps) {
   const handleCardClick = (cardId: number) => {
     if (isClickable && onCardClick) {
@@ -55,8 +56,16 @@ export function CardGrid({
     onToggleFlag?.(cardId)
   }
 
+  // 列数に応じたTailwindクラスを生成
+  const getGridColsClass = () => {
+    const baseClass = `grid-cols-${columns.base || 2}`
+    const smClass = `sm:grid-cols-${columns.sm || 2}`
+    const lgClass = `lg:grid-cols-${columns.lg || 3}`
+    return `grid ${baseClass} ${smClass} ${lgClass} gap-4 max-w-[1280px] mx-auto`
+  }
+
   return (
-    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
+    <div className={getGridColsClass()}>
       {cards.map((card) => {
         const isSelected = selectedCardId === card.id
         const isGuessed = guessedCardId === card.id
@@ -67,22 +76,34 @@ export function CardGrid({
             (myRole === "detective" && gameStatus === "questioning"))
         const canFlag = myRole === "detective" && gameStatus === "questioning"
 
+        const getBadge = () => {
+          if (gameStatus === "finished" && isSelected) {
+            return { text: "正解", variant: "green" as const }
+          }
+          if (gameStatus === "finished" && isGuessed && !isSelected) {
+            return { text: "推理", variant: "red" as const }
+          }
+          return null
+        }
+
+        const getRingColor = () => {
+          if (gameStatus === "finished" && isSelected) return "green"
+          if (gameStatus === "finished" && isGuessed && !isSelected)
+            return "red"
+          return null
+        }
+
         return (
-          <Card
+          <button
+            type="button"
             key={card.id}
             className={cn(
-              "transition-all duration-200 border-gray-200 relative bg-white",
-              showClickable &&
-                "cursor-pointer hover:border-blue-500 hover:shadow-lg hover:shadow-blue-500/20 hover:scale-105 active:scale-95",
-              isSelected &&
-                gameStatus === "finished" &&
-                "border-green-600 bg-green-100 shadow-lg shadow-green-600/20",
-              isGuessed &&
-                gameStatus === "finished" &&
-                !isSelected &&
-                "border-red-600 bg-red-100 shadow-lg shadow-red-600/20",
+              "relative w-full text-left transition-all duration-200",
+              showClickable && "cursor-pointer hover:scale-105 active:scale-95",
+              !showClickable && "cursor-default",
             )}
             onClick={() => handleCardClick(card.id)}
+            disabled={!showClickable}
           >
             {/* フラグアイコン（探偵用） */}
             {canFlag && onToggleFlag && (
@@ -90,11 +111,11 @@ export function CardGrid({
                 type="button"
                 onClick={(e) => handleToggleFlag(e, card.id)}
                 className={cn(
-                  "absolute top-2 right-2 z-10 p-1.5 rounded-full transition-all duration-200",
-                  "hover:bg-gray-100 active:scale-90",
+                  "absolute top-6 right-6 z-10 p-1.5 rounded-full transition-all duration-200",
+                  "hover:bg-white/50 active:scale-90",
                   isFlagged
                     ? "text-yellow-500 hover:text-yellow-600"
-                    : "text-gray-300 hover:text-gray-400",
+                    : "text-white/60 hover:text-white/80",
                 )}
                 aria-label={isFlagged ? "フラグを外す" : "フラグを立てる"}
               >
@@ -107,38 +128,15 @@ export function CardGrid({
               </button>
             )}
 
-            {card.imageUrl && (
-              <div className="aspect-video w-full overflow-hidden rounded-t-lg bg-gray-100">
-                <img
-                  src={card.imageUrl}
-                  alt={card.title}
-                  className="w-full h-full object-cover"
-                />
-              </div>
-            )}
-            <CardHeader className="pb-3">
-              <div className="flex items-start justify-between gap-2">
-                <CardTitle className="text-gray-900 text-base leading-tight">
-                  {card.title}
-                </CardTitle>
-                {gameStatus === "finished" && isSelected && (
-                  <Badge className="bg-green-100 text-green-700 border-green-300 shrink-0">
-                    正解
-                  </Badge>
-                )}
-                {gameStatus === "finished" && isGuessed && !isSelected && (
-                  <Badge className="bg-red-100 text-red-700 border-red-300 shrink-0">
-                    推理
-                  </Badge>
-                )}
-              </div>
-            </CardHeader>
-            <CardContent>
-              <CardDescription className="text-gray-600 text-sm">
-                {card.description}
-              </CardDescription>
-            </CardContent>
-          </Card>
+            <PolicyCard
+              title={card.title}
+              description={card.description}
+              imageUrl={card.imageUrl}
+              frameImageUrl={frameImageUrl}
+              ringColor={getRingColor()}
+              badge={getBadge()}
+            />
+          </button>
         )
       })}
     </div>
