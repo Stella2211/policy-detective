@@ -1,10 +1,10 @@
-import { useState, useRef, useEffect } from "react"
 import { Send } from "lucide-react"
+import { useEffect, useRef, useState } from "react"
+import type { GameState, QuestionInfo } from "../../types/websocket"
+import { Badge } from "../ui/badge"
+import { Button } from "../ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "../ui/card"
 import { Input } from "../ui/input"
-import { Button } from "../ui/button"
-import { Badge } from "../ui/badge"
-import type { QuestionInfo, GameState } from "../../types/websocket"
 
 export interface QuestionChatProps {
   questions: QuestionInfo[]
@@ -53,7 +53,7 @@ export function QuestionChat({
     if (bottomRef.current) {
       bottomRef.current.scrollIntoView({ behavior: "smooth" })
     }
-  }, [questions])
+  }, [])
 
   const handleAskQuestion = (e: React.FormEvent) => {
     e.preventDefault()
@@ -80,7 +80,7 @@ export function QuestionChat({
 
   return (
     <Card className="bg-white border-gray-200 shadow-md flex flex-col h-full">
-      <CardHeader className="flex-shrink-0">
+      <CardHeader className="shrink-0">
         <div className="flex items-center justify-between">
           <CardTitle className="text-gray-900 text-xl">質問・回答</CardTitle>
           <Badge
@@ -178,10 +178,7 @@ export function QuestionChat({
         </div>
 
         {canAskQuestion && (
-          <form
-            onSubmit={handleAskQuestion}
-            className="flex gap-2 flex-shrink-0"
-          >
+          <form onSubmit={handleAskQuestion} className="flex gap-2 shrink-0">
             <Input
               value={questionText}
               onChange={(e) => setQuestionText(e.target.value)}
@@ -202,7 +199,7 @@ export function QuestionChat({
         {!canAskQuestion &&
           myRole === "detective" &&
           gameStatus === "questioning" && (
-            <div className="text-center text-gray-600 text-sm flex-shrink-0">
+            <div className="text-center text-gray-600 text-sm shrink-0">
               質問の上限に達しました
             </div>
           )}

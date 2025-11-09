@@ -1,18 +1,19 @@
-import { useCallback, useState } from "react"
 import { useNavigate } from "@tanstack/react-router"
-import { CardGrid, type CardData } from "./CardGrid"
-import { QuestionChat } from "./QuestionChat"
-import { GameChat, type ChatMessageInfo } from "./GameChat"
-import { QuestionDialog } from "./QuestionDialog"
-import { PlayerList } from "./PlayerList"
-import { GameResult } from "./GameResult"
-import { GameHeader } from "./GameHeader"
-import { CardSelectionDialog } from "./CardSelectionDialog"
-import { GuessDialog } from "./GuessDialog"
-import { Card, CardContent, CardHeader, CardTitle } from "../ui/card"
+import { useCallback } from "react"
+import { useCardFlags } from "../../hooks/useCardFlags"
 import { useGameDialogs } from "../../hooks/useGameDialogs"
 import { usePoliticianQuestion } from "../../hooks/usePoliticianQuestion"
-import type { PlayerInfo, GameState, PlayerRole } from "../../types/websocket"
+import type { GameState, PlayerInfo, PlayerRole } from "../../types/websocket"
+import { Card, CardContent, CardHeader, CardTitle } from "../ui/card"
+import { type CardData, CardGrid } from "./CardGrid"
+import { CardSelectionDialog } from "./CardSelectionDialog"
+import { type ChatMessageInfo, GameChat } from "./GameChat"
+import { GameHeader } from "./GameHeader"
+import { GameResult } from "./GameResult"
+import { GuessDialog } from "./GuessDialog"
+import { PlayerList } from "./PlayerList"
+import { QuestionChat } from "./QuestionChat"
+import { QuestionDialog } from "./QuestionDialog"
 
 export interface GamePlayProps {
   roomId: string
@@ -40,7 +41,7 @@ export interface GamePlayProps {
 }
 
 export function GamePlay({
-  roomId: _roomId,
+  roomId,
   displayName: _displayName,
   cards,
   isConnected,
@@ -61,8 +62,8 @@ export function GamePlay({
 }: GamePlayProps) {
   const navigate = useNavigate()
 
-  // フラグ管理（探偵用ローカル状態）
-  const [flaggedCardIds, setFlaggedCardIds] = useState<Set<number>>(new Set())
+  // フラグ管理（探偵用ローカル状態、localStorage永続化対応）
+  const { flaggedCardIds, toggleFlag } = useCardFlags(roomId)
 
   // ダイアログ管理
   const {
@@ -101,19 +102,6 @@ export function GamePlay({
     disconnect()
     navigate({ to: "/" })
   }, [disconnect, navigate])
-
-  // フラグトグルハンドラー
-  const handleToggleFlag = useCallback((cardId: number) => {
-    setFlaggedCardIds((prev) => {
-      const newSet = new Set(prev)
-      if (newSet.has(cardId)) {
-        newSet.delete(cardId)
-      } else {
-        newSet.add(cardId)
-      }
-      return newSet
-    })
-  }, [])
 
   // 質問ダイアログを閉じる（政治家用）
   const handleCloseQuestionDialog = useCallback(() => {
@@ -164,7 +152,7 @@ export function GamePlay({
                     )}
                   </div>
                   {!isAiGame && (
-                    <div className="flex-shrink-0 hidden lg:block">
+                    <div className="shrink-0 hidden lg:block">
                       <PlayerList players={players} myPlayerId={myPlayerId} />
                     </div>
                   )}
@@ -174,7 +162,7 @@ export function GamePlay({
               {/* 右側（PC）/ 上側（スマホ）: カード一覧 */}
               <div className="flex-1 min-h-0 order-1 lg:order-2">
                 <Card className="bg-white border-gray-200 shadow-md h-full flex flex-col">
-                  <CardHeader className="flex-shrink-0">
+                  <CardHeader className="shrink-0">
                     <CardTitle className="text-gray-900 text-xl">
                       政策カード
                     </CardTitle>
@@ -194,7 +182,7 @@ export function GamePlay({
                       myRole={myRole}
                       gameStatus={gameState?.status}
                       flaggedCardIds={flaggedCardIds}
-                      onToggleFlag={handleToggleFlag}
+                      onToggleFlag={toggleFlag}
                       frameImageUrl={frameImageUrl}
                     />
                   </CardContent>

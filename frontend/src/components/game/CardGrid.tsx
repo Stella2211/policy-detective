@@ -112,16 +112,17 @@ export function CardGrid({
                 onClick={(e) => handleToggleFlag(e, card.id)}
                 className={cn(
                   "absolute top-6 right-6 z-10 p-1.5 rounded-full transition-all duration-200",
-                  "hover:bg-white/50 active:scale-90",
+                  "bg-black/10 hover:bg-black/20 active:scale-90",
+                  "shadow-lg backdrop-blur-sm",
                   isFlagged
-                    ? "text-yellow-500 hover:text-yellow-600"
-                    : "text-white/60 hover:text-white/80",
+                    ? "text-yellow-400 hover:text-yellow-300"
+                    : "text-white hover:text-white/90",
                 )}
                 aria-label={isFlagged ? "フラグを外す" : "フラグを立てる"}
               >
                 <Star
                   className={cn(
-                    "w-5 h-5 transition-all duration-200",
+                    "w-6 h-6 transition-all duration-200 drop-shadow-md",
                     isFlagged && "fill-current",
                   )}
                 />

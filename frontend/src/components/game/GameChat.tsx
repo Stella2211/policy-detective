@@ -1,9 +1,9 @@
-import { useState, useRef, useEffect } from "react"
 import { Send } from "lucide-react"
+import { useEffect, useRef, useState } from "react"
+import type { GameState, PlayerRole } from "../../types/websocket"
+import { Button } from "../ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "../ui/card"
 import { Input } from "../ui/input"
-import { Button } from "../ui/button"
-import type { PlayerRole, GameState } from "../../types/websocket"
 
 export interface ChatMessageInfo {
   id: number
@@ -46,7 +46,7 @@ export function GameChat({
         bottom.scrollIntoView({ behavior: "smooth" })
       }
     }
-  }, [messages])
+  }, [])
 
   const handleSendMessage = (e: React.FormEvent) => {
     e.preventDefault()
@@ -61,7 +61,7 @@ export function GameChat({
 
   return (
     <Card className="bg-white border-gray-200 shadow-md flex flex-col h-full">
-      <CardHeader className="flex-shrink-0">
+      <CardHeader className="shrink-0">
         <CardTitle className="text-gray-900 text-xl">チャット</CardTitle>
       </CardHeader>
 
@@ -128,10 +128,7 @@ export function GameChat({
         </div>
 
         {canSendMessage && (
-          <form
-            onSubmit={handleSendMessage}
-            className="flex gap-2 flex-shrink-0"
-          >
+          <form onSubmit={handleSendMessage} className="flex gap-2 shrink-0">
             <Input
               value={messageText}
               onChange={(e) => setMessageText(e.target.value)}
@@ -152,7 +149,7 @@ export function GameChat({
         )}
 
         {!canSendMessage && (
-          <div className="text-center text-gray-600 text-sm flex-shrink-0">
+          <div className="text-center text-gray-600 text-sm shrink-0">
             ゲーム開始後にチャットできます
           </div>
         )}
