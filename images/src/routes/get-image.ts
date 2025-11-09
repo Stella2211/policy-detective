@@ -1,6 +1,7 @@
 import { zValidator } from "@hono/zod-validator"
 import { HTTPException } from "hono/http-exception"
 import { factory } from "../lib/factory"
+import { logError } from "../lib/logger"
 import { imageKeyParamSchema } from "../schemas/upload"
 
 /**
@@ -27,7 +28,7 @@ export const getImage = factory.createHandlers(
         headers,
       })
     } catch (error) {
-      console.error("Fetch error:", error)
+      logError(c.env, "GET /:key", error)
       if (error instanceof HTTPException) {
         throw error
       }

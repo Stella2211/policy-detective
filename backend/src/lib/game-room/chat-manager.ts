@@ -2,6 +2,7 @@ import type { ChatMessage } from "../../types/websocket"
 import type { GameRoomContext } from "./types"
 import { broadcast, sendError } from "./message-sender"
 import { createDb } from "../database"
+import { logError } from "../logger"
 import * as schema from "../../db/schema"
 import { sendChatMessageSchema } from "../../schemas/chat"
 
@@ -37,7 +38,11 @@ export async function handleChatMessage(
 
   // 役職が設定されているか確認
   if (!session.info.role) {
-    console.error("Player role not set for chat message", playerId)
+    logError(
+      ctx.env,
+      "handleChatMessage",
+      new Error(`Player role not set: ${playerId}`),
+    )
     sendError(session.socket, "役職が設定されていません")
     return
   }
@@ -73,7 +78,7 @@ export async function handleChatMessage(
       createdAt: result[0].createdAt,
     })
   } catch (error) {
-    console.error("Failed to save chat message:", error)
+    logError(ctx.env, "handleChatMessage (save to DB)", error)
     sendError(session.socket, "Failed to send message")
   }
 }
