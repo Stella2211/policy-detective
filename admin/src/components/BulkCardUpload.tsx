@@ -1,12 +1,11 @@
 import JSZip from "jszip"
 import { CheckCircle2, FileArchive, Loader2, XCircle } from "lucide-react"
 import { useCallback, useState } from "react"
-import { client } from "../lib/client"
+import { client, uploadImage } from "../lib/client"
 import { Button } from "./ui/button"
 import { Progress } from "./ui/progress"
 import { parseCSV } from "../lib/csv"
 import { createFileFromBlob } from "../lib/file-utils"
-import { getImagesBaseUrl } from "../lib/images"
 
 interface BulkCardUploadProps {
   onComplete: () => void
@@ -44,7 +43,6 @@ async function extractCardData(zip: JSZip): Promise<CardData[]> {
 async function uploadCard(
   zip: JSZip,
   card: CardData,
-  imagesBaseUrl: string,
 ): Promise<void> {
   let imageKey: string | undefined
 
@@ -61,20 +59,8 @@ async function uploadCard(
     const imageFileName = card.imagePath.split("/").pop() || "image.jpg"
     const imageFileObject = createFileFromBlob(imageBlob, imageFileName)
 
-    // 画像をアップロード
-    const formData = new FormData()
-    formData.append("file", imageFileObject)
-
-    const uploadResponse = await fetch(`${imagesBaseUrl}/upload`, {
-      method: "POST",
-      body: formData,
-    })
-
-    if (!uploadResponse.ok) {
-      throw new Error("画像のアップロードに失敗しました")
-    }
-
-    const uploadData = (await uploadResponse.json()) as { key: string }
+    // 画像をアップロード（認証トークン付き）
+    const uploadData = await uploadImage(imageFileObject)
     imageKey = uploadData.key
   }
 
@@ -117,7 +103,6 @@ export function BulkCardUpload({ onComplete }: BulkCardUploadProps) {
         }
 
         const uploadResults: UploadResult[] = []
-        const imagesBaseUrl = getImagesBaseUrl()
 
         for (let i = 0; i < cardsData.length; i++) {
           const card = cardsData[i]
@@ -125,7 +110,7 @@ export function BulkCardUpload({ onComplete }: BulkCardUploadProps) {
           setProgress(Math.round(((i + 1) / cardsData.length) * 100))
 
           try {
-            await uploadCard(zip, card, imagesBaseUrl)
+            await uploadCard(zip, card)
             uploadResults.push({
               success: true,
               title: card.title,

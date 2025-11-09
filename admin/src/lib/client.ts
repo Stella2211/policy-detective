@@ -1,12 +1,47 @@
 import { hc } from "hono/client"
 import type { AppType } from "../../../backend/src/index"
-import { BACKEND_URL, AUTH_TOKEN_KEY } from "../config/constants"
+import { BACKEND_URL, AUTH_TOKEN_KEY, IMAGES_BASE_URL } from "../config/constants"
 
 /**
  * JWTトークンを取得するヘルパー関数
  */
 function getAuthToken(): string | null {
   return localStorage.getItem(AUTH_TOKEN_KEY)
+}
+
+/**
+ * 画像をアップロードするヘルパー関数
+ * 認証トークンを自動的にAuthorizationヘッダーに追加する
+ */
+export async function uploadImage(file: File): Promise<{ key: string }> {
+  const formData = new FormData()
+  formData.append("file", file)
+
+  const headers: HeadersInit = {}
+  const token = getAuthToken()
+  if (token) {
+    headers.Authorization = `Bearer ${token}`
+  }
+
+  const response = await fetch(`${IMAGES_BASE_URL}/upload`, {
+    method: "POST",
+    headers,
+    body: formData,
+  })
+
+  if (!response.ok) {
+    const errorData: unknown = await response.json().catch(() => ({}))
+    const errorMessage =
+      typeof errorData === "object" &&
+      errorData !== null &&
+      "message" in errorData &&
+      typeof errorData.message === "string"
+        ? errorData.message
+        : "画像のアップロードに失敗しました"
+    throw new Error(errorMessage)
+  }
+
+  return (await response.json()) as { key: string }
 }
 
 /**

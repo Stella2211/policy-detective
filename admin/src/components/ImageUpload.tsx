@@ -1,9 +1,8 @@
 import { Upload, X, Loader2 } from "lucide-react"
 import { useCallback, useState } from "react"
 import { Button } from "./ui/button"
-import { getImagesBaseUrl } from "../lib/images"
 import { validateImageFile } from "../lib/validation"
-import { isErrorResponse, isUploadResponse } from "../lib/type-guards"
+import { uploadImage } from "../lib/client"
 
 interface ImageUploadProps {
   imageUrl?: string | null
@@ -20,33 +19,13 @@ export function ImageUpload({
   const [isUploading, setIsUploading] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  const uploadImage = async (file: File) => {
+  const handleUploadImage = async (file: File) => {
     setIsUploading(true)
     setError(null)
 
     try {
       validateImageFile(file)
-
-      const formData = new FormData()
-      formData.append("file", file)
-
-      const response = await fetch(`${getImagesBaseUrl()}/upload`, {
-        method: "POST",
-        body: formData,
-      })
-
-      if (!response.ok) {
-        const errorData: unknown = await response.json().catch(() => ({}))
-        const errorMessage = isErrorResponse(errorData)
-          ? errorData.message || errorData.error || "アップロードに失敗しました"
-          : "アップロードに失敗しました"
-        throw new Error(errorMessage)
-      }
-
-      const data: unknown = await response.json()
-      if (!isUploadResponse(data)) {
-        throw new Error("Invalid response format")
-      }
+      const data = await uploadImage(file)
       onUpload(data.key)
     } catch (err) {
       setError(
@@ -64,7 +43,7 @@ export function ImageUpload({
 
       const files = Array.from(e.dataTransfer.files)
       if (files.length > 0 && files[0]) {
-        uploadImage(files[0])
+        handleUploadImage(files[0])
       }
     },
     [onUpload],
@@ -84,7 +63,7 @@ export function ImageUpload({
     (e: React.ChangeEvent<HTMLInputElement>) => {
       const files = e.target.files
       if (files && files.length > 0 && files[0]) {
-        uploadImage(files[0])
+        handleUploadImage(files[0])
       }
     },
     [onUpload],
