@@ -1,15 +1,27 @@
 import { Link } from "@tanstack/react-router"
-
+import { Home, Menu, Trash2, X } from "lucide-react"
 import { useState } from "react"
-import { Home, Menu, X } from "lucide-react"
+import { clearAllLocalStorageData } from "../lib/localStorage"
 
 export default function Header() {
   const [isOpen, setIsOpen] = useState(false)
+
+  const handleClearData = () => {
+    if (
+      confirm(
+        "保存されているすべてのデータを削除しますか？\n\nこの操作は取り消せません。",
+      )
+    ) {
+      clearAllLocalStorageData()
+      alert("すべてのデータを削除しました。")
+    }
+  }
 
   return (
     <>
       <header className="p-4 flex items-center bg-white text-gray-900 shadow-md border-b border-gray-200">
         <button
+          type="button"
           onClick={() => setIsOpen(true)}
           className="p-2 hover:bg-gray-100 rounded-lg transition-colors"
           aria-label="Open menu"
@@ -31,6 +43,7 @@ export default function Header() {
         <div className="flex items-center justify-between p-4 border-b border-gray-200">
           <h2 className="text-xl font-bold">メニュー</h2>
           <button
+            type="button"
             onClick={() => setIsOpen(false)}
             className="p-2 hover:bg-gray-100 rounded-lg transition-colors"
             aria-label="Close menu"
@@ -53,6 +66,17 @@ export default function Header() {
             <span className="font-medium">ホーム</span>
           </Link>
         </nav>
+
+        <div className="p-4 border-t border-gray-200">
+          <button
+            type="button"
+            onClick={handleClearData}
+            className="w-full flex items-center justify-center gap-2 p-3 rounded-lg bg-red-50 text-red-600 hover:bg-red-100 transition-colors font-medium"
+          >
+            <Trash2 size={20} />
+            <span>保存データを削除</span>
+          </button>
+        </div>
       </aside>
     </>
   )

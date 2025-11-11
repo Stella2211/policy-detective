@@ -41,10 +41,7 @@ async function extractCardData(zip: JSZip): Promise<CardData[]> {
   throw new Error("ZIPファイルに cards.json または cards.csv が見つかりません")
 }
 
-async function uploadCardImage(
-  zip: JSZip,
-  imagePath: string,
-): Promise<string> {
+async function uploadCardImage(zip: JSZip, imagePath: string): Promise<string> {
   const imageFile = zip.file(imagePath)
   if (!imageFile) {
     throw new Error(`画像ファイルが見つかりません: ${imagePath}`)
@@ -102,10 +99,7 @@ export function BulkCardUpload({ onComplete }: BulkCardUploadProps) {
             try {
               imageKey = await uploadCardImage(zip, card.imagePath)
             } catch (err) {
-              console.error(
-                `画像アップロードエラー (${card.title}):`,
-                err,
-              )
+              console.error(`画像アップロードエラー (${card.title}):`, err)
               // 画像アップロードに失敗しても続行（imageKeyなしで登録）
             }
           }
