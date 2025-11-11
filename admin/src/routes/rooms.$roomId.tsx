@@ -20,6 +20,8 @@ import {
 import { ArrowLeft, Users, MessageSquare, Layers } from "lucide-react"
 import { Button } from "../components/ui/button"
 import { getStatusBadgeVariant, getStatusLabel } from "../lib/badge-helpers"
+import { PolicyCard } from "../components/cards/PolicyCard"
+import { IMAGES_BASE_URL } from "../config/constants"
 
 export const Route = createFileRoute("/rooms/$roomId")({
   component: RoomDetail,
@@ -49,6 +51,21 @@ function RoomDetail() {
       return await res.json()
     },
   })
+
+  const { data: frameImageSetting } = useQuery({
+    queryKey: ["settings", "card_frame_image_key"],
+    async queryFn() {
+      const res = await client.settings[":key"].$get({
+        param: { key: "card_frame_image_key" },
+      })
+      if (!res.ok) throw new Error("Failed to fetch frame image setting")
+      return await res.json()
+    },
+  })
+
+  const frameImageUrl = frameImageSetting?.value
+    ? `${IMAGES_BASE_URL}/${frameImageSetting.value}`
+    : null
 
   if (isLoading) {
     return (
@@ -258,39 +275,45 @@ function RoomDetail() {
                   カードが設定されていません
                 </p>
               ) : (
-                <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-                  {roomDetail.cards.map((card) => (
-                    <div
-                      key={card.id}
-                      className="border rounded-lg overflow-hidden hover:shadow-md transition-shadow"
-                    >
-                      {card.imageUrl && (
-                        <img
-                          src={card.imageUrl}
-                          alt={card.title}
-                          className="w-full h-48 object-cover"
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                  {roomDetail.cards.map((card) => {
+                    const isCorrectCard =
+                      roomDetail.gameState?.selectedCardId === card.id
+                    const isGuessedCard =
+                      roomDetail.gameState?.guessedCardId === card.id
+
+                    // バッジの設定
+                    let badge: {
+                      text: string
+                      variant: "green" | "red"
+                    } | null = null
+                    if (isCorrectCard) {
+                      badge = { text: "正解", variant: "green" }
+                    } else if (isGuessedCard) {
+                      badge = { text: "推理", variant: "red" }
+                    }
+
+                    // リングカラーの設定
+                    let ringColor: "green" | "blue" | "red" | null = null
+                    if (isCorrectCard) {
+                      ringColor = "green"
+                    } else if (isGuessedCard) {
+                      ringColor = "red"
+                    }
+
+                    return (
+                      <div key={card.id}>
+                        <PolicyCard
+                          title={card.title}
+                          description={card.description}
+                          imageUrl={card.imageUrl}
+                          frameImageUrl={frameImageUrl}
+                          badge={badge}
+                          ringColor={ringColor}
                         />
-                      )}
-                      <div className="p-3">
-                        <h3 className="font-medium text-sm mb-1">
-                          {card.title}
-                        </h3>
-                        <p className="text-xs text-gray-500 line-clamp-2">
-                          {card.description}
-                        </p>
-                        {roomDetail.gameState?.selectedCardId === card.id && (
-                          <Badge variant="default" className="mt-2">
-                            正解カード
-                          </Badge>
-                        )}
-                        {roomDetail.gameState?.guessedCardId === card.id && (
-                          <Badge variant="secondary" className="mt-2">
-                            推理カード
-                          </Badge>
-                        )}
                       </div>
-                    </div>
-                  ))}
+                    )
+                  })}
                 </div>
               )}
             </CardContent>

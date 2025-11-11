@@ -57,11 +57,42 @@ export function CardGrid({
   }
 
   // 列数に応じたTailwindクラスを生成
+  // Tailwindは動的なクラス名をサポートしないため、条件分岐で完全なクラス名を返す
   const getGridColsClass = () => {
-    const baseClass = `grid-cols-${columns.base || 2}`
-    const smClass = `sm:grid-cols-${columns.sm || 2}`
-    const lgClass = `lg:grid-cols-${columns.lg || 3}`
-    return `grid ${baseClass} ${smClass} ${lgClass} gap-4 max-w-[1280px] mx-auto`
+    const base = columns.base || 2
+    const sm = columns.sm || 2
+    const lg = columns.lg || 3
+
+    // ベースクラス
+    const baseClasses = {
+      1: "grid-cols-1",
+      2: "grid-cols-2",
+      3: "grid-cols-3",
+      4: "grid-cols-4",
+    }
+
+    // smクラス
+    const smClasses = {
+      1: "sm:grid-cols-1",
+      2: "sm:grid-cols-2",
+      3: "sm:grid-cols-3",
+      4: "sm:grid-cols-4",
+    }
+
+    // lgクラス
+    const lgClasses = {
+      1: "lg:grid-cols-1",
+      2: "lg:grid-cols-2",
+      3: "lg:grid-cols-3",
+      4: "lg:grid-cols-4",
+    }
+
+    return cn(
+      "grid gap-4 max-w-[1280px] mx-auto",
+      baseClasses[base as keyof typeof baseClasses] || "grid-cols-2",
+      smClasses[sm as keyof typeof smClasses] || "sm:grid-cols-2",
+      lgClasses[lg as keyof typeof lgClasses] || "lg:grid-cols-3",
+    )
   }
 
   return (
