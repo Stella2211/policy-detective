@@ -50,6 +50,19 @@ export async function handleStartMatchingEnd(
   ctx.gameState.status = "card_selecting"
   await ctx.persistGameState()
 
+  // DBのroomsテーブルを更新（ステータスを保存）
+  try {
+    const db = createDb(ctx.env.policy_detective_db)
+    await db
+      .update(schema.rooms)
+      .set({
+        status: "card_selecting",
+      })
+      .where(eq(schema.rooms.id, ctx.roomId))
+  } catch (error) {
+    console.error("Failed to update room status:", error)
+  }
+
   // 全員にマッチング終了を通知
   broadcast(ctx, {
     type: "matching_ended",
@@ -98,6 +111,19 @@ export async function handleCardSelected(
   ctx.gameState.selectedCardId = message.cardId
   ctx.gameState.status = "questioning"
   await ctx.persistGameState()
+
+  // DBのroomsテーブルを更新（ステータスを保存）
+  try {
+    const db = createDb(ctx.env.policy_detective_db)
+    await db
+      .update(schema.rooms)
+      .set({
+        status: "questioning",
+      })
+      .where(eq(schema.rooms.id, ctx.roomId))
+  } catch (error) {
+    console.error("Failed to update room status:", error)
+  }
 
   // 政治家にのみカードIDを通知（他のプレイヤーには通知しない）
   sendToPlayer(ctx, playerId, {
