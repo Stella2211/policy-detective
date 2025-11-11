@@ -20,6 +20,7 @@ interface CardData {
 interface UploadResult {
   success: boolean
   title: string
+  action?: "created" | "updated"
   error?: string
 }
 
@@ -40,39 +41,23 @@ async function extractCardData(zip: JSZip): Promise<CardData[]> {
   throw new Error("ZIPファイルに cards.json または cards.csv が見つかりません")
 }
 
-async function uploadCard(zip: JSZip, card: CardData): Promise<void> {
-  let imageKey: string | undefined
-
-  // 画像パスが指定されている場合のみ画像をアップロード
-  if (card.imagePath) {
-    // 画像ファイルを取得
-    const imageFile = zip.file(card.imagePath)
-    if (!imageFile) {
-      throw new Error(`画像ファイルが見つかりません: ${card.imagePath}`)
-    }
-
-    // 画像を Blob として取得
-    const imageBlob = await imageFile.async("blob")
-    const imageFileName = card.imagePath.split("/").pop() || "image.jpg"
-    const imageFileObject = createFileFromBlob(imageBlob, imageFileName)
-
-    // 画像をアップロード（認証トークン付き）
-    const uploadData = await uploadImage(imageFileObject)
-    imageKey = uploadData.key
+async function uploadCardImage(
+  zip: JSZip,
+  imagePath: string,
+): Promise<string> {
+  const imageFile = zip.file(imagePath)
+  if (!imageFile) {
+    throw new Error(`画像ファイルが見つかりません: ${imagePath}`)
   }
 
-  // カード情報を保存
-  const createResponse = await client.admin.cards.$post({
-    json: {
-      title: card.title,
-      description: card.description,
-      imageKey,
-    },
-  })
+  // 画像を Blob として取得
+  const imageBlob = await imageFile.async("blob")
+  const imageFileName = imagePath.split("/").pop() || "image.jpg"
+  const imageFileObject = createFileFromBlob(imageBlob, imageFileName)
 
-  if (!createResponse.ok) {
-    throw new Error("カードの作成に失敗しました")
-  }
+  // 画像をアップロード（認証トークン付き）
+  const uploadData = await uploadImage(imageFileObject)
+  return uploadData.key
 }
 
 export function BulkCardUpload({ onComplete }: BulkCardUploadProps) {
@@ -99,28 +84,67 @@ export function BulkCardUpload({ onComplete }: BulkCardUploadProps) {
           throw new Error("カードデータが空です")
         }
 
-        const uploadResults: UploadResult[] = []
+        // ステップ1: すべての画像をアップロード
+        setCurrentCard("画像をアップロード中...")
+        const cardsWithImageKeys: Array<{
+          title: string
+          description: string
+          imageKey?: string
+        }> = []
 
         for (let i = 0; i < cardsData.length; i++) {
           const card = cardsData[i]
-          setCurrentCard(card.title)
-          setProgress(Math.round(((i + 1) / cardsData.length) * 100))
+          setProgress(Math.round(((i + 1) / cardsData.length) * 50)) // 前半50%
 
-          try {
-            await uploadCard(zip, card)
-            uploadResults.push({
-              success: true,
-              title: card.title,
-            })
-          } catch (err) {
-            uploadResults.push({
-              success: false,
-              title: card.title,
-              error:
-                err instanceof Error ? err.message : "エラーが発生しました",
-            })
+          let imageKey: string | undefined
+
+          if (card.imagePath) {
+            try {
+              imageKey = await uploadCardImage(zip, card.imagePath)
+            } catch (err) {
+              console.error(
+                `画像アップロードエラー (${card.title}):`,
+                err,
+              )
+              // 画像アップロードに失敗しても続行（imageKeyなしで登録）
+            }
           }
+
+          cardsWithImageKeys.push({
+            title: card.title,
+            description: card.description,
+            imageKey,
+          })
         }
+
+        // ステップ2: 一括upsert API呼び出し
+        setCurrentCard("カードを一括登録中...")
+        setProgress(75)
+
+        const response = await client.admin.cards["bulk-upsert"].$post({
+          json: { cards: cardsWithImageKeys },
+        })
+
+        if (!response.ok) {
+          throw new Error("カードの一括登録に失敗しました")
+        }
+
+        const result = await response.json()
+
+        // ステップ3: 結果を表示
+        setProgress(100)
+        const uploadResults: UploadResult[] = [
+          ...result.created.map((card) => ({
+            success: true,
+            title: card.title,
+            action: "created" as const,
+          })),
+          ...result.updated.map((card) => ({
+            success: true,
+            title: card.title,
+            action: "updated" as const,
+          })),
+        ]
 
         setResults(uploadResults)
         setCurrentCard(null)
@@ -288,11 +312,24 @@ export function BulkCardUpload({ onComplete }: BulkCardUploadProps) {
                     <XCircle className="h-5 w-5 text-red-600 shrink-0 mt-0.5" />
                   )}
                   <div className="flex-1 min-w-0">
-                    <p
-                      className={`text-sm font-medium ${result.success ? "text-green-800" : "text-red-800"}`}
-                    >
-                      {result.title}
-                    </p>
+                    <div className="flex items-center gap-2">
+                      <p
+                        className={`text-sm font-medium ${result.success ? "text-green-800" : "text-red-800"}`}
+                      >
+                        {result.title}
+                      </p>
+                      {result.action && (
+                        <span
+                          className={`text-xs px-2 py-0.5 rounded-full ${
+                            result.action === "created"
+                              ? "bg-blue-100 text-blue-700"
+                              : "bg-yellow-100 text-yellow-700"
+                          }`}
+                        >
+                          {result.action === "created" ? "新規作成" : "更新"}
+                        </span>
+                      )}
+                    </div>
                     {result.error && (
                       <p className="text-xs text-red-600 mt-1">
                         {result.error}
@@ -306,8 +343,9 @@ export function BulkCardUpload({ onComplete }: BulkCardUploadProps) {
 
           <div className="p-3 bg-blue-50 border border-blue-200 rounded-lg">
             <p className="text-sm text-blue-800">
-              成功: {results.filter((r) => r.success).length} / 失敗:{" "}
-              {results.filter((r) => !r.success).length}
+              新規作成: {results.filter((r) => r.action === "created").length} /{" "}
+              更新: {results.filter((r) => r.action === "updated").length} /{" "}
+              失敗: {results.filter((r) => !r.success).length}
             </p>
           </div>
         </div>
