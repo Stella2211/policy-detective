@@ -28,7 +28,8 @@ export interface CardGridProps {
   columns?: {
     base?: number // モバイル（デフォルト: 2）
     sm?: number // タブレット（デフォルト: 2）
-    lg?: number // PC（デフォルト: 3）
+    lg?: number // ノートPC（デフォルト: 2）
+    xl?: number // デスクトップ（デフォルト: 3）
   }
 }
 
@@ -43,7 +44,7 @@ export function CardGrid({
   flaggedCardIds = new Set(),
   onToggleFlag,
   frameImageUrl,
-  columns = { base: 2, sm: 2, lg: 3 },
+  columns = { base: 2, sm: 2, lg: 2, xl: 3 },
 }: CardGridProps) {
   const handleCardClick = (cardId: number) => {
     if (isClickable && onCardClick) {
@@ -61,7 +62,8 @@ export function CardGrid({
   const getGridColsClass = () => {
     const base = columns.base || 2
     const sm = columns.sm || 2
-    const lg = columns.lg || 3
+    const lg = columns.lg || 2
+    const xl = columns.xl || 3
 
     // ベースクラス
     const baseClasses = {
@@ -87,11 +89,20 @@ export function CardGrid({
       4: "lg:grid-cols-4",
     }
 
+    // xlクラス
+    const xlClasses = {
+      1: "xl:grid-cols-1",
+      2: "xl:grid-cols-2",
+      3: "xl:grid-cols-3",
+      4: "xl:grid-cols-4",
+    }
+
     return cn(
       "grid gap-4 max-w-[1280px] mx-auto",
       baseClasses[base as keyof typeof baseClasses] || "grid-cols-2",
       smClasses[sm as keyof typeof smClasses] || "sm:grid-cols-2",
-      lgClasses[lg as keyof typeof lgClasses] || "lg:grid-cols-3",
+      lgClasses[lg as keyof typeof lgClasses] || "lg:grid-cols-2",
+      xlClasses[xl as keyof typeof xlClasses] || "xl:grid-cols-3",
     )
   }
 
