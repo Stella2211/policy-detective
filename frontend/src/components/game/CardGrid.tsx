@@ -29,7 +29,7 @@ export interface CardGridProps {
     base?: number // モバイル（デフォルト: 2）
     sm?: number // タブレット（デフォルト: 2）
     lg?: number // ノートPC（デフォルト: 2）
-    xl?: number // デスクトップ（デフォルト: 3）
+    twoXl?: number // デスクトップ（デフォルト: 3）
   }
 }
 
@@ -44,7 +44,7 @@ export function CardGrid({
   flaggedCardIds = new Set(),
   onToggleFlag,
   frameImageUrl,
-  columns = { base: 2, sm: 2, lg: 2, xl: 3 },
+  columns = { base: 2, sm: 2, lg: 2, twoXl: 3 },
 }: CardGridProps) {
   const handleCardClick = (cardId: number) => {
     if (isClickable && onCardClick) {
@@ -63,7 +63,7 @@ export function CardGrid({
     const base = columns.base || 2
     const sm = columns.sm || 2
     const lg = columns.lg || 2
-    const xl = columns.xl || 3
+    const twoXl = columns.twoXl || 3
 
     // ベースクラス
     const baseClasses = {
@@ -90,11 +90,11 @@ export function CardGrid({
     }
 
     // xlクラス
-    const xlClasses = {
-      1: "xl:grid-cols-1",
-      2: "xl:grid-cols-2",
-      3: "xl:grid-cols-3",
-      4: "xl:grid-cols-4",
+    const twoXlClasses = {
+      1: "2xl:grid-cols-1",
+      2: "2xl:grid-cols-2",
+      3: "2xl:grid-cols-3",
+      4: "2xl:grid-cols-4",
     }
 
     return cn(
@@ -102,7 +102,7 @@ export function CardGrid({
       baseClasses[base as keyof typeof baseClasses] || "grid-cols-2",
       smClasses[sm as keyof typeof smClasses] || "sm:grid-cols-2",
       lgClasses[lg as keyof typeof lgClasses] || "lg:grid-cols-2",
-      xlClasses[xl as keyof typeof xlClasses] || "xl:grid-cols-3",
+      twoXlClasses[twoXl as keyof typeof twoXlClasses] || "2xl:grid-cols-3",
     )
   }
 
