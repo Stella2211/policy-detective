@@ -110,7 +110,7 @@ export function GamePlay({
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-gray-50 via-white to-gray-50">
-      <div className="h-screen flex flex-col">
+      <div className="lg:h-screen flex flex-col">
         {/* ヘッダー */}
         <GameHeader
           isConnected={isConnected}
@@ -120,15 +120,45 @@ export function GamePlay({
         />
 
         {/* メインコンテンツ */}
-        <div className="flex-1 overflow-hidden">
-          <div className="h-full mx-auto px-4 py-6">
+        <div className="flex-1 lg:overflow-hidden">
+          <div className="lg:h-full mx-auto px-4 py-6">
             {/* PC: 左右レイアウト、スマホ: 上下レイアウト */}
-            <div className="h-full flex flex-col lg:flex-row gap-6">
+            <div className="lg:h-full flex flex-col lg:flex-row gap-6">
+              {/* 右側（PC）/ 上側（スマホ）: カード一覧 */}
+              <div className="flex-1 lg:min-h-0 order-1 lg:order-2">
+                <Card className="bg-white border-gray-200 shadow-md lg:h-full flex flex-col min-h-[350px] max-h-[500px] lg:min-h-0 lg:max-h-none">
+                  <CardHeader className="shrink-0">
+                    <CardTitle className="text-gray-900 text-xl">
+                      政策カード
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent className="flex-1 overflow-y-auto min-h-0">
+                    <CardGrid
+                      cards={cards}
+                      selectedCardId={gameState?.selectedCardId}
+                      guessedCardId={gameState?.guessedCardId}
+                      onCardClick={handleCardClick}
+                      isClickable={
+                        (myRole === "politician" &&
+                          gameState?.status === "card_selecting") ||
+                        (myRole === "detective" &&
+                          gameState?.status === "questioning")
+                      }
+                      myRole={myRole}
+                      gameStatus={gameState?.status}
+                      flaggedCardIds={flaggedCardIds}
+                      onToggleFlag={toggleFlag}
+                      frameImageUrl={frameImageUrl}
+                    />
+                  </CardContent>
+                </Card>
+              </div>
+
               {/* 左側（PC）/ 下側（スマホ）: 質問・回答とチャット */}
-              <div className="flex-1 min-h-0 order-2 lg:order-1">
-                <div className="h-full flex flex-col gap-4">
+              <div className="flex-1 lg:min-h-0 order-2 lg:order-1">
+                <div className="lg:h-full flex flex-col gap-4">
                   {/* 質問とチャットを横並び（AIモードの場合は質問のみを全幅表示） */}
-                  <div className="flex-1 min-h-0 flex flex-col md:flex-row gap-4">
+                  <div className="flex-1 lg:min-h-0 flex flex-col md:flex-row gap-4">
                     <div className="flex-1 min-h-[400px] md:min-h-0">
                       <QuestionChat
                         questions={gameState?.questions || []}
@@ -159,41 +189,11 @@ export function GamePlay({
                   )}
                 </div>
               </div>
-
-              {/* 右側（PC）/ 上側（スマホ）: カード一覧 */}
-              <div className="flex-1 min-h-0 order-1 lg:order-2">
-                <Card className="bg-white border-gray-200 shadow-md h-full flex flex-col">
-                  <CardHeader className="shrink-0">
-                    <CardTitle className="text-gray-900 text-xl">
-                      政策カード
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent className="flex-1 overflow-y-auto min-h-0">
-                    <CardGrid
-                      cards={cards}
-                      selectedCardId={gameState?.selectedCardId}
-                      guessedCardId={gameState?.guessedCardId}
-                      onCardClick={handleCardClick}
-                      isClickable={
-                        (myRole === "politician" &&
-                          gameState?.status === "card_selecting") ||
-                        (myRole === "detective" &&
-                          gameState?.status === "questioning")
-                      }
-                      myRole={myRole}
-                      gameStatus={gameState?.status}
-                      flaggedCardIds={flaggedCardIds}
-                      onToggleFlag={toggleFlag}
-                      frameImageUrl={frameImageUrl}
-                    />
-                  </CardContent>
-                </Card>
-              </div>
             </div>
 
-            {/* モバイルのみ: プレイヤーリスト（AIモードでは非表示） */}
+            {/* モバイルのみ: プレイヤーリスト（AIモードでは非表示） - 画面の一番下に配置 */}
             {!isAiGame && (
-              <div className="lg:hidden mt-4">
+              <div className="lg:hidden mt-6 mb-4">
                 <PlayerList players={players} myPlayerId={myPlayerId} />
               </div>
             )}
