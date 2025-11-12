@@ -129,7 +129,7 @@ export function GamePlay({
                 <div className="h-full flex flex-col gap-4">
                   {/* 質問とチャットを横並び（AIモードの場合は質問のみを全幅表示） */}
                   <div className="flex-1 min-h-0 flex flex-col md:flex-row gap-4">
-                    <div className="flex-1 min-h-0">
+                    <div className="flex-1 min-h-[400px] md:min-h-0">
                       <QuestionChat
                         questions={gameState?.questions || []}
                         myRole={myRole}
@@ -142,7 +142,7 @@ export function GamePlay({
                       />
                     </div>
                     {!isAiGame && (
-                      <div className="flex-1 min-h-0">
+                      <div className="flex-1 min-h-[400px] md:min-h-0">
                         <GameChat
                           messages={chatMessages}
                           myPlayerId={myPlayerId}
