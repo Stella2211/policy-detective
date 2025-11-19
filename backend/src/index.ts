@@ -29,6 +29,7 @@ import { getRooms } from "@/rooms/get-rooms"
 import { joinRoomByPassword } from "@/rooms/join-by-password"
 import { randomMatch } from "@/rooms/random-match"
 import { startGame } from "@/rooms/start-game"
+import { suggestQuestion } from "@/rooms/suggest-question"
 
 // Auth routes
 import { cleanupAuthCodes } from "@/auth/cleanup-codes"
@@ -75,6 +76,7 @@ const routes = app
   .post("/rooms/join-by-password", ...joinRoomByPassword)
   .get("/rooms/:id", ...getRoom)
   .get("/rooms/:roomId/chat", ...getChatHistory)
+  .post("/rooms/:roomId/suggest-question", ...suggestQuestion)
   .post("/rooms/:id/start-game", ...startGame)
   .delete("/rooms/:id", ...deleteRoom)
   // Auth endpoints (未保護)

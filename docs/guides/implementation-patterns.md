@@ -147,12 +147,38 @@ await db.delete(schema.cards).where(inArray(schema.cards.id, ids))
 **ファイル例**:
 - `frontend/src/hooks/useGameWebSocket.ts` - WebSocket管理
 - `frontend/src/hooks/useGameDialogs.ts` - ダイアログ状態管理
+- `frontend/src/hooks/useSuggestQuestion.ts` - AI質問候補生成
 - `admin/src/hooks/useCardMutations.ts` - CRUDミューテーション
 
 **ポイント**:
 - 複雑な状態管理をフックに分離
 - 単一責任の原則に従う
 - ファイルサイズ200行以下を目標
+
+**AI質問候補生成の実装例**:
+
+**ファイル**: `frontend/src/hooks/useSuggestQuestion.ts`
+
+`useMutation`を使用してAI質問候補を生成:
+```typescript
+export function useSuggestQuestion(roomId: string) {
+  return useMutation({
+    mutationFn: async () => {
+      const response = await client.rooms[":roomId"]["suggest-question"].$post({
+        param: { roomId },
+      })
+      // エラーハンドリングと型安全なレスポンス処理
+      const data = await response.json()
+      return data.suggestedQuestion
+    },
+  })
+}
+```
+
+**使用例**: `frontend/src/components/game/QuestionChat.tsx:57-58, 168-177`
+- ボタンクリックでAI質問候補を生成
+- 成功時に質問入力欄に自動入力
+- `isPending`で生成中の状態を管理
 
 ### ユーティリティ関数の分離
 

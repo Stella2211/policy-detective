@@ -337,6 +337,29 @@ APIバージョン情報を取得します。
 
 **レスポンス**: 開始されたゲーム情報（200 OK）
 
+### POST /rooms/:roomId/suggest-question
+AIによる質問候補を生成します（探偵用、questioning状態のみ）。
+
+**実装ファイル**: `backend/src/routes/rooms/suggest-question.ts`
+
+**処理内容**:
+1. ルーム情報を取得してquestioning状態であることを確認
+2. ルームで使用中のカード一覧を取得
+3. Durable Objectから質問履歴を取得
+4. Gemini APIで質問候補を生成（`generateAiDetectiveQuestion`使用）
+
+**レスポンス**:
+```json
+{
+  "suggestedQuestion": "この政策は経済に関連していますか？"
+}
+```
+
+**エラー**:
+- 404: ルームが見つからない
+- 400: questioning状態ではない
+- 500: Gemini APIエラー
+
 ### DELETE /rooms/:id
 ルームを削除します（ホストのみ）。
 
