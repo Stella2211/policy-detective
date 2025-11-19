@@ -161,6 +161,7 @@ export function GamePlay({
                   <div className="flex-1 lg:min-h-0 flex flex-col md:flex-row gap-4">
                     <div className="flex-1 h-[500px] md:h-auto md:min-h-0">
                       <QuestionChat
+                        roomId={roomId}
                         questions={gameState?.questions || []}
                         myRole={myRole}
                         myPlayerId={myPlayerId}

@@ -1,12 +1,14 @@
-import { Send } from "lucide-react"
+import { Send, Sparkles } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
 import type { GameState, QuestionInfo } from "../../types/websocket"
+import { useSuggestQuestion } from "../../hooks/useSuggestQuestion"
 import { Badge } from "../ui/badge"
 import { Button } from "../ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "../ui/card"
 import { Input } from "../ui/input"
 
 export interface QuestionChatProps {
+  roomId: string
   questions: QuestionInfo[]
   myRole?: "politician" | "detective" | null
   myPlayerId?: string | null
@@ -36,6 +38,7 @@ const answerColors = {
 }
 
 export function QuestionChat({
+  roomId,
   questions,
   myRole,
   myPlayerId: _myPlayerId,
@@ -49,6 +52,10 @@ export function QuestionChat({
   const [questionText, setQuestionText] = useState("")
   const scrollContainerRef = useRef<HTMLDivElement>(null)
   const bottomRef = useRef<HTMLDivElement>(null)
+
+  // AI質問候補生成
+  const { mutate: suggestQuestion, isPending: isSuggesting } =
+    useSuggestQuestion(roomId)
 
   // 回答待ち質問の経過時間を追跡
   const [questionStartTimes, setQuestionStartTimes] = useState<
@@ -156,6 +163,17 @@ export function QuestionChat({
     if (onAnswerQuestion) {
       onAnswerQuestion(questionId, answer)
     }
+  }
+
+  const handleSuggestQuestion = () => {
+    suggestQuestion(undefined, {
+      onSuccess: (suggestedQuestion) => {
+        setQuestionText(suggestedQuestion)
+      },
+      onError: (error) => {
+        console.error("質問候補の生成に失敗しました:", error)
+      },
+    })
   }
 
   const canAskQuestion =
@@ -302,11 +320,24 @@ export function QuestionChat({
               onChange={(e) => setQuestionText(e.target.value)}
               placeholder="質問を入力..."
               className="bg-white border-gray-300 text-gray-900 flex-1"
-              disabled={questionsCount >= maxQuestions}
+              disabled={questionsCount >= maxQuestions || isSuggesting}
             />
             <Button
+              type="button"
+              onClick={handleSuggestQuestion}
+              disabled={questionsCount >= maxQuestions || isSuggesting}
+              className="bg-purple-600 hover:bg-purple-700"
+              title="AIに質問候補を生成してもらう"
+            >
+              <Sparkles className="w-4 h-4" />
+            </Button>
+            <Button
               type="submit"
-              disabled={!questionText.trim() || questionsCount >= maxQuestions}
+              disabled={
+                !questionText.trim() ||
+                questionsCount >= maxQuestions ||
+                isSuggesting
+              }
               className="bg-blue-600 hover:bg-blue-700"
             >
               <Send className="w-4 h-4" />

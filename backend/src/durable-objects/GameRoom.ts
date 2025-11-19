@@ -118,6 +118,14 @@ export class GameRoom extends DurableObject {
       })
     }
 
+    // 質問履歴取得リクエストを処理（AI質問候補生成用）
+    if (pathname === "/questions" && request.method === "GET") {
+      const questions = this.gameState?.questions || []
+      return new Response(JSON.stringify(questions), {
+        headers: { "Content-Type": "application/json" },
+      })
+    }
+
     // WebSocketアップグレードのチェック
     const upgradeHeader = request.headers.get("Upgrade")
     if (!upgradeHeader || upgradeHeader !== "websocket") {
