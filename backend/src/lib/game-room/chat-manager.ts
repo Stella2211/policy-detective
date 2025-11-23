@@ -115,6 +115,7 @@ export async function handleChatMessage(
         displayName: session.info.displayName,
         role: session.info.role,
         message: message.message,
+        ipAddress: session.ipAddress, // 接続元IPアドレスを記録（警察等の捜査協力用）
       })
       .returning()
 

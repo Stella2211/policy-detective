@@ -81,6 +81,7 @@ export async function addAiPolitician(
     socket: dummySocket,
     info: aiPlayerInfo,
     userId: `ai-politician-${aiPlayerId}`,
+    ipAddress: null, // AIプレイヤーにはIPアドレスなし
   })
 
   // ゲーム状態を更新
@@ -137,6 +138,7 @@ export async function addAiDetective(
     socket: dummySocket,
     info: aiPlayerInfo,
     userId: `ai-detective-${aiPlayerId}`,
+    ipAddress: null, // AIプレイヤーにはIPアドレスなし
   })
 
   // 役割を再割り当て

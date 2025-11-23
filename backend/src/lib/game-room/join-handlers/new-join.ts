@@ -25,6 +25,7 @@ export async function handleNewJoin(
   playerId: string,
   message: JoinMessage,
   socket: WebSocket,
+  ipAddress: string | null,
   onAddAiPlayer: (role: "politician" | "detective") => Promise<void>,
 ): Promise<void> {
   // 同じ表示名の古い接続を削除
@@ -105,6 +106,7 @@ export async function handleNewJoin(
     socket,
     info: playerInfo,
     userId: message.userId,
+    ipAddress,
   })
 
   // ゲーム状態を初期化または更新

@@ -121,6 +121,7 @@ export const chatMessages = sqliteTable("chat_messages", {
   displayName: text("display_name").notNull(), // 送信プレイヤーの表示名
   role: text("role").$type<PlayerRole>().notNull(), // 送信時の役職（politician, detective）
   message: text("message").notNull(), // チャットメッセージ本文
+  ipAddress: text("ip_address"), // 送信元IPアドレス（警察等の捜査協力用）
   createdAt: integer("created_at", { mode: "timestamp" })
     .notNull()
     .default(sql`(unixepoch())`),

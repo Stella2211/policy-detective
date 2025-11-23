@@ -7,6 +7,7 @@ export interface PlayerSession {
   socket: WebSocket
   info: PlayerInfo
   userId: string // ユーザーの永続的なID
+  ipAddress: string | null // 接続元IPアドレス（警察等の捜査協力用）
 }
 
 /**

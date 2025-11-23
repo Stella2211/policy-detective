@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router"
 import {
+  AlertTriangle,
   Bot,
   MessageCircleQuestion,
   Sparkles,
@@ -29,18 +30,26 @@ function HomePage() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-gray-50 via-white to-gray-50">
+    <div className="min-h-screen bg-linear-to-b from-gray-50 via-white to-gray-50">
       <section className="relative py-20 px-6 text-center overflow-hidden">
-        <div className="absolute inset-0 bg-gradient-to-r from-blue-50 via-blue-50/50 to-blue-50"></div>
+        <div className="absolute inset-0 bg-linear-to-r from-blue-50 via-blue-50/50 to-blue-50"></div>
         <div className="relative max-w-5xl mx-auto">
           <div className="mb-6">
+            <div className="inline-block px-6 py-3 bg-blue-50 border border-blue-200 rounded-lg mb-8">
+              <p className="text-sm text-blue-900 font-medium">
+                本プロジェクトは法政大学 社会学部
+                共創デザイン研究室（森ゼミ）が実施する、若者の政治関心に関する研究プロジェクトです。
+                <br />
+                ゲームのプレイデータは、個人が特定できない形式で研究に活用させていただきます。
+              </p>
+            </div>
             <h1 className="text-6xl md:text-7xl font-black text-gray-900 mb-4">
               政策探偵
             </h1>
             <p className="text-2xl md:text-3xl text-gray-700 mb-4 font-light">
               質問を重ねて真実を見抜け
             </p>
-            <p className="text-lg text-gray-600 max-w-3xl mx-auto mb-8">
+            <p className="text-lg text-gray-600 max-w-3xl mx-auto mb-4">
               政治家が選んだカードを3回の質問で当てる推理ゲーム。
               探偵役になって鋭い質問を投げかけるか、政治家役になって巧みな回答で惑わせるか。
             </p>
@@ -108,7 +117,7 @@ function HomePage() {
 
       <section className="py-16 px-6 max-w-7xl mx-auto">
         <div className="mb-10 text-center">
-          <div className="inline-flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-blue-50 to-purple-50 rounded-full border border-blue-200 mb-4">
+          <div className="inline-flex items-center gap-2 px-4 py-2 bg-linear-to-r from-blue-50 to-purple-50 rounded-full border border-blue-200 mb-4">
             <Zap className="w-4 h-4 text-blue-600" />
             <span className="text-sm font-semibold text-blue-900">
               AI搭載の最先端ゲーム体験
@@ -125,13 +134,13 @@ function HomePage() {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {/* AI対戦 */}
           <Card
-            className="bg-gradient-to-br from-blue-50 to-purple-50 border-2 border-blue-300 shadow-lg hover:shadow-xl transition-all duration-300 relative overflow-hidden cursor-pointer"
+            className="bg-linear-to-br from-blue-50 to-purple-50 border-2 border-blue-300 shadow-lg hover:shadow-xl transition-all duration-300 relative overflow-hidden cursor-pointer"
             onClick={() => handleModeSelect("ai")}
           >
             <div className="absolute top-0 right-0 w-32 h-32 bg-blue-200 rounded-full -mr-16 -mt-16 opacity-20"></div>
             <CardHeader className="relative">
               <div className="flex items-center gap-3 mb-3">
-                <div className="w-12 h-12 rounded-full bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center">
+                <div className="w-12 h-12 rounded-full bg-linear-to-br from-blue-500 to-purple-600 flex items-center justify-center">
                   <Bot className="w-7 h-7 text-white" />
                 </div>
                 <div>
@@ -225,6 +234,51 @@ function HomePage() {
           </Card>
         </div>
       </section>
+
+      <section className="py-16 px-6 max-w-5xl mx-auto">
+        <div className=" rounded-lg p-8">
+          <div className="flex items-start gap-4 mb-6">
+            <div className="shrink-0">
+              <div className="w-12 h-12 rounded-full bg-amber-100 flex items-center justify-center">
+                <AlertTriangle className="w-6 h-6 text-amber-600" />
+              </div>
+            </div>
+            <div>
+              <h2 className="text-2xl font-bold text-gray-900 mb-4">
+                使用上の注意
+              </h2>
+              <div className="space-y-4 text-gray-700">
+                <div className="flex items-start gap-3">
+                  <span className="text-amber-600 font-bold mt-1">1.</span>
+                  <p>
+                    ゲーム内チャットやカード選択などのプレイデータは、個人が特定できない形式で研究に使用されます。
+                  </p>
+                </div>
+                <div className="flex items-start gap-3">
+                  <span className="text-amber-600 font-bold mt-1">2.</span>
+                  <p>
+                    AI関連機能を実現するために、やり取り等のデータはAIサービスのプロバイダーとも共有されます。
+                  </p>
+                </div>
+                <div className="flex items-start gap-3">
+                  <span className="text-amber-600 font-bold mt-1">3.</span>
+                  <p className="font-semibold text-amber-900">
+                    プライベートな内容は送信しないでください。
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <footer className="bg-gray-100 border-t border-gray-200 py-8">
+        <div className="max-w-7xl mx-auto px-6 text-center">
+          <p className="text-sm text-gray-600">
+            © 2025 法政大学 社会学部 共創デザイン研究室（森ゼミ）
+          </p>
+        </div>
+      </footer>
     </div>
   )
 }

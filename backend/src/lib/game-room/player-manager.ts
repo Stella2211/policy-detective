@@ -18,6 +18,7 @@ export async function handleJoin(
   playerId: string,
   message: JoinMessage,
   socket: WebSocket,
+  ipAddress: string | null,
   onAddAiPlayer: (role: "politician" | "detective") => Promise<void>,
 ): Promise<void> {
   // userIdの形式を検証
@@ -30,12 +31,19 @@ export async function handleJoin(
   // 再接続の場合
   const existingSession = findExistingSession(ctx, message.userId)
   if (existingSession) {
-    await handleReconnection(ctx, playerId, existingSession, message, socket)
+    await handleReconnection(
+      ctx,
+      playerId,
+      existingSession,
+      message,
+      socket,
+      ipAddress,
+    )
     return
   }
 
   // 新規参加の場合
-  await handleNewJoin(ctx, playerId, message, socket, onAddAiPlayer)
+  await handleNewJoin(ctx, playerId, message, socket, ipAddress, onAddAiPlayer)
 }
 
 /**

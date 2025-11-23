@@ -142,11 +142,17 @@ export class GameRoom extends DurableObject {
     // 一時的なプレイヤーIDを生成（接続時）
     const tempPlayerId = crypto.randomUUID()
 
+    // 接続元IPアドレスを取得（警察等の捜査協力用）
+    const ipAddress =
+      request.headers.get("CF-Connecting-IP") ||
+      request.headers.get("X-Forwarded-For") ||
+      null
+
     // メッセージハンドラーを設定
     server.addEventListener("message", async (event: MessageEvent) => {
       try {
         const message = JSON.parse(event.data as string) as ClientMessage
-        await this.handleMessage(tempPlayerId, message, server)
+        await this.handleMessage(tempPlayerId, message, server, ipAddress)
       } catch (error) {
         console.error(
           `[WS-ERROR] Failed to process message from ${tempPlayerId}:`,
@@ -183,6 +189,7 @@ export class GameRoom extends DurableObject {
     playerId: string,
     message: ClientMessage,
     socket: WebSocket,
+    ipAddress: string | null,
   ): Promise<void> {
     const ctx = this.getContext()
 
@@ -193,6 +200,7 @@ export class GameRoom extends DurableObject {
           playerId,
           message as JoinMessage,
           socket,
+          ipAddress,
           async (role) => {
             // AI対戦モードの場合、マッチングを自動的に終了
             const autoStartCallback = await createAutoStartCallback(ctx)

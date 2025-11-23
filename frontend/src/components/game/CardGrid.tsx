@@ -145,7 +145,8 @@ export function CardGrid({
               key={card.id}
               className={cn(
                 "relative shrink-0 w-[280px] text-left transition-all duration-200 snap-center",
-                showClickable && "cursor-pointer hover:scale-105 active:scale-95",
+                showClickable &&
+                  "cursor-pointer hover:scale-105 active:scale-95",
                 !showClickable && "cursor-default",
               )}
               onClick={() => handleCardClick(card.id)}

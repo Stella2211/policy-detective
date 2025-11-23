@@ -20,6 +20,7 @@ export async function handleReconnection(
   existingSession: { session: PlayerSession; playerId: string },
   message: JoinMessage,
   socket: WebSocket,
+  ipAddress: string | null,
 ): Promise<void> {
   // AI対戦モードを設定（DBから取得して常に同期）
   const db = drizzle(ctx.env.policy_detective_db, { schema })
@@ -55,6 +56,7 @@ export async function handleReconnection(
     socket,
     info: updatedPlayerInfo,
     userId: message.userId,
+    ipAddress,
   })
 
   // ゲーム状態内のプレイヤーIDも更新
