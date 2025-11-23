@@ -132,24 +132,48 @@ export function GamePlay({
                       政策カード
                     </CardTitle>
                   </CardHeader>
-                  <CardContent className="flex-1 overflow-y-auto min-h-0">
-                    <CardGrid
-                      cards={cards}
-                      selectedCardId={gameState?.selectedCardId}
-                      guessedCardId={gameState?.guessedCardId}
-                      onCardClick={handleCardClick}
-                      isClickable={
-                        (myRole === "politician" &&
-                          gameState?.status === "card_selecting") ||
-                        (myRole === "detective" &&
-                          gameState?.status === "questioning")
-                      }
-                      myRole={myRole}
-                      gameStatus={gameState?.status}
-                      flaggedCardIds={flaggedCardIds}
-                      onToggleFlag={toggleFlag}
-                      frameImageUrl={frameImageUrl}
-                    />
+                  <CardContent className="flex-1 overflow-y-auto lg:overflow-y-auto overflow-x-hidden min-h-0">
+                    {/* スマホ: 横スクロール */}
+                    <div className="lg:hidden">
+                      <CardGrid
+                        cards={cards}
+                        selectedCardId={gameState?.selectedCardId}
+                        guessedCardId={gameState?.guessedCardId}
+                        onCardClick={handleCardClick}
+                        isClickable={
+                          (myRole === "politician" &&
+                            gameState?.status === "card_selecting") ||
+                          (myRole === "detective" &&
+                            gameState?.status === "questioning")
+                        }
+                        myRole={myRole}
+                        gameStatus={gameState?.status}
+                        flaggedCardIds={flaggedCardIds}
+                        onToggleFlag={toggleFlag}
+                        frameImageUrl={frameImageUrl}
+                        layout="horizontal-scroll"
+                      />
+                    </div>
+                    {/* PC: グリッド */}
+                    <div className="hidden lg:block">
+                      <CardGrid
+                        cards={cards}
+                        selectedCardId={gameState?.selectedCardId}
+                        guessedCardId={gameState?.guessedCardId}
+                        onCardClick={handleCardClick}
+                        isClickable={
+                          (myRole === "politician" &&
+                            gameState?.status === "card_selecting") ||
+                          (myRole === "detective" &&
+                            gameState?.status === "questioning")
+                        }
+                        myRole={myRole}
+                        gameStatus={gameState?.status}
+                        flaggedCardIds={flaggedCardIds}
+                        onToggleFlag={toggleFlag}
+                        frameImageUrl={frameImageUrl}
+                      />
+                    </div>
                   </CardContent>
                 </Card>
               </div>

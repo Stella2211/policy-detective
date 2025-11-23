@@ -81,7 +81,7 @@ export function CardSelectionScreen({
         myRole="politician"
         gameStatus="card_selecting"
         frameImageUrl={frameImageUrl}
-        columns={{ base: 4, sm: 3, lg: 4, twoXl: 4 }}
+        columns={{ base: 1, sm: 2, lg: 2, twoXl: 3 }}
       />
 
       {selectedCardId !== null && (

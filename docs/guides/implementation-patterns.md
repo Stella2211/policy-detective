@@ -302,6 +302,55 @@ const frameImageUrl = frameImageSetting?.value
 - `frameImageUrl`が`null`の場合は、グラデーション背景がフォールバックとして表示される
 - カードの角丸は背景画像のデザインに応じて調整可能（現在は`rounded-[10px]`）
 
+### レスポンシブなカード表示
+
+**ファイル**: `frontend/src/components/game/CardGrid.tsx:34-50, 111-191`
+
+CardGridコンポーネントは、画面サイズに応じて2つのレイアウトモードをサポートします。
+
+**レイアウトモード**:
+- `"grid"`: グリッドレイアウト（デフォルト）
+  - `columns`プロップで列数を制御
+  - 画面幅に応じて列数を変更（例: `{ base: 1, sm: 2, lg: 2, twoXl: 3 }`）
+- `"horizontal-scroll"`: 横スクロールレイアウト
+  - カード幅固定（280px）
+  - スナップスクロール対応（`snap-x snap-mandatory`）
+  - flexレイアウトで横並び表示
+
+**カード選択画面のパターン**:
+
+**ファイル**: `frontend/src/components/game/CardSelectionScreen.tsx:84`
+
+スマホでは縦一列、タブレット以上では複数列のグリッド表示:
+```typescript
+<CardGrid
+  columns={{ base: 1, sm: 2, lg: 2, twoXl: 3 }}
+  // その他のprops...
+/>
+```
+
+**ゲームプレイ画面のパターン**:
+
+**ファイル**: `frontend/src/components/game/GamePlay.tsx:135-177`
+
+スマホでは横スクロール、PC（lg以上）ではグリッド表示に切り替え:
+```typescript
+{/* スマホ: 横スクロール */}
+<div className="lg:hidden">
+  <CardGrid layout="horizontal-scroll" />
+</div>
+
+{/* PC: グリッド */}
+<div className="hidden lg:block">
+  <CardGrid />
+</div>
+```
+
+**ポイント**:
+- 同じCardGridコンポーネントを2回使用し、Tailwindのレスポンシブクラスで切り替え
+- スマホでは横スクロールでカードを快適に閲覧可能
+- PCではグリッド表示で一覧性を確保
+
 ---
 
 ## 6. 画像アップロード実装

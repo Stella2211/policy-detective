@@ -31,6 +31,7 @@ export interface CardGridProps {
     lg?: number // ノートPC（デフォルト: 2）
     twoXl?: number // デスクトップ（デフォルト: 3）
   }
+  layout?: "grid" | "horizontal-scroll" // レイアウトモード（デフォルト: "grid"）
 }
 
 export function CardGrid({
@@ -45,6 +46,7 @@ export function CardGrid({
   onToggleFlag,
   frameImageUrl,
   columns = { base: 2, sm: 2, lg: 2, twoXl: 3 },
+  layout = "grid",
 }: CardGridProps) {
   const handleCardClick = (cardId: number) => {
     if (isClickable && onCardClick) {
@@ -106,6 +108,89 @@ export function CardGrid({
     )
   }
 
+  // 横スクロールレイアウトの場合
+  if (layout === "horizontal-scroll") {
+    return (
+      <div className="flex gap-4 overflow-x-auto pb-4 snap-x snap-mandatory">
+        {cards.map((card) => {
+          const isSelected = selectedCardId === card.id
+          const isGuessed = guessedCardId === card.id
+          const isFlagged = flaggedCardIds.has(card.id)
+          const showClickable =
+            isClickable &&
+            ((myRole === "politician" && gameStatus === "card_selecting") ||
+              (myRole === "detective" && gameStatus === "questioning"))
+          const canFlag = myRole === "detective" && gameStatus === "questioning"
+
+          const getBadge = () => {
+            if (gameStatus === "finished" && isSelected) {
+              return { text: "正解", variant: "green" as const }
+            }
+            if (gameStatus === "finished" && isGuessed && !isSelected) {
+              return { text: "推理", variant: "red" as const }
+            }
+            return null
+          }
+
+          const getRingColor = () => {
+            if (gameStatus === "finished" && isSelected) return "green"
+            if (gameStatus === "finished" && isGuessed && !isSelected)
+              return "red"
+            return null
+          }
+
+          return (
+            <button
+              type="button"
+              key={card.id}
+              className={cn(
+                "relative shrink-0 w-[280px] text-left transition-all duration-200 snap-center",
+                showClickable && "cursor-pointer hover:scale-105 active:scale-95",
+                !showClickable && "cursor-default",
+              )}
+              onClick={() => handleCardClick(card.id)}
+              disabled={!showClickable}
+            >
+              {/* フラグアイコン（探偵用） */}
+              {canFlag && onToggleFlag && (
+                <button
+                  type="button"
+                  onClick={(e) => handleToggleFlag(e, card.id)}
+                  className={cn(
+                    "absolute top-6 right-6 z-10 p-1.5 rounded-full transition-all duration-200",
+                    "bg-black/10 hover:bg-black/20 active:scale-90",
+                    "shadow-lg backdrop-blur-sm",
+                    isFlagged
+                      ? "text-yellow-400 hover:text-yellow-300"
+                      : "text-white hover:text-white/90",
+                  )}
+                  aria-label={isFlagged ? "フラグを外す" : "フラグを立てる"}
+                >
+                  <Star
+                    className={cn(
+                      "w-6 h-6 transition-all duration-200 drop-shadow-md",
+                      isFlagged && "fill-current",
+                    )}
+                  />
+                </button>
+              )}
+
+              <PolicyCard
+                title={card.title}
+                description={card.description}
+                imageUrl={card.imageUrl}
+                frameImageUrl={frameImageUrl}
+                ringColor={getRingColor()}
+                badge={getBadge()}
+              />
+            </button>
+          )
+        })}
+      </div>
+    )
+  }
+
+  // グリッドレイアウト（デフォルト）
   return (
     <div className={getGridColsClass()}>
       {cards.map((card) => {
