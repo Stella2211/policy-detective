@@ -132,6 +132,30 @@ bun add -D package-name
 bun update  # すべての依存関係を更新
 ```
 
+### 自動更新（Dependabot）
+
+このプロジェクトでは、Dependabotが週次で依存関係の更新をチェックし、自動的にプルリクエストを作成します。
+
+**対象**:
+- Root workspace (`/`)
+- Frontend workspace (`/frontend`)
+- Backend workspace (`/backend`)
+- Admin workspace (`/admin`)
+- Images service workspace (`/images`)
+- GitHub Actions (`.github/workflows/`)
+
+**設定ファイル**: `.github/dependabot.yml`
+
+**動作**:
+- 毎週、各ワークスペースの依存関係をチェック
+- 更新が必要な場合、適切なラベル付きでプルリクエストを作成
+- 最大10個（GitHub Actionsは5個）のプルリクエストを同時に開く
+
+**プルリクエストの確認**:
+1. GitHubのPull requestsタブでDependabotのPRを確認
+2. 変更内容を確認し、必要に応じてテストを実行
+3. 問題がなければマージ
+
 ## 型チェック
 
 ### 全サービスの型チェック
