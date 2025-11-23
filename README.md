@@ -25,7 +25,7 @@
 - **バックエンド**: Hono、Cloudflare Workers、D1（SQLite）、Drizzle ORM
 - **管理画面**: フロントエンドと同じスタック + Discord Webhook認証
 - **画像ホスティング**: Cloudflare R2、Hono
-- **AI対戦**: Google Gemini 2.0 Flash API、Vercel AI SDK
+- **AI対戦**: Google Gemini 2.5 Flash API、Vercel AI SDK
 - **リアルタイム通信**: WebSocket（Durable Objects）
 - **開発ツール**: Bun、TypeScript、Biome、Vitest
 
@@ -81,8 +81,8 @@ bun run dev
 以下のサーバーが起動します：
 - フロントエンド: http://localhost:3000
 - バックエンド: http://localhost:8787
-- 管理画面: http://localhost:3001
-- 画像サーバー: http://localhost:3002
+- 管理画面: http://localhost:30000
+- 画像サーバー: http://localhost:18787
 
 ## 📁 プロジェクト構造
 
