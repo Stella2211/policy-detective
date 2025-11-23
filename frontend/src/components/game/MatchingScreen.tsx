@@ -64,7 +64,7 @@ export function MatchingScreen({
             {/* 探偵 */}
             <div>
               <h3 className="text-sm font-semibold text-gray-700 mb-2">
-                探偵役（{detectives.length}/3）
+                探偵役（{detectives.length}人）
               </h3>
               {detectives.length > 0 ? (
                 <div className="space-y-2">

@@ -55,7 +55,7 @@
 | hostPlayerId | TEXT | NOT NULL | ホストプレイヤーID |
 | isPublic | BOOLEAN | NOT NULL, DEFAULT true | 公開フラグ |
 | password | TEXT | NULLABLE | パスワード（8桁英数字、非公開の場合） |
-| maxPlayers | INTEGER | NOT NULL, DEFAULT 3 | 最大プレイヤー数 |
+| maxPlayers | INTEGER | NOT NULL, DEFAULT 3 | 最大プレイヤー数（探偵役、現在は人数制限なし） |
 | status | TEXT | NOT NULL, DEFAULT 'matching' | ゲームステータス |
 | isAiGame | BOOLEAN | NOT NULL, DEFAULT false | AI対戦モードフラグ |
 | result | TEXT | NULLABLE | ゲーム結果（`detective_win` または `politician_win`） |

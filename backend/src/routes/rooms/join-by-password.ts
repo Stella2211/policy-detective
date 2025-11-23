@@ -33,16 +33,6 @@ export const joinRoomByPassword = factory.createHandlers(
       throw new HTTPException(400, { message: "このルームは参加できません" })
     }
 
-    // 現在のプレイヤー数を確認
-    const currentPlayers = await db
-      .select()
-      .from(schema.playerSessions)
-      .where(eq(schema.playerSessions.roomId, room.id))
-
-    if (currentPlayers.length >= room.maxPlayers) {
-      throw new HTTPException(400, { message: "ルームが満員です" })
-    }
-
     // セッションIDの生成
     const sessionId = crypto.randomUUID()
 

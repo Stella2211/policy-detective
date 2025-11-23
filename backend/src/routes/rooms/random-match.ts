@@ -46,17 +46,8 @@ export const randomMatch = factory.createHandlers(
       }),
     )
 
-    // 満員でないルームをフィルタリング
-    const joinableRooms = roomsWithPlayerCount.filter(
-      ({ room, playerCount }) => playerCount < room.maxPlayers,
-    )
-
-    if (joinableRooms.length === 0) {
-      throw new HTTPException(404, { message: "すべてのルームが満員です" })
-    }
-
     // プレイヤー数が最も少ないルームを選択
-    const targetRoom = joinableRooms.reduce((min, current) =>
+    const targetRoom = roomsWithPlayerCount.reduce((min, current) =>
       current.playerCount < min.playerCount ? current : min,
     )
 
