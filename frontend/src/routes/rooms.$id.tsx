@@ -94,6 +94,22 @@ function RoomDetailPage() {
     retry: 1,
   })
 
+  // アンケートURLの設定を取得
+  const { data: surveyUrlSetting } = useSuspenseQuery({
+    queryKey: ["settings", "survey_url"],
+    async queryFn() {
+      const res = await client.settings[":key"].$get({
+        param: { key: "survey_url" },
+      })
+      if (!res.ok) {
+        return { key: "survey_url", value: null }
+      }
+      return await res.json()
+    },
+    // エラー時はnullを返す（アンケートURL取得失敗はゲーム進行を妨げない）
+    retry: 1,
+  })
+
   // WebSocket接続
   const {
     isConnected,
@@ -270,6 +286,7 @@ function RoomDetailPage() {
             disconnect={disconnect}
             isAiGame={room.isAiGame}
             frameImageUrl={frameImageUrl}
+            surveyUrl={surveyUrlSetting?.value || null}
           />
         )}
       </div>

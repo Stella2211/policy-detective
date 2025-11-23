@@ -9,7 +9,7 @@
 ### 主な機能
 - ✅ 完全なゲームフロー（役職選択 → マッチング → ゲームプレイ → 結果表示）
 - ✅ WebSocketによるリアルタイム通信（Cloudflare Durable Objects）
-- ✅ マルチプレイヤー対応（政治家1人、探偵最大3人）
+- ✅ マルチプレイヤー対応（政治家1人、探偵1人以上）
 - ✅ AI対戦機能（Google Gemini 2.0 Flash API）
 - ✅ 管理画面（Discord Webhook + JWT認証）
 

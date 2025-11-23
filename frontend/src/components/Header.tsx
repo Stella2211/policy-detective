@@ -1,10 +1,28 @@
 import { Link } from "@tanstack/react-router"
-import { Home, Menu, Trash2, X } from "lucide-react"
+import { useSuspenseQuery } from "@tanstack/react-query"
+import { FileText, Home, Menu, Trash2, X } from "lucide-react"
 import { useState } from "react"
 import { clearAllLocalStorageData } from "../lib/localStorage"
+import { client } from "../lib/client"
 
 export default function Header() {
   const [isOpen, setIsOpen] = useState(false)
+
+  // アンケートURLの設定を取得
+  const { data: surveyUrlSetting } = useSuspenseQuery({
+    queryKey: ["settings", "survey_url"],
+    async queryFn() {
+      const res = await client.settings[":key"].$get({
+        param: { key: "survey_url" },
+      })
+      if (!res.ok) {
+        return { key: "survey_url", value: null }
+      }
+      return await res.json()
+    },
+    // エラー時はnullを返す（アンケートURL取得失敗はアプリの動作を妨げない）
+    retry: 1,
+  })
 
   const handleClearData = () => {
     if (
@@ -65,6 +83,19 @@ export default function Header() {
             <Home size={20} />
             <span className="font-medium">ホーム</span>
           </Link>
+
+          {surveyUrlSetting?.value && (
+            <a
+              href={surveyUrlSetting.value}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => setIsOpen(false)}
+              className="flex items-center gap-3 p-3 rounded-lg hover:bg-gray-100 transition-colors mb-2"
+            >
+              <FileText size={20} />
+              <span className="font-medium">アンケート</span>
+            </a>
+          )}
         </nav>
 
         <div className="p-4 border-t border-gray-200">

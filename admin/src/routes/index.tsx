@@ -1,6 +1,6 @@
+import { useSuspenseQuery, useQueryClient } from "@tanstack/react-query"
 import { createFileRoute } from "@tanstack/react-router"
-import { useSuspenseQuery } from "@tanstack/react-query"
-import { client } from "../lib/client"
+import { BarChart3, DoorOpen, Target, TrendingUp } from "lucide-react"
 import {
   Card,
   CardContent,
@@ -8,16 +8,30 @@ import {
   CardHeader,
   CardTitle,
 } from "../components/ui/card"
-import { BarChart3, DoorOpen, Target, TrendingUp } from "lucide-react"
+import { SurveyUrlSettings } from "../components/cards/SurveyUrlSettings"
+import { client } from "../lib/client"
 
 export const Route = createFileRoute("/")({ component: Dashboard })
 
 function Dashboard() {
+  const queryClient = useQueryClient()
+
   const { data: stats } = useSuspenseQuery({
     queryKey: ["stats"],
     async queryFn() {
       const res = await client.admin.stats.$get()
       if (!res.ok) throw new Error("Failed to fetch stats")
+      return await res.json()
+    },
+  })
+
+  const { data: surveyUrlSetting } = useSuspenseQuery({
+    queryKey: ["settings", "survey_url"],
+    async queryFn() {
+      const res = await client.settings[":key"].$get({
+        param: { key: "survey_url" },
+      })
+      if (!res.ok) throw new Error("Failed to fetch survey URL setting")
       return await res.json()
     },
   })
@@ -205,6 +219,18 @@ function Dashboard() {
               </div>
             </CardContent>
           </Card>
+        </div>
+
+        {/* アンケートURL設定 */}
+        <div className="mt-8">
+          <SurveyUrlSettings
+            surveyUrl={surveyUrlSetting.value}
+            onUpdate={() => {
+              queryClient.invalidateQueries({
+                queryKey: ["settings", "survey_url"],
+              })
+            }}
+          />
         </div>
       </div>
     </div>

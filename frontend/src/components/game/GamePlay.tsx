@@ -38,6 +38,7 @@ export interface GamePlayProps {
   disconnect: () => void
   isAiGame: boolean
   frameImageUrl?: string | null
+  surveyUrl?: string | null
 }
 
 export function GamePlay({
@@ -59,6 +60,7 @@ export function GamePlay({
   disconnect,
   isAiGame,
   frameImageUrl,
+  surveyUrl,
 }: GamePlayProps) {
   const navigate = useNavigate()
 
@@ -257,6 +259,7 @@ export function GamePlay({
             onClose={handleCloseResult}
             onReturnToRoomList={handleReturnToRoomList}
             frameImageUrl={frameImageUrl}
+            surveyUrl={surveyUrl}
           />
         )}
 

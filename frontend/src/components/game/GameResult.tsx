@@ -14,6 +14,7 @@ export interface GameResultProps {
   onClose?: () => void
   onReturnToRoomList?: () => void
   frameImageUrl?: string | null
+  surveyUrl?: string | null
 }
 
 const answerLabels = {
@@ -38,6 +39,7 @@ export function GameResult({
   onClose,
   onReturnToRoomList,
   frameImageUrl,
+  surveyUrl,
 }: GameResultProps) {
   const isCorrect = selectedCard?.id === guessedCard?.id
 
@@ -150,6 +152,22 @@ export function GameResult({
                     </CardContent>
                   </Card>
                 ))}
+              </div>
+            </div>
+          )}
+
+          {/* アンケートリンク */}
+          {surveyUrl && (
+            <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
+              <p className="text-sm text-gray-700 mb-2 text-center">
+                ゲームの感想をお聞かせください
+              </p>
+              <div className="flex justify-center">
+                <Button asChild className="bg-green-600 hover:bg-green-700">
+                  <a href={surveyUrl} target="_blank" rel="noopener noreferrer">
+                    アンケートに回答する
+                  </a>
+                </Button>
               </div>
             </div>
           )}
