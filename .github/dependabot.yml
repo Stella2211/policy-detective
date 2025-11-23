@@ -7,7 +7,6 @@ updates:
       interval: "weekly"
     labels:
       - "dependencies"
-    open-pull-requests-limit: 10
 
   # Frontend workspace
   - package-ecosystem: "npm"
@@ -17,7 +16,6 @@ updates:
     labels:
       - "dependencies"
       - "frontend"
-    open-pull-requests-limit: 10
 
   # Backend workspace
   - package-ecosystem: "npm"
@@ -27,7 +25,6 @@ updates:
     labels:
       - "dependencies"
       - "backend"
-    open-pull-requests-limit: 10
 
   # Admin workspace
   - package-ecosystem: "npm"
@@ -37,7 +34,6 @@ updates:
     labels:
       - "dependencies"
       - "admin"
-    open-pull-requests-limit: 10
 
   # Images service workspace
   - package-ecosystem: "npm"
@@ -47,7 +43,6 @@ updates:
     labels:
       - "dependencies"
       - "images"
-    open-pull-requests-limit: 10
 
   # GitHub Actions
   - package-ecosystem: "github-actions"
@@ -57,4 +52,3 @@ updates:
     labels:
       - "dependencies"
       - "github-actions"
-    open-pull-requests-limit: 5
