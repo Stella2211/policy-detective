@@ -1,7 +1,7 @@
-import { describe, it, expect, vi, beforeEach } from "vitest"
-import { render, screen, fireEvent, waitFor } from "@testing-library/react"
-import { QuestionDialog } from "./QuestionDialog"
+import { fireEvent, render, screen, waitFor } from "@testing-library/react"
+import { beforeEach, describe, expect, it, vi } from "vitest"
 import type { QuestionInfo } from "../../types/websocket"
+import { QuestionDialog } from "./QuestionDialog"
 
 describe("QuestionDialog", () => {
   const mockQuestion: QuestionInfo = {
@@ -88,7 +88,7 @@ describe("QuestionDialog", () => {
     expect(mockOnClose).toHaveBeenCalled()
   })
 
-  it("「多分そう」ボタンをクリックすると、onAnswerが呼ばれる", async () => {
+  it("「部分的にそう」ボタンをクリックすると、onAnswerが呼ばれる", async () => {
     render(
       <QuestionDialog
         question={mockQuestion}
@@ -101,14 +101,14 @@ describe("QuestionDialog", () => {
       expect(screen.getByText("新しい質問が届きました")).toBeInTheDocument()
     })
 
-    const probablyYesButton = screen.getByText("多分そう")
+    const probablyYesButton = screen.getByText("部分的にそう")
     fireEvent.click(probablyYesButton)
 
     expect(mockOnAnswer).toHaveBeenCalledWith(mockQuestion.id, "probably_yes")
     expect(mockOnClose).toHaveBeenCalled()
   })
 
-  it("「多分違う」ボタンをクリックすると、onAnswerが呼ばれる", async () => {
+  it("「部分的に違う」ボタンをクリックすると、onAnswerが呼ばれる", async () => {
     render(
       <QuestionDialog
         question={mockQuestion}
@@ -121,7 +121,7 @@ describe("QuestionDialog", () => {
       expect(screen.getByText("新しい質問が届きました")).toBeInTheDocument()
     })
 
-    const probablyNoButton = screen.getByText("多分違う")
+    const probablyNoButton = screen.getByText("部分的に違う")
     fireEvent.click(probablyNoButton)
 
     expect(mockOnAnswer).toHaveBeenCalledWith(mockQuestion.id, "probably_no")

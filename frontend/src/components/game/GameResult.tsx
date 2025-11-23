@@ -18,8 +18,8 @@ export interface GameResultProps {
 
 const answerLabels = {
   yes: "はい",
-  probably_yes: "多分そう",
-  probably_no: "多分違う",
+  probably_yes: "部分的にそう",
+  probably_no: "部分的に違う",
   no: "いいえ",
 }
 

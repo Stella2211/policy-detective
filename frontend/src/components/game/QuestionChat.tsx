@@ -25,8 +25,8 @@ export interface QuestionChatProps {
 
 const answerLabels = {
   yes: "はい",
-  probably_yes: "多分そう",
-  probably_no: "多分違う",
+  probably_yes: "部分的にそう",
+  probably_no: "部分的に違う",
   no: "いいえ",
 }
 
@@ -249,7 +249,7 @@ export function QuestionChat({
                         className="bg-blue-50 border-blue-300 text-blue-700 hover:bg-blue-100"
                         onClick={() => handleAnswerClick(q.id, "probably_yes")}
                       >
-                        多分そう
+                        部分的にそう
                       </Button>
                       <Button
                         size="sm"
@@ -257,7 +257,7 @@ export function QuestionChat({
                         className="bg-orange-50 border-orange-300 text-orange-700 hover:bg-orange-100"
                         onClick={() => handleAnswerClick(q.id, "probably_no")}
                       >
-                        多分違う
+                        部分的に違う
                       </Button>
                       <Button
                         size="sm"

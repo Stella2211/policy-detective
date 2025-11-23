@@ -1,17 +1,13 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router"
 import { useSuspenseQuery } from "@tanstack/react-query"
-import { useEffect, useState } from "react"
+import { createFileRoute, useNavigate } from "@tanstack/react-router"
 import { ArrowLeft } from "lucide-react"
-import { client } from "../lib/client"
-import { IMAGES_BASE_URL } from "../config/constants"
-import { Button } from "../components/ui/button"
+import { useEffect, useState } from "react"
+import { CardSelectionScreen } from "../components/game/CardSelectionScreen"
 import { GamePlay } from "../components/game/GamePlay"
 import { MatchingScreen } from "../components/game/MatchingScreen"
-import { CardSelectionScreen } from "../components/game/CardSelectionScreen"
 import { ConnectionScreen } from "../components/room/ConnectionScreen"
 import { PasswordDisplay } from "../components/room/PasswordDisplay"
-import { useGameWebSocket } from "../hooks/useGameWebSocket"
-import { getDisplayName } from "../lib/displayName"
+import { Button } from "../components/ui/button"
 import {
   Dialog,
   DialogContent,
@@ -19,6 +15,10 @@ import {
   DialogHeader,
   DialogTitle,
 } from "../components/ui/dialog"
+import { IMAGES_BASE_URL } from "../config/constants"
+import { useGameWebSocket } from "../hooks/useGameWebSocket"
+import { client } from "../lib/client"
+import { getDisplayName } from "../lib/displayName"
 
 export const Route = createFileRoute("/rooms/$id")({
   validateSearch: (
@@ -43,7 +43,9 @@ function RoomDetailPage() {
   const [moderationErrorMessage, setModerationErrorMessage] = useState<
     string | null
   >(null)
-
+  const [matchingFailedReason, setMatchingFailedReason] = useState<
+    string | null
+  >(null)
   // LocalStorageからdisplayNameを取得
   const displayName = getDisplayName()
 
@@ -119,10 +121,9 @@ function RoomDetailPage() {
       setShowDisconnectDialog(true)
     },
     onMatchingFailed: (reason) => {
-      // マッチング失敗時はトップページに戻る
+      // マッチング失敗時はダイアログを表示
       console.log("Matching failed:", reason)
-      disconnect()
-      navigate({ to: "/" })
+      setMatchingFailedReason(reason)
     },
     onModerationError: (message) => {
       // 検閲エラー時はダイアログを表示
@@ -140,6 +141,46 @@ function RoomDetailPage() {
   const handleReturnToHome = () => {
     disconnect()
     navigate({ to: "/" })
+  }
+
+  const handleMatchingFailedDialogClose = () => {
+    // ダイアログを閉じてトップページに戻る
+    disconnect()
+    setMatchingFailedReason(null)
+    navigate({ to: "/" })
+  }
+
+  // マッチング失敗時は特別な画面を表示
+  if (matchingFailedReason !== null) {
+    return (
+      <div className="min-h-screen bg-white flex items-center justify-center">
+        {/* マッチング失敗ダイアログ */}
+        <Dialog open={true} onOpenChange={handleMatchingFailedDialogClose}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>マッチングに失敗しました</DialogTitle>
+              <DialogDescription className="space-y-3">
+                <p>{matchingFailedReason}</p>
+                <p className="text-sm text-gray-600">
+                  マッチング相手が見つからない場合は、AI対戦モードをお試しください。
+                  <br />
+                  待ち時間なしですぐにゲームを始められます。
+                </p>
+              </DialogDescription>
+            </DialogHeader>
+            <div className="flex gap-3 mt-4">
+              <Button
+                variant="outline"
+                onClick={handleMatchingFailedDialogClose}
+                className="flex-1"
+              >
+                トップに戻る
+              </Button>
+            </div>
+          </DialogContent>
+        </Dialog>
+      </div>
+    )
   }
 
   // WebSocket接続中の場合、ゲーム状態に応じて画面を切り替え

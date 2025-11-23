@@ -72,23 +72,7 @@ export async function handleNewJoin(
     // ホストの場合、役割を決定
     role = await getHostRole(ctx, message.userId)
   } else {
-    // ホストでない場合、探偵が3人以上いるかチェック
-    const detectiveCount = Array.from(ctx.sessions.values()).filter(
-      (s) => s.info.role === "detective",
-    ).length
-
-    if (detectiveCount >= 3) {
-      // 探偵が満員の場合は参加を拒否
-      const errorMsg = "探偵役が満員です。このゲームには参加できません。"
-      const response = JSON.stringify({
-        type: "error",
-        message: errorMsg,
-      })
-      socket.send(response)
-      socket.close()
-      return
-    }
-
+    // ホストでない場合、探偵として割り当て
     role = "detective"
   }
 

@@ -82,8 +82,8 @@ export function getAnswerBadge(answer: string | null) {
   if (!answer) return <span className="text-muted-foreground">未回答</span>
   const answerMap: Record<string, BadgeConfig> = {
     yes: { label: "はい", variant: "default" },
-    probably_yes: { label: "たぶんはい", variant: "secondary" },
-    probably_no: { label: "たぶんいいえ", variant: "secondary" },
+    probably_yes: { label: "部分的にそう", variant: "secondary" },
+    probably_no: { label: "部分的に違う", variant: "secondary" },
     no: { label: "いいえ", variant: "destructive" },
   }
   const config = answerMap[answer] || { label: answer, variant: "outline" }

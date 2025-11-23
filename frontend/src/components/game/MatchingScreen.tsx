@@ -1,4 +1,5 @@
-import { Users, UserCheck, Play } from "lucide-react"
+import { Play, UserCheck, Users } from "lucide-react"
+import type { PlayerInfo } from "../../types/websocket"
 import { Button } from "../ui/button"
 import {
   Card,
@@ -7,7 +8,6 @@ import {
   CardHeader,
   CardTitle,
 } from "../ui/card"
-import type { PlayerInfo } from "../../types/websocket"
 
 interface MatchingScreenProps {
   players: PlayerInfo[]
@@ -115,7 +115,9 @@ export function MatchingScreen({
           <ol className="space-y-2 text-sm text-gray-700">
             <li>1. マッチング終了後、政治家が11枚のカードから1枚を選択</li>
             <li>2. 探偵役が最大3回まで質問できます</li>
-            <li>3. 政治家は4段階（はい/多分そう/多分違う/いいえ）で回答</li>
+            <li>
+              3. 政治家は4段階（はい/部分的にそう/部分的に違う/いいえ）で回答
+            </li>
             <li>4. 探偵役がカードを推理して正解すれば探偵の勝ち！</li>
           </ol>
         </CardContent>

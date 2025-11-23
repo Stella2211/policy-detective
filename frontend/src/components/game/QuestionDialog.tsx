@@ -1,4 +1,7 @@
 import { useEffect, useState } from "react"
+import type { AnswerType, QuestionInfo } from "../../types/websocket"
+import { Badge } from "../ui/badge"
+import { Button } from "../ui/button"
 import {
   Dialog,
   DialogContent,
@@ -7,9 +10,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "../ui/dialog"
-import { Button } from "../ui/button"
-import { Badge } from "../ui/badge"
-import type { QuestionInfo, AnswerType } from "../../types/websocket"
 
 export interface QuestionDialogProps {
   question: QuestionInfo | null
@@ -25,12 +25,12 @@ const answerOptions = [
   },
   {
     value: "probably_yes" as const,
-    label: "多分そう",
+    label: "部分的にそう",
     color: "bg-blue-600 hover:bg-blue-700",
   },
   {
     value: "probably_no" as const,
-    label: "多分違う",
+    label: "部分的に違う",
     color: "bg-orange-600 hover:bg-orange-700",
   },
   {
@@ -104,12 +104,12 @@ export function QuestionDialog({
           </div>
         </div>
 
-        <DialogFooter className="flex flex-col sm:flex-row gap-3">
+        <DialogFooter className="grid grid-cols-2 sm:flex sm:flex-row gap-3">
           {answerOptions.map((option) => (
             <Button
               key={option.value}
               onClick={() => handleAnswer(option.value)}
-              className={`${option.color} text-white flex-1`}
+              className={`${option.color} text-white sm:flex-1 h-14 sm:h-auto lg:h-8`}
               size="lg"
             >
               {option.label}

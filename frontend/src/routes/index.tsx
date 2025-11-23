@@ -22,7 +22,7 @@ export const Route = createFileRoute("/")({ component: HomePage })
 
 function HomePage() {
   const [isDialogOpen, setIsDialogOpen] = useState(false)
-  const [selectedMode, setSelectedMode] = useState<"ai" | "online">("online")
+  const [selectedMode, setSelectedMode] = useState<"ai" | "online">("ai")
 
   const handleModeSelect = (mode: "ai" | "online") => {
     setSelectedMode(mode)
@@ -96,7 +96,7 @@ function HomePage() {
               </div>
               <CardTitle className="text-gray-900">2. 質問タイム</CardTitle>
               <CardDescription className="text-gray-600">
-                探偵役が3回まで質問可能。政治家は4段階（はい/多分そう/多分違う/いいえ）で回答します
+                探偵役が3回まで質問可能。政治家は4段階（はい/部分的にそう/部分的に違う/いいえ）で回答します
               </CardDescription>
             </CardHeader>
           </Card>
@@ -132,6 +132,52 @@ function HomePage() {
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          {/* オンラインマッチ */}
+          <Card
+            className="bg-white border-2 border-gray-200 shadow-md hover:shadow-lg transition-all duration-300 cursor-pointer"
+            onClick={() => handleModeSelect("online")}
+          >
+            <CardHeader>
+              <div className="flex items-center gap-3 mb-3">
+                <div className="w-12 h-12 rounded-full bg-blue-100 flex items-center justify-center">
+                  <Users className="w-7 h-7 text-blue-600" />
+                </div>
+                <div>
+                  <CardTitle className="text-gray-900 text-2xl">
+                    オンラインマッチ
+                  </CardTitle>
+                  <p className="text-sm text-gray-600 font-semibold mt-1">
+                    2人以上でプレイ
+                  </p>
+                </div>
+              </div>
+              <CardDescription className="text-gray-700 text-base space-y-3">
+                <p className="font-medium">友達と一緒にリアルタイムで対戦</p>
+                <div className="space-y-2 text-sm">
+                  <p className="flex items-start gap-2">
+                    <span className="text-blue-600 font-bold">•</span>
+                    <span>
+                      政治家役：<strong className="text-gray-900">1人</strong>
+                    </span>
+                  </p>
+                  <p className="flex items-start gap-2">
+                    <span className="text-blue-600 font-bold">•</span>
+                    <span>
+                      探偵役：
+                      <strong className="text-gray-900">1〜3人</strong>
+                    </span>
+                  </p>
+                </div>
+                <div className="pt-2 border-t border-gray-200">
+                  <p className="text-xs text-gray-600">
+                    💡
+                    部屋を作成してパスワードを共有、またはマッチングで対戦相手を探す
+                  </p>
+                </div>
+              </CardDescription>
+            </CardHeader>
+          </Card>
+
           {/* AI対戦 */}
           <Card
             className="bg-linear-to-br from-blue-50 to-purple-50 border-2 border-blue-300 shadow-lg hover:shadow-xl transition-all duration-300 relative overflow-hidden cursor-pointer"
@@ -181,52 +227,6 @@ function HomePage() {
                 <div className="pt-2 border-t border-blue-200">
                   <p className="text-xs text-gray-600">
                     💡 待ち時間なし、いつでもすぐに対戦開始
-                  </p>
-                </div>
-              </CardDescription>
-            </CardHeader>
-          </Card>
-
-          {/* オンラインマッチ */}
-          <Card
-            className="bg-white border-2 border-gray-200 shadow-md hover:shadow-lg transition-all duration-300 cursor-pointer"
-            onClick={() => handleModeSelect("online")}
-          >
-            <CardHeader>
-              <div className="flex items-center gap-3 mb-3">
-                <div className="w-12 h-12 rounded-full bg-blue-100 flex items-center justify-center">
-                  <Users className="w-7 h-7 text-blue-600" />
-                </div>
-                <div>
-                  <CardTitle className="text-gray-900 text-2xl">
-                    オンラインマッチ
-                  </CardTitle>
-                  <p className="text-sm text-gray-600 font-semibold mt-1">
-                    2人以上でプレイ
-                  </p>
-                </div>
-              </div>
-              <CardDescription className="text-gray-700 text-base space-y-3">
-                <p className="font-medium">友達と一緒にリアルタイムで対戦</p>
-                <div className="space-y-2 text-sm">
-                  <p className="flex items-start gap-2">
-                    <span className="text-blue-600 font-bold">•</span>
-                    <span>
-                      政治家役：<strong className="text-gray-900">1人</strong>
-                    </span>
-                  </p>
-                  <p className="flex items-start gap-2">
-                    <span className="text-blue-600 font-bold">•</span>
-                    <span>
-                      探偵役：
-                      <strong className="text-gray-900">1〜3人</strong>
-                    </span>
-                  </p>
-                </div>
-                <div className="pt-2 border-t border-gray-200">
-                  <p className="text-xs text-gray-600">
-                    💡
-                    部屋を作成してパスワードを共有、またはマッチングで対戦相手を探す
                   </p>
                 </div>
               </CardDescription>

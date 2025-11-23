@@ -25,7 +25,7 @@ interface RoleSelectionDialogProps {
 export function RoleSelectionDialog({
   open,
   onOpenChange,
-  initialMode = "online",
+  initialMode = "ai",
 }: RoleSelectionDialogProps) {
   const {
     displayName,
@@ -68,21 +68,21 @@ export function RoleSelectionDialog({
           <div className="flex items-center justify-center gap-3 p-3 bg-gray-50 rounded-lg">
             <span
               className={`text-sm font-medium transition-colors ${
-                isAiMode ? "text-blue-600" : "text-gray-500"
-              }`}
-            >
-              AI対戦
-            </span>
-            <Switch
-              checked={!isAiMode}
-              onCheckedChange={(checked) => handleAiModeChange(!checked)}
-            />
-            <span
-              className={`text-sm font-medium transition-colors ${
                 !isAiMode ? "text-blue-600" : "text-gray-500"
               }`}
             >
               オンラインマッチング
+            </span>
+            <Switch
+              checked={isAiMode}
+              onCheckedChange={(checked) => handleAiModeChange(checked)}
+            />
+            <span
+              className={`text-sm font-medium transition-colors ${
+                isAiMode ? "text-blue-600" : "text-gray-500"
+              }`}
+            >
+              AI対戦
             </span>
           </div>
 
