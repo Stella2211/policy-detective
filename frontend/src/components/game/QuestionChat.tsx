@@ -5,7 +5,7 @@ import { useSuggestQuestion } from "../../hooks/useSuggestQuestion"
 import { Badge } from "../ui/badge"
 import { Button } from "../ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "../ui/card"
-import { Input } from "../ui/input"
+import { Textarea } from "../ui/textarea"
 
 export interface QuestionChatProps {
   roomId: string
@@ -52,6 +52,7 @@ export function QuestionChat({
   const [questionText, setQuestionText] = useState("")
   const scrollContainerRef = useRef<HTMLDivElement>(null)
   const bottomRef = useRef<HTMLDivElement>(null)
+  const textareaRef = useRef<HTMLTextAreaElement>(null)
 
   // AI質問候補生成
   const { mutate: suggestQuestion, isPending: isSuggesting } =
@@ -148,12 +149,39 @@ export function QuestionChat({
     return () => clearInterval(interval)
   }, [isAiGame, questionStartTimes, aiThinkingStartTime])
 
-  const handleAskQuestion = (e: React.FormEvent) => {
-    e.preventDefault()
+  // テキストエリアの自動リサイズ (1行〜4行)
+  useEffect(() => {
+    const textarea = textareaRef.current
+    if (!textarea) return
+
+    // 高さをリセットして正確な scrollHeight を取得
+    textarea.style.height = "auto"
+    const lineHeight = 24 // 1行の高さ (px)
+    const padding = 16 // 上下のpadding合計 (py-2 = 8px × 2)
+    const minHeight = lineHeight + padding // 1行分
+    const maxHeight = lineHeight * 4 + padding // 4行分
+
+    const scrollHeight = textarea.scrollHeight
+    const newHeight = Math.min(Math.max(scrollHeight, minHeight), maxHeight)
+
+    textarea.style.height = `${newHeight}px`
+  }, [questionText])
+
+  const handleAskQuestion = (e?: React.FormEvent) => {
+    e?.preventDefault()
     if (questionText.trim() && onAskQuestion && questionsCount < maxQuestions) {
       onAskQuestion(questionText.trim())
       setQuestionText("")
     }
+  }
+
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    // Shift+Enter で送信
+    if (e.key === "Enter" && e.shiftKey) {
+      e.preventDefault()
+      handleAskQuestion()
+    }
+    // Enter のみは改行（デフォルト動作）
   }
 
   const handleAnswerClick = (
@@ -315,12 +343,15 @@ export function QuestionChat({
 
         {canAskQuestion && (
           <form onSubmit={handleAskQuestion} className="flex gap-2 shrink-0">
-            <Input
+            <Textarea
+              ref={textareaRef}
               value={questionText}
               onChange={(e) => setQuestionText(e.target.value)}
-              placeholder="質問を入力..."
-              className="bg-white border-gray-300 text-gray-900 flex-1"
+              onKeyDown={handleKeyDown}
+              placeholder="質問を入力... (Shift+Enterで送信)"
+              className="bg-white border-gray-300 text-gray-900 flex-1 resize-none overflow-y-auto"
               disabled={questionsCount >= maxQuestions || isSuggesting}
+              rows={1}
             />
             <Button
               type="button"

@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react"
 import type { GameState, PlayerRole } from "../../types/websocket"
 import { Button } from "../ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "../ui/card"
-import { Input } from "../ui/input"
+import { Textarea } from "../ui/textarea"
 
 export interface ChatMessageInfo {
   id: number
@@ -30,6 +30,7 @@ export function GameChat({
   const [messageText, setMessageText] = useState("")
   const scrollContainerRef = useRef<HTMLDivElement>(null)
   const bottomRef = useRef<HTMLDivElement>(null)
+  const textareaRef = useRef<HTMLTextAreaElement>(null)
 
   // 新しいメッセージが追加されたら、最下部付近にいる場合のみ自動スクロール
   useEffect(() => {
@@ -48,12 +49,39 @@ export function GameChat({
     }
   }, [])
 
-  const handleSendMessage = (e: React.FormEvent) => {
-    e.preventDefault()
+  // テキストエリアの自動リサイズ (1行〜4行)
+  useEffect(() => {
+    const textarea = textareaRef.current
+    if (!textarea) return
+
+    // 高さをリセットして正確な scrollHeight を取得
+    textarea.style.height = "auto"
+    const lineHeight = 24 // 1行の高さ (px)
+    const padding = 16 // 上下のpadding合計 (py-2 = 8px × 2)
+    const minHeight = lineHeight + padding // 1行分
+    const maxHeight = lineHeight * 4 + padding // 4行分
+
+    const scrollHeight = textarea.scrollHeight
+    const newHeight = Math.min(Math.max(scrollHeight, minHeight), maxHeight)
+
+    textarea.style.height = `${newHeight}px`
+  }, [messageText])
+
+  const handleSendMessage = (e?: React.FormEvent) => {
+    e?.preventDefault()
     if (messageText.trim() && onSendMessage) {
       onSendMessage(messageText.trim())
       setMessageText("")
     }
+  }
+
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    // Shift+Enter で送信
+    if (e.key === "Enter" && e.shiftKey) {
+      e.preventDefault()
+      handleSendMessage()
+    }
+    // Enter のみは改行（デフォルト動作）
   }
 
   const canSendMessage =
@@ -129,12 +157,15 @@ export function GameChat({
 
         {canSendMessage && (
           <form onSubmit={handleSendMessage} className="flex gap-2 shrink-0">
-            <Input
+            <Textarea
+              ref={textareaRef}
               value={messageText}
               onChange={(e) => setMessageText(e.target.value)}
-              placeholder="メッセージを入力..."
-              className="bg-white border-gray-300 text-gray-900 flex-1"
+              onKeyDown={handleKeyDown}
+              placeholder="メッセージを入力... (Shift+Enterで送信)"
+              className="bg-white border-gray-300 text-gray-900 flex-1 resize-none overflow-y-auto"
               maxLength={500}
+              rows={1}
               aria-label="チャットメッセージ入力"
             />
             <Button
