@@ -18,7 +18,7 @@ import * as schema from "../../db/schema"
 import { cancelMatchingTimeout } from "./matching-timeout-manager"
 
 /**
- * マッチング終了を処理
+ * マッチング終了を処理（プレイヤーからのリクエスト用）
  */
 export async function handleStartMatchingEnd(
   ctx: GameRoomContext,
@@ -42,6 +42,50 @@ export async function handleStartMatchingEnd(
     sendError(session.socket, "At least one detective is required")
     return
   }
+
+  await executeMatchingEnd(ctx, playerId, onAiCardSelection)
+}
+
+/**
+ * マッチング終了を強制実行（切断タイマー発火時のAI追加用）
+ * セッションチェックをスキップして、直接マッチング終了処理を行う
+ */
+export async function forceStartMatchingEnd(
+  ctx: GameRoomContext,
+  onAiCardSelection: () => Promise<void>,
+): Promise<void> {
+  if (!ctx.gameState || ctx.gameState.status !== "matching") {
+    console.log("[FORCE-MATCHING-END] Not in matching phase, skipping")
+    return
+  }
+
+  // 探偵が1人以上参加しているか確認（AI探偵も含む）
+  if (
+    ctx.gameState.detectivePlayerIds.length === 0 &&
+    !ctx.aiDetectiveId
+  ) {
+    console.error("[FORCE-MATCHING-END] No detectives available")
+    return
+  }
+
+  // 政治家がいるか確認（AI政治家も含む）
+  if (!ctx.gameState.politicianPlayerId && !ctx.aiPoliticianId) {
+    console.error("[FORCE-MATCHING-END] No politician available")
+    return
+  }
+
+  await executeMatchingEnd(ctx, undefined, onAiCardSelection)
+}
+
+/**
+ * マッチング終了の共通処理
+ */
+async function executeMatchingEnd(
+  ctx: GameRoomContext,
+  excludePlayerId: string | undefined,
+  onAiCardSelection: () => Promise<void>,
+): Promise<void> {
+  if (!ctx.gameState) return
 
   // マッチングタイムアウトタイマーをキャンセル
   await cancelMatchingTimeout(ctx)
@@ -70,7 +114,7 @@ export async function handleStartMatchingEnd(
 
   // 政治家以外にカード選択待ちメッセージを送信
   for (const [id] of ctx.sessions) {
-    if (id !== playerId) {
+    if (id !== excludePlayerId) {
       sendToPlayer(ctx, id, {
         type: "waiting_card_selection",
         message: "政治家がカードを選択中です。お待ちください……",

@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { createRootRoute, HeadContent, Scripts } from "@tanstack/react-router"
 
 import Header from "../components/Header"
+import { Toaster } from "../components/ui/sonner"
 
 import appCss from "../styles.css?url"
 
@@ -54,6 +55,7 @@ function RootDocument({ children }: { children: React.ReactNode }) {
         <QueryClientProvider client={queryClient}>
           <Header />
           {children}
+          <Toaster position="top-center" />
         </QueryClientProvider>
         <Scripts />
       </body>

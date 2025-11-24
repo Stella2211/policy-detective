@@ -2,6 +2,7 @@ import { useSuspenseQuery } from "@tanstack/react-query"
 import { createFileRoute, useNavigate } from "@tanstack/react-router"
 import { ArrowLeft } from "lucide-react"
 import { useEffect, useState } from "react"
+import { toast } from "sonner"
 import { CardSelectionScreen } from "../components/game/CardSelectionScreen"
 import { GamePlay } from "../components/game/GamePlay"
 import { MatchingScreen } from "../components/game/MatchingScreen"
@@ -144,6 +145,15 @@ function RoomDetailPage() {
     onModerationError: (message) => {
       // 検閲エラー時はダイアログを表示
       setModerationErrorMessage(message)
+    },
+    onRoomConvertedToAi: (addedRole) => {
+      // AI対戦モードへの切り替え時にtoastを表示
+      const roleName = addedRole === "politician" ? "AI政治家" : "AI探偵"
+      toast.info(`${roleName}が参加しました`, {
+        description:
+          "対戦相手が離脱したため、AIプレイヤーに切り替わりました。",
+        duration: 5000,
+      })
     },
   })
 

@@ -22,7 +22,7 @@ export async function scheduleMatchingTimeout(
 
   try {
     // Durable Objects Alarmを設定（1時間後）
-    const alarmTime = scheduledAt + 60 * 1000 // 1時間 = 3600秒 = 3600000ミリ秒
+    const alarmTime = scheduledAt + 60 * 60 * 1000 // 1時間 = 3600秒 = 3600000ミリ秒
     await ctx.ctx.storage.setAlarm(alarmTime)
 
     // ストレージに情報を保存

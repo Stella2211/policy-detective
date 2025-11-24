@@ -1,5 +1,5 @@
-import type { DisconnectTimerInfo, GameRoomContext } from "./types"
 import { broadcast } from "./message-sender"
+import type { DisconnectTimerInfo, GameRoomContext } from "./types"
 
 type PlayerRole = "politician" | "detective"
 
@@ -46,8 +46,13 @@ export async function scheduleAiReplacement(
   }
 
   try {
+    // マッチングタイムアウトタイマーをクリア（Durable Objects Alarmは1つしか設定できないため）
+    // ストレージから直接削除（ctx.matchingTimeoutInfoがnullでも削除する）
+    ctx.matchingTimeoutInfo = null
+    await ctx.ctx.storage.delete("matchingTimeoutInfo")
+
     // Durable Objects Alarmを設定（5分後）
-    const alarmTime = scheduledAt + 5 * 60 * 1000
+    const alarmTime = scheduledAt + 10 * 1000
     await ctx.ctx.storage.setAlarm(alarmTime)
 
     // ストレージに情報を保存
@@ -60,7 +65,7 @@ export async function scheduleAiReplacement(
     broadcast(ctx, {
       type: "disconnect_timer_started",
       role,
-      waitTimeSeconds: 300, // 5分 = 300秒
+      waitTimeSeconds: 10, // 5分 = 300秒
     })
   } catch (error) {
     console.error(

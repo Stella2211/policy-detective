@@ -1,20 +1,4 @@
 import { DurableObject } from "cloudflare:workers"
-import type {
-  AnswerMessage,
-  CardSelectedMessage,
-  ChatMessage,
-  ClientMessage,
-  GameState,
-  GuessMessage,
-  JoinMessage,
-  QuestionMessage,
-} from "../types/websocket"
-import type {
-  DisconnectTimerInfo,
-  GameRoomContext,
-  MatchingTimeoutInfo,
-  PlayerSession,
-} from "../lib/game-room/types"
 import {
   addAiDetective,
   addAiPolitician,
@@ -25,6 +9,7 @@ import {
   updateRoomAiMode,
 } from "../lib/game-room/ai-player-manager"
 import { createAutoStartCallback } from "../lib/game-room/ai-players/setup"
+import { handleChatMessage } from "../lib/game-room/chat-manager"
 import {
   handleAnswer,
   handleCardSelected,
@@ -32,10 +17,25 @@ import {
   handleQuestion,
   handleStartMatchingEnd,
 } from "../lib/game-room/game-flow-manager"
-import { handleChatMessage } from "../lib/game-room/chat-manager"
+import { handleMatchingTimeout } from "../lib/game-room/matching-timeout-manager"
 import { sendError } from "../lib/game-room/message-sender"
 import { handleDisconnect, handleJoin } from "../lib/game-room/player-manager"
-import { handleMatchingTimeout } from "../lib/game-room/matching-timeout-manager"
+import type {
+  DisconnectTimerInfo,
+  GameRoomContext,
+  MatchingTimeoutInfo,
+  PlayerSession,
+} from "../lib/game-room/types"
+import type {
+  AnswerMessage,
+  CardSelectedMessage,
+  ChatMessage,
+  ClientMessage,
+  GameState,
+  GuessMessage,
+  JoinMessage,
+  QuestionMessage,
+} from "../types/websocket"
 
 /**
  * GameRoom Durable Object
@@ -142,7 +142,7 @@ export class GameRoom extends DurableObject {
     // 一時的なプレイヤーIDを生成（接続時）
     const tempPlayerId = crypto.randomUUID()
 
-    // 接続元IPアドレスを取得（警察等の捜査協力用）
+    // 接続元IPアドレスを取得
     const ipAddress =
       request.headers.get("CF-Connecting-IP") ||
       request.headers.get("X-Forwarded-For") ||

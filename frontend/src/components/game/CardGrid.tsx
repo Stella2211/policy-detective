@@ -142,7 +142,7 @@ export function CardGrid({
               gameStatus === "questioning" &&
               isSelected
             )
-              return "blue"
+              return "green"
             return null
           }
 
@@ -231,7 +231,7 @@ export function CardGrid({
             gameStatus === "questioning" &&
             isSelected
           )
-            return "blue"
+            return "green"
           return null
         }
 
