@@ -205,7 +205,7 @@ export function QuestionChat({
           ref={scrollContainerRef}
           className="flex-1 overflow-y-auto pr-4 mb-4"
         >
-          {questions.length === 0 ? (
+          {questions.length === 0 && !isAiGame ? (
             <div className="text-center py-8 text-gray-600">
               まだ質問がありません
             </div>
