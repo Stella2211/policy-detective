@@ -136,6 +136,13 @@ export function CardGrid({
             if (gameStatus === "finished" && isSelected) return "green"
             if (gameStatus === "finished" && isGuessed && !isSelected)
               return "red"
+            // 政治家が質問フェーズ中に選択したカードを表示
+            if (
+              myRole === "politician" &&
+              gameStatus === "questioning" &&
+              isSelected
+            )
+              return "blue"
             return null
           }
 
@@ -218,6 +225,13 @@ export function CardGrid({
           if (gameStatus === "finished" && isSelected) return "green"
           if (gameStatus === "finished" && isGuessed && !isSelected)
             return "red"
+          // 政治家が質問フェーズ中に選択したカードを表示
+          if (
+            myRole === "politician" &&
+            gameStatus === "questioning" &&
+            isSelected
+          )
+            return "blue"
           return null
         }
 
