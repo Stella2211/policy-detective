@@ -4,6 +4,7 @@ import * as schema from "../../../db/schema"
 import type { QuestionInfo } from "../../../types/websocket"
 import type { GameRoomContext } from "../types"
 import { broadcast } from "../message-sender"
+import { createDb } from "../../database"
 
 /**
  * AI探偵が質問を生成して送信
@@ -76,6 +77,7 @@ export async function handleAiDetectiveQuestion(
     // ゲーム状態を更新
     ctx.gameState.questions.push(question)
     ctx.gameState.questionsCount++
+    await ctx.persistGameState()
 
     // 全員に質問を通知
     broadcast(ctx, {
@@ -150,6 +152,22 @@ export async function handleAiDetectiveGuess(
     ctx.gameState.result = isCorrect ? "detective_win" : "politician_win"
     ctx.gameState.guessedCardId = guessedCardId
     ctx.gameState.status = "finished"
+    await ctx.persistGameState()
+
+    // DBのroomsテーブルを更新（結果を保存）
+    try {
+      const roomDb = createDb(ctx.env.policy_detective_db)
+      await roomDb
+        .update(schema.rooms)
+        .set({
+          status: "finished",
+          result: ctx.gameState.result,
+          closedAt: new Date(),
+        })
+        .where(eq(schema.rooms.id, ctx.roomId))
+    } catch (dbError) {
+      console.error("[AI] Failed to update room result:", dbError)
+    }
 
     // 全員に結果を通知
     broadcast(ctx, {
@@ -166,6 +184,22 @@ export async function handleAiDetectiveGuess(
     ctx.gameState.result = isCorrect ? "detective_win" : "politician_win"
     ctx.gameState.guessedCardId = randomCard.id
     ctx.gameState.status = "finished"
+    await ctx.persistGameState()
+
+    // DBのroomsテーブルを更新（結果を保存）
+    try {
+      const roomDb = createDb(ctx.env.policy_detective_db)
+      await roomDb
+        .update(schema.rooms)
+        .set({
+          status: "finished",
+          result: ctx.gameState.result,
+          closedAt: new Date(),
+        })
+        .where(eq(schema.rooms.id, ctx.roomId))
+    } catch (dbError) {
+      console.error("[AI] Failed to update room result:", dbError)
+    }
 
     broadcast(ctx, {
       type: "game_finished",

@@ -97,7 +97,6 @@ export async function generateAiDetectiveQuestion(params: {
   // 質問スキーマを定義
   const questionSchema = z.object({
     question: z.string(),
-    reasoning: z.string().optional(), // デバッグ用
   })
 
   // プロンプトを構築
@@ -248,7 +247,7 @@ export async function moderateContent(params: {
     apiKey,
   })
 
-  const model = google("gemini-flash-latest")
+  const model = google("gemini-flash-lite-latest")
 
   // 検閲結果のスキーマを定義
   const moderationSchema = z.object({
