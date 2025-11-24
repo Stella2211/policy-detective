@@ -18,7 +18,7 @@ import {
   handleStartMatchingEnd,
 } from "../lib/game-room/game-flow-manager"
 import { handleMatchingTimeout } from "../lib/game-room/matching-timeout-manager"
-import { sendError } from "../lib/game-room/message-sender"
+import { broadcast, sendError } from "../lib/game-room/message-sender"
 import { handleDisconnect, handleJoin } from "../lib/game-room/player-manager"
 import type {
   DisconnectTimerInfo,
@@ -328,6 +328,11 @@ export class GameRoom extends DurableObject {
         this.isAiGame = true
         await addAiPolitician(ctx, autoStartCallback)
         await updateRoomAiMode(ctx, true)
+        // AI追加成功をブロードキャスト
+        broadcast(ctx, {
+          type: "room_converted_to_ai",
+          addedRole: timerInfo.role,
+        })
       } else if (
         timerInfo.role === "detective" &&
         this.gameState.detectivePlayerIds.length === 0
@@ -335,6 +340,11 @@ export class GameRoom extends DurableObject {
         this.isAiGame = true
         await addAiDetective(ctx, autoStartCallback)
         await updateRoomAiMode(ctx, true)
+        // AI追加成功をブロードキャスト
+        broadcast(ctx, {
+          type: "room_converted_to_ai",
+          addedRole: timerInfo.role,
+        })
       }
     } catch (error) {
       console.error("[DISCONNECT-TIMER] Failed to add AI player:", error)
