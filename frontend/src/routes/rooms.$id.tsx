@@ -150,8 +150,7 @@ function RoomDetailPage() {
       // AI対戦モードへの切り替え時にtoastを表示
       const roleName = addedRole === "politician" ? "AI政治家" : "AI探偵"
       toast.info(`${roleName}が参加しました`, {
-        description:
-          "対戦相手が離脱したため、AIプレイヤーに切り替わりました。",
+        description: "対戦相手が離脱したため、AIプレイヤーに切り替わりました。",
         duration: 5000,
       })
     },

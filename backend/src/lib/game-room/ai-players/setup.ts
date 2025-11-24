@@ -69,7 +69,9 @@ export async function createAutoStartCallback(
  * - AI探偵の場合: 未回答の質問があれば待機、なければ質問または推理
  * - AI政治家の場合: 未回答の質問に回答
  */
-async function handleAiContinueQuestioning(ctx: GameRoomContext): Promise<void> {
+async function handleAiContinueQuestioning(
+  ctx: GameRoomContext,
+): Promise<void> {
   if (!ctx.gameState) return
 
   // 未回答の質問があるか確認

@@ -60,10 +60,7 @@ export async function forceStartMatchingEnd(
   }
 
   // 探偵が1人以上参加しているか確認（AI探偵も含む）
-  if (
-    ctx.gameState.detectivePlayerIds.length === 0 &&
-    !ctx.aiDetectiveId
-  ) {
+  if (ctx.gameState.detectivePlayerIds.length === 0 && !ctx.aiDetectiveId) {
     console.error("[FORCE-MATCHING-END] No detectives available")
     return
   }
