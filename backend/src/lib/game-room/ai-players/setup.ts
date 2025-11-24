@@ -1,55 +1,91 @@
 import type { PlayerInfo } from "../../../types/websocket"
-import type { AutoStartCallback, GameRoomContext } from "../types"
-import { assignRoles } from "../role-manager"
-import { broadcast, broadcastPlayersUpdate } from "../message-sender"
 import {
   handleAiCardSelection,
   handleAiDetectiveQuestion,
+  handleAiDetectiveGuess,
+  handleAiAnswer,
 } from "../ai-player-manager"
-import { handleStartMatchingEnd } from "../game-flow-manager"
+import { forceStartMatchingEnd } from "../game-flow-manager"
+import { broadcast, broadcastPlayersUpdate } from "../message-sender"
+import { assignRoles } from "../role-manager"
+import type { AutoStartCallback, GameRoomContext } from "../types"
 
 /**
  * AI対戦モードの自動開始コールバックを作成
  * マッチング画面をスキップして自動的にゲームを開始
+ * 切断タイマー発火時にも使用され、ゲーム状態に応じた適切な処理を行う
  */
 export async function createAutoStartCallback(
   ctx: GameRoomContext,
 ): Promise<AutoStartCallback> {
   return async () => {
-    // 状態が変更されていないか再確認（競合状態の回避）
-    if (ctx.gameState?.status !== "matching") {
-      console.warn(
-        "[AUTO-START] Game state changed before auto-start could execute",
-      )
-      return
-    }
-
-    // 政治家プレイヤーID（ホストプレイヤー）を取得
-    const hostPlayer = Array.from(ctx.sessions.values()).find(
-      (s) => s.info.isHost,
-    )
-
-    if (!hostPlayer) {
-      console.error("[AUTO-START] Host player not found")
-      broadcast(ctx, {
-        type: "error",
-        message: "ホストプレイヤーが見つかりませんでした",
-      })
+    if (!ctx.gameState) {
+      console.error("[AUTO-START] No game state")
       return
     }
 
     try {
-      await handleStartMatchingEnd(ctx, hostPlayer.info.id, async () => {
-        await handleAiCardSelection(ctx, async () => {
-          await handleAiDetectiveQuestion(ctx)
-        })
-      })
+      const status = ctx.gameState.status
+
+      switch (status) {
+        case "matching":
+          // マッチング中 → マッチング終了してカード選択フェーズに移行
+          await forceStartMatchingEnd(ctx, async () => {
+            await handleAiCardSelection(ctx, async () => {
+              await handleAiDetectiveQuestion(ctx)
+            })
+          })
+          break
+
+        case "card_selecting":
+          // カード選択中 → AIがカード選択
+          await handleAiCardSelection(ctx, async () => {
+            await handleAiDetectiveQuestion(ctx)
+          })
+          break
+
+        case "questioning":
+          // 質問フェーズ中 → AIが次のアクションを実行
+          await handleAiContinueQuestioning(ctx)
+          break
+
+        default:
+          console.log(
+            `[AUTO-START] Game already in state: ${status}, no action needed`,
+          )
+      }
     } catch (error) {
       console.error("[AUTO-START] Failed to auto-start game:", error)
       broadcast(ctx, {
         type: "error",
         message: "ゲームの自動開始に失敗しました",
       })
+    }
+  }
+}
+
+/**
+ * 質問フェーズでAIが次のアクションを実行
+ * - AI探偵の場合: 未回答の質問があれば待機、なければ質問または推理
+ * - AI政治家の場合: 未回答の質問に回答
+ */
+async function handleAiContinueQuestioning(
+  ctx: GameRoomContext,
+): Promise<void> {
+  if (!ctx.gameState) return
+
+  // 未回答の質問があるか確認
+  const unansweredQuestion = ctx.gameState.questions.find((q) => !q.answer)
+
+  if (ctx.aiPoliticianId && unansweredQuestion) {
+    // AI政治家が未回答の質問に回答
+    await handleAiAnswer(ctx, unansweredQuestion.id)
+  } else if (ctx.aiDetectiveId) {
+    // AI探偵が質問または推理
+    if (ctx.gameState.questionsCount < 3) {
+      await handleAiDetectiveQuestion(ctx)
+    } else {
+      await handleAiDetectiveGuess(ctx)
     }
   }
 }

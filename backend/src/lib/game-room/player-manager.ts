@@ -1,14 +1,14 @@
-import type { JoinMessage } from "../../types/websocket"
-import type { GameRoomContext } from "./types"
-import { broadcast, broadcastPlayersUpdate, sendError } from "./message-sender"
-import { checkAndScheduleDisconnectTimer } from "./disconnect-timer-manager"
-import { assignRoles } from "./role-manager"
-import { findExistingSession, UUID_REGEX } from "./join-handlers/helpers"
-import { handleReconnection } from "./join-handlers/reconnection"
-import { handleNewJoin } from "./join-handlers/new-join"
-import { createDb } from "../database"
-import * as schema from "../../db/schema"
 import { eq } from "drizzle-orm"
+import * as schema from "../../db/schema"
+import type { JoinMessage } from "../../types/websocket"
+import { createDb } from "../database"
+import { checkAndScheduleDisconnectTimer } from "./disconnect-timer-manager"
+import { findExistingSession, UUID_REGEX } from "./join-handlers/helpers"
+import { handleNewJoin } from "./join-handlers/new-join"
+import { handleReconnection } from "./join-handlers/reconnection"
+import { broadcast, broadcastPlayersUpdate, sendError } from "./message-sender"
+import { assignRoles } from "./role-manager"
+import type { GameRoomContext } from "./types"
 
 /**
  * プレイヤーの参加を処理
@@ -74,6 +74,9 @@ export async function handleDisconnect(
 
     // 役割を再割り当て
     assignRoles(ctx)
+
+    // ゲーム状態を永続化（Durable Object再起動後も正しい状態を維持するため）
+    await ctx.persistGameState()
   }
 
   // 他のプレイヤーに退出を通知

@@ -17,6 +17,7 @@ export interface MessageHandlerContext {
   displayNameRef: React.MutableRefObject<string>
   onMatchingFailed?: (reason: string) => void
   onModerationError?: (message: string) => void
+  onRoomConvertedToAi?: (addedRole: "politician" | "detective") => void
 }
 
 /**
@@ -77,6 +78,10 @@ export function handleWebSocketMessage(
 
     case "error":
       handleError(message, context)
+      break
+
+    case "room_converted_to_ai":
+      handleRoomConvertedToAi(message, context)
       break
   }
 }
@@ -274,5 +279,17 @@ function handleError(
   } else {
     // それ以外のエラーは接続エラーとして表示
     context.setConnectionError(message.message)
+  }
+}
+
+/**
+ * AI対戦モードへの変換通知
+ */
+function handleRoomConvertedToAi(
+  message: Extract<ServerMessage, { type: "room_converted_to_ai" }>,
+  context: MessageHandlerContext,
+): void {
+  if (context.onRoomConvertedToAi) {
+    context.onRoomConvertedToAi(message.addedRole)
   }
 }

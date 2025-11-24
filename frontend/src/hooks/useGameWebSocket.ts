@@ -24,6 +24,7 @@ export interface UseGameWebSocketOptions {
   onError?: (error: Event) => void
   onMatchingFailed?: (reason: string) => void
   onModerationError?: (message: string) => void
+  onRoomConvertedToAi?: (addedRole: "politician" | "detective") => void
 }
 
 export interface UseGameWebSocketReturn {
@@ -68,6 +69,7 @@ export function useGameWebSocket(
     onError,
     onMatchingFailed,
     onModerationError,
+    onRoomConvertedToAi,
   } = options
 
   const wsRef = useRef<WebSocket | null>(null)
@@ -76,6 +78,7 @@ export function useGameWebSocket(
   const onErrorRef = useRef(onError)
   const onMatchingFailedRef = useRef(onMatchingFailed)
   const onModerationErrorRef = useRef(onModerationError)
+  const onRoomConvertedToAiRef = useRef(onRoomConvertedToAi)
   const myPlayerIdRef = useRef<string | null>(null)
   const displayNameRef = useRef(displayName)
 
@@ -96,6 +99,7 @@ export function useGameWebSocket(
     onErrorRef.current = onError
     onMatchingFailedRef.current = onMatchingFailed
     onModerationErrorRef.current = onModerationError
+    onRoomConvertedToAiRef.current = onRoomConvertedToAi
     displayNameRef.current = displayName
   }, [
     onOpen,
@@ -103,6 +107,7 @@ export function useGameWebSocket(
     onError,
     onMatchingFailed,
     onModerationError,
+    onRoomConvertedToAi,
     displayName,
   ])
 
@@ -237,6 +242,7 @@ export function useGameWebSocket(
             displayNameRef,
             onMatchingFailed: onMatchingFailedRef.current,
             onModerationError: onModerationErrorRef.current,
+            onRoomConvertedToAi: onRoomConvertedToAiRef.current,
           })
         }
       } catch (error) {
