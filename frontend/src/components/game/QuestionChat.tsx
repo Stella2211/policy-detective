@@ -37,6 +37,12 @@ const answerColors = {
   no: "bg-red-100 text-red-700 border-red-300",
 }
 
+// テキストエリア自動リサイズの定数
+const LINE_HEIGHT = 24 // 1行の高さ (px)
+const VERTICAL_PADDING = 16 // 上下のpadding合計 (py-2 = 8px × 2)
+const MIN_ROWS = 1
+const MAX_ROWS = 4
+
 export function QuestionChat({
   roomId,
   questions,
@@ -72,7 +78,7 @@ export function QuestionChat({
     if (bottomRef.current) {
       bottomRef.current.scrollIntoView({ behavior: "smooth" })
     }
-  }, [])
+  }, [questions])
 
   // 回答待ちの質問の開始時刻を記録
   useEffect(() => {
@@ -156,10 +162,8 @@ export function QuestionChat({
 
     // 高さをリセットして正確な scrollHeight を取得
     textarea.style.height = "auto"
-    const lineHeight = 24 // 1行の高さ (px)
-    const padding = 16 // 上下のpadding合計 (py-2 = 8px × 2)
-    const minHeight = lineHeight + padding // 1行分
-    const maxHeight = lineHeight * 4 + padding // 4行分
+    const minHeight = LINE_HEIGHT * MIN_ROWS + VERTICAL_PADDING
+    const maxHeight = LINE_HEIGHT * MAX_ROWS + VERTICAL_PADDING
 
     const scrollHeight = textarea.scrollHeight
     const newHeight = Math.min(Math.max(scrollHeight, minHeight), maxHeight)
@@ -352,13 +356,19 @@ export function QuestionChat({
               className="bg-white border-gray-300 text-gray-900 flex-1 resize-none overflow-y-auto"
               disabled={questionsCount >= maxQuestions || isSuggesting}
               rows={1}
+              aria-label="質問入力"
+              aria-describedby="question-input-help"
             />
+            <span id="question-input-help" className="sr-only">
+              Enterキーで改行、Shift+Enterで送信できます
+            </span>
             <Button
               type="button"
               onClick={handleSuggestQuestion}
               disabled={questionsCount >= maxQuestions || isSuggesting}
               className="bg-purple-600 hover:bg-purple-700"
               title="AIに質問候補を生成してもらう"
+              aria-label="AI質問候補を生成"
             >
               <Sparkles className="w-4 h-4" />
             </Button>
@@ -370,6 +380,7 @@ export function QuestionChat({
                 isSuggesting
               }
               className="bg-blue-600 hover:bg-blue-700"
+              aria-label="質問を送信"
             >
               <Send className="w-4 h-4" />
             </Button>

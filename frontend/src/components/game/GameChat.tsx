@@ -21,6 +21,13 @@ export interface GameChatProps {
   onSendMessage?: (message: string) => void
 }
 
+// テキストエリア自動リサイズの定数
+const LINE_HEIGHT = 24 // 1行の高さ (px)
+const VERTICAL_PADDING = 16 // 上下のpadding合計 (py-2 = 8px × 2)
+const MIN_ROWS = 1
+const MAX_ROWS = 4
+const AUTO_SCROLL_THRESHOLD = 100 // 最下部からの距離 (px)
+
 export function GameChat({
   messages,
   myPlayerId,
@@ -41,13 +48,13 @@ export function GameChat({
       // 最下部から100px以内にいる場合のみ自動スクロール
       const isNearBottom =
         container.scrollHeight - container.scrollTop - container.clientHeight <
-        100
+        AUTO_SCROLL_THRESHOLD
 
       if (isNearBottom) {
         bottom.scrollIntoView({ behavior: "smooth" })
       }
     }
-  }, [])
+  }, [messages])
 
   // テキストエリアの自動リサイズ (1行〜4行)
   useEffect(() => {
@@ -56,10 +63,8 @@ export function GameChat({
 
     // 高さをリセットして正確な scrollHeight を取得
     textarea.style.height = "auto"
-    const lineHeight = 24 // 1行の高さ (px)
-    const padding = 16 // 上下のpadding合計 (py-2 = 8px × 2)
-    const minHeight = lineHeight + padding // 1行分
-    const maxHeight = lineHeight * 4 + padding // 4行分
+    const minHeight = LINE_HEIGHT * MIN_ROWS + VERTICAL_PADDING
+    const maxHeight = LINE_HEIGHT * MAX_ROWS + VERTICAL_PADDING
 
     const scrollHeight = textarea.scrollHeight
     const newHeight = Math.min(Math.max(scrollHeight, minHeight), maxHeight)
@@ -167,7 +172,11 @@ export function GameChat({
               maxLength={500}
               rows={1}
               aria-label="チャットメッセージ入力"
+              aria-describedby="chat-input-help"
             />
+            <span id="chat-input-help" className="sr-only">
+              Enterキーで改行、Shift+Enterで送信できます
+            </span>
             <Button
               type="submit"
               disabled={!messageText.trim()}
