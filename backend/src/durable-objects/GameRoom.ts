@@ -139,23 +139,35 @@ export class GameRoom extends DurableObject {
     // サーバー側のWebSocketを受け入れる
     server.accept()
 
-    // 一時的なプレイヤーIDを生成（接続時）
-    const tempPlayerId = crypto.randomUUID()
-
     // 接続元IPアドレスを取得
     const ipAddress =
       request.headers.get("CF-Connecting-IP") ||
       request.headers.get("X-Forwarded-For") ||
       null
 
+    // playerIdを保持する変数（joinメッセージで設定される）
+    let playerId: string | null = null
+
     // メッセージハンドラーを設定
     server.addEventListener("message", async (event: MessageEvent) => {
       try {
         const message = JSON.parse(event.data as string) as ClientMessage
-        await this.handleMessage(tempPlayerId, message, server, ipAddress)
+
+        // joinメッセージの場合、userIdをplayerIdとして使用
+        if (message.type === "join" && message.userId) {
+          playerId = message.userId
+        }
+
+        // playerIdが設定されていない場合はエラー
+        if (!playerId) {
+          sendError(server, "Please send a join message first")
+          return
+        }
+
+        await this.handleMessage(playerId, message, server, ipAddress)
       } catch (error) {
         console.error(
-          `[WS-ERROR] Failed to process message from ${tempPlayerId}:`,
+          `[WS-ERROR] Failed to process message from ${playerId || "unknown"}:`,
           error,
         )
         sendError(
@@ -167,12 +179,16 @@ export class GameRoom extends DurableObject {
 
     // 接続が閉じられたときの処理
     server.addEventListener("close", () => {
-      this.handleDisconnectWrapper(tempPlayerId)
+      if (playerId) {
+        this.handleDisconnectWrapper(playerId)
+      }
     })
 
     // エラー時の処理
     server.addEventListener("error", () => {
-      this.handleDisconnectWrapper(tempPlayerId)
+      if (playerId) {
+        this.handleDisconnectWrapper(playerId)
+      }
     })
 
     // クライアント側のWebSocketを返す

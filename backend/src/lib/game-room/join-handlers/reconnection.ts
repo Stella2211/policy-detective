@@ -42,13 +42,14 @@ export async function handleReconnection(
   }
 
   // セッション情報を更新（役割、表示名、isHostは維持）
+  // 注: playerIdはuserIdと同じなので変更不要
   const updatedPlayerInfo: PlayerInfo = {
     ...existingSession.session.info,
     id: playerId,
     isConnected: true,
   }
 
-  // 古いセッションを削除
+  // 古いセッションを削除（userIdをplayerIdとして使用するため、同じキーになる）
   ctx.sessions.delete(existingSession.playerId)
 
   // 新しいセッションを追加
@@ -59,7 +60,7 @@ export async function handleReconnection(
     ipAddress,
   })
 
-  // ゲーム状態内のプレイヤーIDも更新
+  // ゲーム状態内のプレイヤーIDも更新（userIdを使用するため通常は不要だが、念のため実行）
   updatePlayerIdInGameState(ctx, existingSession.playerId, playerId)
 
   // DBのセッション情報を更新
