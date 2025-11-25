@@ -149,7 +149,9 @@ export function GameChat({
                           })}
                         </span>
                       </div>
-                      <p className="text-sm break-words">{msg.message}</p>
+                      <p className="text-sm break-words whitespace-pre-wrap">
+                        {msg.message}
+                      </p>
                     </div>
                   </div>
                 )

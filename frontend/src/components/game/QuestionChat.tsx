@@ -254,7 +254,7 @@ export function QuestionChat({
                         {q.askerDisplayName}
                       </span>
                     </div>
-                    <p className="text-gray-900 break-words">
+                    <p className="text-gray-900 break-words whitespace-pre-wrap">
                       {q.questionText}
                     </p>
                   </div>
