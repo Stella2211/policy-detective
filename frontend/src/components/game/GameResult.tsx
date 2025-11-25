@@ -68,6 +68,22 @@ export function GameResult({
         </CardHeader>
 
         <CardContent className="space-y-6">
+          {/* アンケートリンク */}
+          {surveyUrl && (
+            <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
+              <p className="text-sm text-gray-700 mb-2 text-center">
+                ゲームの感想をお聞かせください
+              </p>
+              <div className="flex justify-center">
+                <Button asChild className="bg-green-600 hover:bg-green-700">
+                  <a href={surveyUrl} target="_blank" rel="noopener noreferrer">
+                    アンケートに回答する
+                  </a>
+                </Button>
+              </div>
+            </div>
+          )}
+
           {/* カード結果 */}
           <div className="grid md:grid-cols-2 gap-4">
             {/* 選択されたカード（政治家が選んだカード） */}
@@ -152,22 +168,6 @@ export function GameResult({
                     </CardContent>
                   </Card>
                 ))}
-              </div>
-            </div>
-          )}
-
-          {/* アンケートリンク */}
-          {surveyUrl && (
-            <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
-              <p className="text-sm text-gray-700 mb-2 text-center">
-                ゲームの感想をお聞かせください
-              </p>
-              <div className="flex justify-center">
-                <Button asChild className="bg-green-600 hover:bg-green-700">
-                  <a href={surveyUrl} target="_blank" rel="noopener noreferrer">
-                    アンケートに回答する
-                  </a>
-                </Button>
               </div>
             </div>
           )}
