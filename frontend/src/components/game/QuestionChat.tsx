@@ -110,8 +110,9 @@ export function QuestionChat({
   }, [questions, isAiGame])
 
   // AI探偵が質問・推理を考えている状態を検知
+  // ユーザーが政治家役の場合のみAI探偵の思考状態を追跡
   useEffect(() => {
-    if (!isAiGame || gameStatus !== "questioning") {
+    if (!isAiGame || gameStatus !== "questioning" || myRole !== "politician") {
       setAiThinkingStartTime(null)
       return
     }
@@ -138,6 +139,7 @@ export function QuestionChat({
     maxQuestions,
     gameStatus,
     aiThinkingStartTime,
+    myRole,
   ])
 
   // 1秒ごとに経過時間を更新
@@ -318,8 +320,8 @@ export function QuestionChat({
                 </div>
               ))}
 
-              {/* AI探偵が考え中の表示 */}
-              {isAiGame && aiThinkingStartTime && (
+              {/* AI探偵が考え中の表示（ユーザーが政治家役の場合のみ） */}
+              {isAiGame && aiThinkingStartTime && myRole === "politician" && (
                 <div className="bg-blue-50 rounded-lg p-3 border border-blue-200">
                   <div className="text-blue-700 text-sm">
                     {questionsCount >= maxQuestions ? (
