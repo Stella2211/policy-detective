@@ -125,7 +125,9 @@ backend/src/
   - `BulkCardUploadコンポーネント` (`admin/src/components/BulkCardUpload.tsx`)
   - JSZipによるブラウザ上でのZIP解析
 - **ルーム管理**
-  - ルーム一覧表示（`admin/src/routes/rooms.tsx`）
+  - ルーム一覧表示（`admin/src/routes/rooms.index.tsx`）
+    - フィルタリング機能（ステータス、AI対戦、作成日範囲）
+    - マッチ件数表示
   - ルーム詳細画面（`admin/src/routes/rooms.$roomId.tsx`）
     - ルーム基本情報（ステータス、結果、日時）
     - プレイヤー一覧（役職、接続状態、ホストフラグ）

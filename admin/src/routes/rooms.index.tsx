@@ -4,6 +4,7 @@ import {
   useSuspenseQuery,
   useQueryClient,
 } from "@tanstack/react-query"
+import { useMemo, useState } from "react"
 import { client } from "../lib/client"
 import {
   Card,
@@ -33,14 +34,60 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "../components/ui/alert-dialog"
-import { Ban, Trash2 } from "lucide-react"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "../components/ui/select"
+import { Input } from "../components/ui/input"
+import { Label } from "../components/ui/label"
+import { Ban, Trash2, X } from "lucide-react"
 import { toast } from "sonner"
 import { getStatusBadgeVariant, getStatusLabel } from "../lib/badge-helpers"
 
+// フィルター状態の型定義
+interface RoomFilters {
+  status: string
+  isAiGame: string
+  dateFrom: string
+  dateTo: string
+}
+
+// ステータスのオプション
+const STATUS_OPTIONS = [
+  { value: "all", label: "すべて" },
+  { value: "matching", label: "マッチング中" },
+  { value: "card_selecting", label: "カード選択中" },
+  { value: "questioning", label: "質問中" },
+  { value: "playing", label: "プレイ中" },
+  { value: "finished", label: "終了" },
+  { value: "matching_failed", label: "マッチング失敗" },
+] as const
+
+// AI対戦フィルターのオプション
+const AI_GAME_OPTIONS = [
+  { value: "all", label: "すべて" },
+  { value: "true", label: "AI対戦のみ" },
+  { value: "false", label: "通常対戦のみ" },
+] as const
+
 export const Route = createFileRoute("/rooms/")({ component: Rooms })
+
+// 初期フィルター状態
+const INITIAL_FILTERS: RoomFilters = {
+  status: "all",
+  isAiGame: "all",
+  dateFrom: "",
+  dateTo: "",
+}
 
 function Rooms() {
   const queryClient = useQueryClient()
+
+  // フィルター状態
+  const [filters, setFilters] = useState<RoomFilters>(INITIAL_FILTERS)
 
   // ルーム一覧を取得
   const { data: rooms } = useSuspenseQuery({
@@ -51,6 +98,58 @@ function Rooms() {
       return await res.json()
     },
   })
+
+  // フィルタリングされたルーム一覧
+  const filteredRooms = useMemo(() => {
+    return rooms.filter((room) => {
+      // ステータスフィルター
+      if (filters.status !== "all" && room.status !== filters.status) {
+        return false
+      }
+
+      // AI対戦フィルター
+      if (filters.isAiGame !== "all") {
+        const isAiGame = filters.isAiGame === "true"
+        if (room.isAiGame !== isAiGame) {
+          return false
+        }
+      }
+
+      // 日付フィルター（開始日）
+      // 日付入力値をUTCの0時として解釈（サーバーのcreatedAtはUTCで保存されている）
+      if (filters.dateFrom) {
+        const fromDate = new Date(`${filters.dateFrom}T00:00:00Z`)
+        const roomDate = new Date(room.createdAt)
+        if (roomDate < fromDate) {
+          return false
+        }
+      }
+
+      // 日付フィルター（終了日）
+      // 日付入力値をUTCの23:59:59として解釈
+      if (filters.dateTo) {
+        const toDate = new Date(`${filters.dateTo}T23:59:59.999Z`)
+        const roomDate = new Date(room.createdAt)
+        if (roomDate > toDate) {
+          return false
+        }
+      }
+
+      return true
+    })
+  }, [rooms, filters])
+
+  // フィルターをリセット
+  const resetFilters = () => {
+    setFilters(INITIAL_FILTERS)
+  }
+
+  // フィルターが適用されているかどうか
+  const hasActiveFilters =
+    filters.status !== "all" ||
+    filters.isAiGame !== "all" ||
+    filters.dateFrom !== "" ||
+    filters.dateTo !== ""
 
   // マッチングを中止
   const stopMatchingMutation = useMutation({
@@ -99,13 +198,113 @@ function Rooms() {
       <div className="max-w-7xl mx-auto">
         <h1 className="text-3xl font-bold text-gray-900 mb-8">ルーム管理</h1>
 
+        {/* フィルターセクション */}
+        <Card className="mb-6">
+          <CardHeader>
+            <CardTitle className="text-lg">フィルター</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+              {/* ステータスフィルター */}
+              <div className="space-y-2">
+                <Label htmlFor="status-filter">ステータス</Label>
+                <Select
+                  value={filters.status}
+                  onValueChange={(value) =>
+                    setFilters((prev) => ({ ...prev, status: value }))
+                  }
+                >
+                  <SelectTrigger id="status-filter" className="w-full">
+                    <SelectValue placeholder="ステータスを選択" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {STATUS_OPTIONS.map((option) => (
+                      <SelectItem key={option.value} value={option.value}>
+                        {option.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              {/* AI対戦フィルター */}
+              <div className="space-y-2">
+                <Label htmlFor="ai-game-filter">AI対戦</Label>
+                <Select
+                  value={filters.isAiGame}
+                  onValueChange={(value) =>
+                    setFilters((prev) => ({ ...prev, isAiGame: value }))
+                  }
+                >
+                  <SelectTrigger id="ai-game-filter" className="w-full">
+                    <SelectValue placeholder="AI対戦を選択" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {AI_GAME_OPTIONS.map((option) => (
+                      <SelectItem key={option.value} value={option.value}>
+                        {option.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              {/* 日付フィルター（開始日） */}
+              <div className="space-y-2">
+                <Label htmlFor="date-from-filter">作成日（開始）</Label>
+                <Input
+                  id="date-from-filter"
+                  type="date"
+                  value={filters.dateFrom}
+                  onChange={(e) =>
+                    setFilters((prev) => ({
+                      ...prev,
+                      dateFrom: e.target.value,
+                    }))
+                  }
+                />
+              </div>
+
+              {/* 日付フィルター（終了日） */}
+              <div className="space-y-2">
+                <Label htmlFor="date-to-filter">作成日（終了）</Label>
+                <Input
+                  id="date-to-filter"
+                  type="date"
+                  value={filters.dateTo}
+                  onChange={(e) =>
+                    setFilters((prev) => ({ ...prev, dateTo: e.target.value }))
+                  }
+                />
+              </div>
+            </div>
+
+            {/* フィルターリセットボタン */}
+            {hasActiveFilters && (
+              <div className="mt-4 flex items-center justify-between">
+                <p className="text-sm text-muted-foreground">
+                  {filteredRooms.length}件 / {rooms.length}件が一致
+                </p>
+                <Button variant="outline" size="sm" onClick={resetFilters}>
+                  <X className="h-4 w-4 mr-1" />
+                  フィルターをリセット
+                </Button>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+
         <Card>
           <CardHeader>
             <CardTitle>ルーム一覧</CardTitle>
-            <CardDescription>全{rooms.length}件のルーム</CardDescription>
+            <CardDescription>
+              {hasActiveFilters
+                ? `${filteredRooms.length}件のルーム（全${rooms.length}件中）`
+                : `全${rooms.length}件のルーム`}
+            </CardDescription>
           </CardHeader>
           <CardContent>
-            {rooms.length === 0 ? (
+            {filteredRooms.length === 0 ? (
               <div className="text-center py-8 text-gray-500">
                 ルームがありません
               </div>
@@ -123,7 +322,7 @@ function Rooms() {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {rooms.map((room) => (
+                  {filteredRooms.map((room) => (
                     <TableRow
                       key={room.id}
                       className="cursor-pointer hover:bg-gray-50"
