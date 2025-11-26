@@ -116,9 +116,9 @@ function Rooms() {
       }
 
       // 日付フィルター（開始日）
+      // 日付入力値をUTCの0時として解釈（サーバーのcreatedAtはUTCで保存されている）
       if (filters.dateFrom) {
-        const fromDate = new Date(filters.dateFrom)
-        fromDate.setHours(0, 0, 0, 0)
+        const fromDate = new Date(`${filters.dateFrom}T00:00:00Z`)
         const roomDate = new Date(room.createdAt)
         if (roomDate < fromDate) {
           return false
@@ -126,9 +126,9 @@ function Rooms() {
       }
 
       // 日付フィルター（終了日）
+      // 日付入力値をUTCの23:59:59として解釈
       if (filters.dateTo) {
-        const toDate = new Date(filters.dateTo)
-        toDate.setHours(23, 59, 59, 999)
+        const toDate = new Date(`${filters.dateTo}T23:59:59.999Z`)
         const roomDate = new Date(room.createdAt)
         if (roomDate > toDate) {
           return false
