@@ -1,10 +1,10 @@
-import { createFileRoute, Link } from "@tanstack/react-router"
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router"
 import {
   useMutation,
   useSuspenseQuery,
   useQueryClient,
 } from "@tanstack/react-query"
-import { useMemo, useState } from "react"
+import { useMemo } from "react"
 import { client } from "../lib/client"
 import {
   Card,
@@ -47,16 +47,29 @@ import { Ban, Trash2, X } from "lucide-react"
 import { toast } from "sonner"
 import { getStatusBadgeVariant, getStatusLabel } from "../lib/badge-helpers"
 
+// ステータスの型定義
+export type StatusValue =
+  | "all"
+  | "matching"
+  | "card_selecting"
+  | "questioning"
+  | "playing"
+  | "finished"
+  | "matching_failed"
+
+// AI対戦フィルターの型定義
+export type AiGameValue = "all" | "true" | "false"
+
 // フィルター状態の型定義
-interface RoomFilters {
-  status: string
-  isAiGame: string
+export interface RoomFilters {
+  status: StatusValue
+  isAiGame: AiGameValue
   dateFrom: string
   dateTo: string
 }
 
 // ステータスのオプション
-const STATUS_OPTIONS = [
+const STATUS_OPTIONS: readonly { value: StatusValue; label: string }[] = [
   { value: "all", label: "すべて" },
   { value: "matching", label: "マッチング中" },
   { value: "card_selecting", label: "カード選択中" },
@@ -64,30 +77,76 @@ const STATUS_OPTIONS = [
   { value: "playing", label: "プレイ中" },
   { value: "finished", label: "終了" },
   { value: "matching_failed", label: "マッチング失敗" },
-] as const
+]
 
 // AI対戦フィルターのオプション
-const AI_GAME_OPTIONS = [
+const AI_GAME_OPTIONS: readonly { value: AiGameValue; label: string }[] = [
   { value: "all", label: "すべて" },
   { value: "true", label: "AI対戦のみ" },
   { value: "false", label: "通常対戦のみ" },
-] as const
+]
 
-export const Route = createFileRoute("/rooms/")({ component: Rooms })
+// 有効なステータス値の配列
+const VALID_STATUS_VALUES: readonly StatusValue[] = STATUS_OPTIONS.map(
+  (opt) => opt.value,
+)
+const VALID_AI_GAME_VALUES: readonly AiGameValue[] = AI_GAME_OPTIONS.map(
+  (opt) => opt.value,
+)
 
-// 初期フィルター状態
-const INITIAL_FILTERS: RoomFilters = {
-  status: "all",
-  isAiGame: "all",
-  dateFrom: "",
-  dateTo: "",
+// 型ガード: StatusValue かどうかを判定
+function isValidStatus(value: string): value is StatusValue {
+  return (VALID_STATUS_VALUES as readonly string[]).includes(value)
 }
+
+// 型ガード: AiGameValue かどうかを判定
+function isValidAiGame(value: string): value is AiGameValue {
+  return (VALID_AI_GAME_VALUES as readonly string[]).includes(value)
+}
+
+// 日付文字列のバリデーション（YYYY-MM-DD形式）
+function isValidDateString(value: string): boolean {
+  if (value === "") return true
+  const dateRegex = /^\d{4}-\d{2}-\d{2}$/
+  if (!dateRegex.test(value)) return false
+  const date = new Date(value)
+  return !isNaN(date.getTime())
+}
+
+export const Route = createFileRoute("/rooms/")({
+  validateSearch: (search: Record<string, unknown>): RoomFilters => {
+    const status = String(search.status || "all")
+    const isAiGame = String(search.isAiGame || "all")
+    const dateFrom = String(search.dateFrom || "")
+    const dateTo = String(search.dateTo || "")
+
+    return {
+      status: isValidStatus(status) ? status : "all",
+      isAiGame: isValidAiGame(isAiGame) ? isAiGame : "all",
+      dateFrom: isValidDateString(dateFrom) ? dateFrom : "",
+      dateTo: isValidDateString(dateTo) ? dateTo : "",
+    }
+  },
+  component: Rooms,
+})
 
 function Rooms() {
   const queryClient = useQueryClient()
+  const navigate = useNavigate()
 
-  // フィルター状態
-  const [filters, setFilters] = useState<RoomFilters>(INITIAL_FILTERS)
+  // URLパラメータからフィルター状態を取得
+  const filters = Route.useSearch()
+
+  // フィルター状態を更新（URLパラメータを更新）
+  const updateFilters = (newFilters: Partial<RoomFilters>) => {
+    const updatedFilters = { ...filters, ...newFilters }
+
+    void navigate({
+      to: "/rooms",
+      search: updatedFilters,
+      replace: true,
+    })
+  }
 
   // ルーム一覧を取得
   const { data: rooms } = useSuspenseQuery({
@@ -141,7 +200,16 @@ function Rooms() {
 
   // フィルターをリセット
   const resetFilters = () => {
-    setFilters(INITIAL_FILTERS)
+    void navigate({
+      to: "/rooms",
+      search: {
+        status: "all",
+        isAiGame: "all",
+        dateFrom: "",
+        dateTo: "",
+      },
+      replace: true,
+    })
   }
 
   // フィルターが適用されているかどうか
@@ -210,9 +278,11 @@ function Rooms() {
                 <Label htmlFor="status-filter">ステータス</Label>
                 <Select
                   value={filters.status}
-                  onValueChange={(value) =>
-                    setFilters((prev) => ({ ...prev, status: value }))
-                  }
+                  onValueChange={(value: string) => {
+                    if (isValidStatus(value)) {
+                      updateFilters({ status: value })
+                    }
+                  }}
                 >
                   <SelectTrigger id="status-filter" className="w-full">
                     <SelectValue placeholder="ステータスを選択" />
@@ -232,9 +302,11 @@ function Rooms() {
                 <Label htmlFor="ai-game-filter">AI対戦</Label>
                 <Select
                   value={filters.isAiGame}
-                  onValueChange={(value) =>
-                    setFilters((prev) => ({ ...prev, isAiGame: value }))
-                  }
+                  onValueChange={(value: string) => {
+                    if (isValidAiGame(value)) {
+                      updateFilters({ isAiGame: value })
+                    }
+                  }}
                 >
                   <SelectTrigger id="ai-game-filter" className="w-full">
                     <SelectValue placeholder="AI対戦を選択" />
@@ -256,12 +328,7 @@ function Rooms() {
                   id="date-from-filter"
                   type="date"
                   value={filters.dateFrom}
-                  onChange={(e) =>
-                    setFilters((prev) => ({
-                      ...prev,
-                      dateFrom: e.target.value,
-                    }))
-                  }
+                  onChange={(e) => updateFilters({ dateFrom: e.target.value })}
                 />
               </div>
 
@@ -272,9 +339,7 @@ function Rooms() {
                   id="date-to-filter"
                   type="date"
                   value={filters.dateTo}
-                  onChange={(e) =>
-                    setFilters((prev) => ({ ...prev, dateTo: e.target.value }))
-                  }
+                  onChange={(e) => updateFilters({ dateTo: e.target.value })}
                 />
               </div>
             </div>
