@@ -90,7 +90,15 @@ function RoomDetail() {
             <h2 className="text-2xl font-bold text-gray-900 mb-4">
               ルームが見つかりません
             </h2>
-            <Link to="/rooms">
+            <Link
+              to="/rooms"
+              search={{
+                status: "all",
+                isAiGame: "all",
+                dateFrom: "",
+                dateTo: "",
+              }}
+            >
               <Button variant="outline">
                 <ArrowLeft className="h-4 w-4 mr-2" />
                 ルーム一覧に戻る
@@ -107,7 +115,15 @@ function RoomDetail() {
       <div className="max-w-7xl mx-auto">
         {/* ヘッダー */}
         <div className="mb-8">
-          <Link to="/rooms">
+          <Link
+            to="/rooms"
+            search={{
+              status: "all",
+              isAiGame: "all",
+              dateFrom: "",
+              dateTo: "",
+            }}
+          >
             <Button variant="ghost" className="mb-4">
               <ArrowLeft className="h-4 w-4 mr-2" />
               ルーム一覧に戻る
