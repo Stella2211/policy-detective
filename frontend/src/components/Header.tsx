@@ -10,8 +10,9 @@ import { Label } from "./ui/label"
 
 export default function Header() {
   const [isOpen, setIsOpen] = useState(false)
-  const [exhibitionModeEnabled, setExhibitionModeEnabled] =
-    useState(isExhibitionMode)
+  const [exhibitionModeEnabled, setExhibitionModeEnabled] = useState(() =>
+    isExhibitionMode(),
+  )
 
   // アンケートURLの設定を取得
   const { data: surveyUrlSetting } = useSuspenseQuery({
