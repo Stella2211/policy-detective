@@ -1,12 +1,17 @@
 import { Link } from "@tanstack/react-router"
 import { useSuspenseQuery } from "@tanstack/react-query"
-import { FileText, Home, Menu, Trash2, X } from "lucide-react"
+import { FileText, Home, Menu, Monitor, Trash2, X } from "lucide-react"
 import { useState } from "react"
 import { clearAllLocalStorageData } from "../lib/localStorage"
+import { isExhibitionMode, setExhibitionMode } from "../lib/exhibitionMode"
 import { client } from "../lib/client"
+import { Switch } from "./ui/switch"
+import { Label } from "./ui/label"
 
 export default function Header() {
   const [isOpen, setIsOpen] = useState(false)
+  const [exhibitionModeEnabled, setExhibitionModeEnabled] =
+    useState(isExhibitionMode)
 
   // アンケートURLの設定を取得
   const { data: surveyUrlSetting } = useSuspenseQuery({
@@ -33,6 +38,11 @@ export default function Header() {
       clearAllLocalStorageData()
       alert("すべてのデータを削除しました。")
     }
+  }
+
+  const handleExhibitionModeToggle = (checked: boolean) => {
+    setExhibitionMode(checked)
+    setExhibitionModeEnabled(checked)
   }
 
   return (
@@ -98,7 +108,23 @@ export default function Header() {
           )}
         </nav>
 
-        <div className="p-4 border-t border-gray-200">
+        <div className="p-4 border-t border-gray-200 space-y-4">
+          <div className="flex items-center justify-between p-3 rounded-lg bg-gray-50">
+            <div className="flex items-center gap-3">
+              <Monitor size={20} className="text-gray-600" />
+              <Label htmlFor="exhibition-mode" className="font-medium">
+                展示モード
+              </Label>
+            </div>
+            <Switch
+              id="exhibition-mode"
+              checked={exhibitionModeEnabled}
+              onCheckedChange={handleExhibitionModeToggle}
+            />
+          </div>
+          <p className="text-xs text-gray-500 px-1">
+            展示モードをオンにすると、トップページを開くたびにユーザー名がリセットされます。
+          </p>
           <button
             type="button"
             onClick={handleClearData}

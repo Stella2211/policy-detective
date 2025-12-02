@@ -8,7 +8,7 @@ import {
   Users,
   Zap,
 } from "lucide-react"
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { RoleSelectionDialog } from "../components/RoleSelectionDialog"
 import { Button } from "../components/ui/button"
 import {
@@ -17,12 +17,21 @@ import {
   CardHeader,
   CardTitle,
 } from "../components/ui/card"
+import { clearDisplayName } from "../lib/displayName"
+import { isExhibitionMode } from "../lib/exhibitionMode"
 
 export const Route = createFileRoute("/")({ component: HomePage })
 
 function HomePage() {
   const [isDialogOpen, setIsDialogOpen] = useState(false)
   const [selectedMode, setSelectedMode] = useState<"ai" | "online">("ai")
+
+  // 展示モードがオンの場合、トップページ読込時にユーザー名をクリア
+  useEffect(() => {
+    if (isExhibitionMode()) {
+      clearDisplayName()
+    }
+  }, [])
 
   const handleModeSelect = (mode: "ai" | "online") => {
     setSelectedMode(mode)
