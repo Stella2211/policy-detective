@@ -79,7 +79,6 @@ export function GamePlay({
     handleGuessConfirm,
     handleGuessCancel,
     showGameResult,
-    handleCloseResult,
   } = useGameDialogs(gameState)
 
   // 政治家用の質問表示
@@ -99,8 +98,8 @@ export function GamePlay({
     [gameState, myRole, handleCardSelectOpen, handleGuessOpen],
   )
 
-  // ホームに戻る
-  const handleReturnToRoomList = useCallback(() => {
+  // トップに戻る
+  const handleReturnToTop = useCallback(() => {
     disconnect()
     navigate({ to: "/" })
   }, [disconnect, navigate])
@@ -256,8 +255,7 @@ export function GamePlay({
             selectedCard={cards.find((c) => c.id === gameState.selectedCardId)}
             guessedCard={cards.find((c) => c.id === gameState.guessedCardId)}
             questions={gameState.questions}
-            onClose={handleCloseResult}
-            onReturnToRoomList={handleReturnToRoomList}
+            onReturnToTop={handleReturnToTop}
             frameImageUrl={frameImageUrl}
             surveyUrl={surveyUrl}
           />

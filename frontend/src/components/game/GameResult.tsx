@@ -11,8 +11,7 @@ export interface GameResultProps {
   selectedCard: CardData | undefined
   guessedCard: CardData | undefined
   questions: QuestionInfo[]
-  onClose?: () => void
-  onReturnToRoomList?: () => void
+  onReturnToTop?: () => void
   frameImageUrl?: string | null
   surveyUrl?: string | null
 }
@@ -36,8 +35,7 @@ export function GameResult({
   selectedCard,
   guessedCard,
   questions,
-  onClose,
-  onReturnToRoomList,
+  onReturnToTop,
   frameImageUrl,
   surveyUrl,
 }: GameResultProps) {
@@ -173,24 +171,14 @@ export function GameResult({
           )}
 
           {/* アクションボタン */}
-          <div className="flex justify-center gap-4 pt-4">
-            {onReturnToRoomList && (
+          <div className="flex justify-center pt-4">
+            {onReturnToTop && (
               <Button
-                onClick={onReturnToRoomList}
+                onClick={onReturnToTop}
                 className="bg-blue-600 hover:bg-blue-700 px-8"
-                aria-label="ルーム一覧ページに戻る"
+                aria-label="トップページに戻る"
               >
-                ルーム一覧に戻る
-              </Button>
-            )}
-            {onClose && (
-              <Button
-                onClick={onClose}
-                variant="outline"
-                className="border-gray-300 text-gray-700 hover:bg-gray-100 hover:text-gray-900 px-8"
-                aria-label="ゲーム結果ダイアログを閉じる"
-              >
-                閉じる
+                トップに戻る
               </Button>
             )}
           </div>
