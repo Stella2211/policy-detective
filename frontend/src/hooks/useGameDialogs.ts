@@ -17,7 +17,6 @@ export interface UseGameDialogsReturn {
 
   // ゲーム結果
   showGameResult: boolean
-  handleCloseResult: () => void
 }
 
 export function useGameDialogs(
@@ -76,12 +75,6 @@ export function useGameDialogs(
     setSelectedCardForAction(null)
   }, [])
 
-  // ゲーム結果
-  const handleCloseResult = useCallback(() => {
-    setShowGameResult(false)
-    resultDismissed.current = true
-  }, [])
-
   // ゲームステータスが finished になったらリザルトを表示
   useEffect(() => {
     if (
@@ -104,6 +97,5 @@ export function useGameDialogs(
     handleGuessConfirm,
     handleGuessCancel,
     showGameResult,
-    handleCloseResult,
   }
 }
