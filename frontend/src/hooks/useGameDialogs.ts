@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect, useCallback } from "react"
+import { useState, useEffect, useCallback } from "react"
 import type { GameState } from "../types/websocket"
 
 export interface UseGameDialogsReturn {
@@ -28,8 +28,6 @@ export function useGameDialogs(
     number | null
   >(null)
   const [showGameResult, setShowGameResult] = useState(false)
-
-  const resultDismissed = useRef(false)
 
   // カード選択ダイアログ
   const handleCardSelectOpen = useCallback((cardId: number) => {
@@ -77,11 +75,7 @@ export function useGameDialogs(
 
   // ゲームステータスが finished になったらリザルトを表示
   useEffect(() => {
-    if (
-      gameState?.status === "finished" &&
-      !showGameResult &&
-      !resultDismissed.current
-    ) {
+    if (gameState?.status === "finished" && !showGameResult) {
       setShowGameResult(true)
     }
   }, [gameState?.status, showGameResult])
