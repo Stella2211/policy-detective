@@ -197,11 +197,24 @@ export function useSuggestQuestion(roomId: string) {
 **ファイル**:
 - `frontend/src/lib/userId.ts` - ユーザーID管理
 - `frontend/src/lib/displayName.ts` - 表示名管理
+- `frontend/src/lib/exhibitionMode.ts` - 展示モード管理
 
 **ポイント**:
 - **ユーザーIDと表示名をLocalStorageで永続化**
 - ページリロード時も値を保持
 - try-catchでlocalStorage利用不可時のフォールバック
+
+**展示モード**:
+イベント出展時にユーザー名の永続化を無効にする機能です。
+
+- サイドメニューのトグルスイッチで有効/無効を切り替え
+- 展示モードがオンの場合、トップページ読込時にユーザー名（表示名）がクリアされる
+- 設定はlocalStorageに保存され、ブラウザを閉じても保持される
+
+**実装ファイル**:
+- `frontend/src/lib/exhibitionMode.ts` - 展示モードの取得・設定
+- `frontend/src/components/Header.tsx` - サイドメニューのトグルUI
+- `frontend/src/routes/index.tsx` - トップページでのクリア処理
 
 **実装パターン**:
 ```typescript
