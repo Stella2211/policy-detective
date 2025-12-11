@@ -6,9 +6,6 @@ import { defineConfig } from "vite"
 import viteTsConfigPaths from "vite-tsconfig-paths"
 
 const config = defineConfig({
-  server:{
-    allowedHosts: true,
-  },
   plugins: [
     cloudflare({
       viteEnvironment: { name: "ssr" },

@@ -1,7 +1,7 @@
 import { Link } from "@tanstack/react-router"
 import { useSuspenseQuery } from "@tanstack/react-query"
 import { FileText, Home, Menu, Monitor, Trash2, X } from "lucide-react"
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import { clearAllLocalStorageData } from "../lib/localStorage"
 import { isExhibitionMode, setExhibitionMode } from "../lib/exhibitionMode"
 import { client } from "../lib/client"
@@ -10,9 +10,12 @@ import { Label } from "./ui/label"
 
 export default function Header() {
   const [isOpen, setIsOpen] = useState(false)
-  const [exhibitionModeEnabled, setExhibitionModeEnabled] = useState(() =>
-    isExhibitionMode(),
-  )
+  const [exhibitionModeEnabled, setExhibitionModeEnabled] = useState(false)
+
+  // クライアントサイドでマウント後にlocalStorageから値を読み取る
+  useEffect(() => {
+    setExhibitionModeEnabled(isExhibitionMode())
+  }, [])
 
   // アンケートURLの設定を取得
   const { data: surveyUrlSetting } = useSuspenseQuery({
