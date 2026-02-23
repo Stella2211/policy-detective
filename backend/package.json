@@ -15,7 +15,7 @@
     "db:studio": "LOCAL_DB_PATH=$(find .wrangler/state/v3/d1/miniflare-D1DatabaseObject -type f -name '*.sqlite' -print -quit 2>/dev/null || echo '') && if [ -n \"$LOCAL_DB_PATH\" ]; then drizzle-kit studio --config=drizzle.config.ts; else echo 'Local database not found. Please run `bun run dev` first to initialize the local database.'; fi"
   },
   "dependencies": {
-    "@ai-sdk/google": "^2.0.29",
+    "@ai-sdk/google": "^3.0.30",
     "@hono/zod-validator": "^0.7.4",
     "ai": "^5.0.89",
     "drizzle-orm": "^0.45.1",
